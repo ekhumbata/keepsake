@@ -157,12 +157,13 @@ The user manual has the same steps for the person using it:
 ### Charge and power off
 - Charge with USB-C: a Charging card with Mochi appears, and the status bar shows the battery and a charging mark.
 - Keepsake nudges at 20%, 10% and 5% battery, once each.
-- Hold PWR ~1 s → **Shut down**: the screen clears to white, then it powers off (#168). On USB power it stays on until unplugged.
+- Hold PWR ~1 s → **Shut down**: the screen clears to white, then it powers off (#168), even while plugged in.
+- To switch on, hold PWR about 1 s (a tap isn't enough when it's off: the PMIC wants a 0.5 s press).
 
 ### Fix common problems
 | Problem | Try this |
 |---|---|
-| Frozen or not responding | Hold PWR for 6 s, then press PWR to start it again |
+| Frozen or not responding | Hold PWR for 6 s, then hold PWR about 1 s to switch it back on |
 | The SD card is missing on Keepsake | Settings → Storage → **Disable OTG mode** (USB drive mode keeps the card for the computer). A card put in while Keepsake is on is picked up when you open Books, Photos or Storage |
 | Wi-Fi won't connect | Make sure the network is 2.4 GHz. In Settings → Network, pick it again and re-enter the password, or turn on **Access Point** and use the setup page |
 | A book doesn't show up | It must be an `.epub` or `.txt` file inside `books` (subfolders up to 4 deep are fine), and its name mustn't start with a dot |

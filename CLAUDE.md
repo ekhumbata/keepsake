@@ -270,9 +270,9 @@ AXP2101 PMIC holds every rail (DC1/ALDO1-3), and the e-paper panel owns a
 dedicated `SPI3_HOST` outright (no bus guard needed, unlike the Sticky's shared
 SPI2). `power_service::RequestShutdown()` clears PCF85063 alarm/timer
 interrupts, then calls `Axp2101::PowerOff()`, which cuts every rail. On battery
-the board goes dark immediately; while VBUS (USB) is present the PMIC keeps
-the rail fed and the call can return with the board still powered — unplugging
-USB completes the power-down. Light sleep needs no latch preservation either:
+the board goes dark immediately. It was thought that USB (VBUS) kept the rail fed, but on
+the board (2026-12) a shut-down with USB plugged in switched fully off and needed a ~1 s PWR
+hold to start again (`SetPowerKeyPressOnTime(k512Ms)`), so don't rely on staying powered. Light sleep needs no latch preservation either:
 the AXP2101 holds rails across `esp_light_sleep_start()` on its own.
 
 ### Task/core mapping
