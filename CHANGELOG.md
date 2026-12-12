@@ -8,6 +8,12 @@ via `git log`, not backfilled here.
 
 ## [Unreleased]
 
+### Changed
+
+- **Display & sound: switches, not pickers** (#179). Two-choice settings flip in place:
+  **Lock screen photo** (was "Lock screen shows: Todos / A photo") and **Button sounds** are
+  on/off switch rows like the Wi-Fi page's; selecting one flips it, with no dialog.
+
 ### Fixed
 
 - Home's "more above" arrow sat on the edge of the progress bar or banner when the menu

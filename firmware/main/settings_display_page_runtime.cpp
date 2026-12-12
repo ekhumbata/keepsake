@@ -5,7 +5,6 @@
 #include <mutex>
 
 #include "app_state_service.h"
-#include "overlay_runtime.h"
 #include "page_navigation/navigation_model.h"
 #include "page_navigation/page_focus_projection.h"
 #include "feedback_service.h"
@@ -16,15 +15,9 @@
 namespace settings_display_page_runtime {
 namespace {
 
-// The lock screen picker (#148): index 0 = the todos, 1 = a photo.
-constexpr const char* kLockScreenOptions[] = {"Todos", "A photo"};
-// The button sounds picker (#163): index 0 = on, 1 = off.
-constexpr const char* kButtonSoundsOptions[] = {"On", "Off"};
 
 std::mutex s_mutex;
 SettingsDisplayPageCoordinator s_coordinator = {};
-bool s_button_sounds_modal_active = false;
-bool s_lock_screen_modal_active = false;
 
 footer_runtime::FooterFocusItem FooterItemForSelectedIndex(int selected_index)
 {
@@ -187,77 +180,18 @@ void ResetFocus()
     footer_runtime::SetProjectionState(projection);
 }
 
-esp_err_t ShowButtonSoundsModal()
+void ToggleLockScreenPhoto()
 {
-    epaper_ui::SelectModalState state = {};
-    {
-        std::lock_guard<std::mutex> lock(s_mutex);
-        state.visible = true;
-        state.title_text = "Button sounds";
-        for (const char* label : kButtonSoundsOptions) {
-            state.items.push_back({.label_text = label});
-        }
-        state.selected_index = app_state_service::ButtonSoundsEnabled() ? 0 : 1;
-        s_button_sounds_modal_active = true;
-        s_lock_screen_modal_active = false;
-    }
-    return overlay_runtime::ShowSelectModal(state);
-}
-
-esp_err_t ShowLockScreenModal()
-{
-    epaper_ui::SelectModalState state = {};
-    {
-        std::lock_guard<std::mutex> lock(s_mutex);
-        state.visible = true;
-        state.title_text = "Lock screen shows";
-        for (const char* label : kLockScreenOptions) {
-            state.items.push_back({.label_text = label});
-        }
-        state.selected_index = app_state_service::LockScreenShowsPhoto() ? 1 : 0;
-        s_lock_screen_modal_active = true;
-        s_button_sounds_modal_active = false;
-    }
-    return overlay_runtime::ShowSelectModal(state);
-}
-
-bool HandleSelectModalSubmit(int selected_index)
-{
-    bool sounds_active = false;
-    bool lock_screen_active = false;
-    {
-        std::lock_guard<std::mutex> lock(s_mutex);
-        sounds_active = s_button_sounds_modal_active;
-        lock_screen_active = s_lock_screen_modal_active;
-        s_button_sounds_modal_active = false;
-        s_lock_screen_modal_active = false;
-    }
-    if (lock_screen_active) {
-        if (selected_index >= 0 &&
-            selected_index < static_cast<int>(std::size(kLockScreenOptions))) {
-            app_state_service::SetLockScreenShowsPhoto(selected_index == 1);
-        }
-        (void)UpdateDisplayStateAndRequestRefresh(display_service::RefreshMode::kPartial);
-        return true;
-    }
-    if (!sounds_active) {
-        return false;
-    }
-    if (selected_index >= 0 &&
-        selected_index < static_cast<int>(std::size(kButtonSoundsOptions))) {
-        const bool on = selected_index == 0;
-        app_state_service::SetButtonSoundsEnabled(on);
-        feedback_service::SetButtonSoundsEnabled(on);
-    }
+    app_state_service::SetLockScreenShowsPhoto(!app_state_service::LockScreenShowsPhoto());
     (void)UpdateDisplayStateAndRequestRefresh(display_service::RefreshMode::kPartial);
-    return true;
 }
 
-void ClearPendingSelectModal()
+void ToggleButtonSounds()
 {
-    std::lock_guard<std::mutex> lock(s_mutex);
-    s_button_sounds_modal_active = false;
-    s_lock_screen_modal_active = false;
+    const bool on = !app_state_service::ButtonSoundsEnabled();
+    app_state_service::SetButtonSoundsEnabled(on);
+    feedback_service::SetButtonSoundsEnabled(on);
+    (void)UpdateDisplayStateAndRequestRefresh(display_service::RefreshMode::kPartial);
 }
 
 }  // namespace settings_display_page_runtime

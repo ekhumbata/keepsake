@@ -22,16 +22,10 @@ footer_runtime::ProjectionState BuildFooterProjectionState();
 page_actions::FocusUpdateOutcome FocusFooterItem(footer_runtime::FooterFocusItem item);
 void ResetFocus();
 
-// Opens the "Lock screen shows" picker (Todos / A photo, #148), pre-selected to the setting.
-esp_err_t ShowLockScreenModal();
-// Opens the "Button sounds" picker (On / Off, #163), pre-selected to the setting.
-esp_err_t ShowButtonSoundsModal();
-// Dispatch this page's picker selection. Returns true if that modal was pending (so
-// the shared submit chain in app_shell stops here).
-bool HandleSelectModalSubmit(int selected_index);
-// Clears the pending-modal flag without applying a selection (e.g. a different modal preempted
-// it) so a later, unrelated select-modal submission can't be misrouted here.
-void ClearPendingSelectModal();
+// The two switches flip in place (#179): the lock screen's photo instead of the todos (#148),
+// and the button click sounds (#163, applied at once).
+void ToggleLockScreenPhoto();
+void ToggleButtonSounds();
 
 }  // namespace settings_display_page_runtime
 
