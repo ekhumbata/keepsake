@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A little guide to your Keepsake</title>
+<!--
+  The printable Keepsake guide (#46). Build it with tools/print/build_guide.py; don't open this file
+  directly ({{...}} placeholders are filled in by the script).
+
+  One US Letter sheet, landscape, printed on both sides and folded in half:
+    side 1 (outside): back cover | front cover
+    side 2 (inside):  page 2     | page 3
+  Only what works on the device today goes in here: check docs/guide.md before adding anything.
+-->
+<style>
+  @font-face { font-family: "Nunito"; src: url("{{font:nunito/Nunito[wght].ttf}}"); font-weight: 200 1000; }
+  @font-face { font-family: "Literata"; src: url("{{font:literata/Literata[opsz,wght].ttf}}"); font-weight: 200 900; }
+  @font-face { font-family: "Literata"; font-style: italic; src: url("{{font:literata/Literata-Italic[opsz,wght].ttf}}"); font-weight: 200 900; }
+
+  @page { size: 11in 8.5in; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Nunito", sans-serif;
+    font-size: 9.6pt;
+    line-height: 1.38;
+    color: #000;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .side {
+    width: 11in; height: 8.5in;
+    display: flex;
+    position: relative;
+    overflow: hidden;
+    break-after: page;
+  }
+  .side:last-child { break-after: auto; }
+
+  /* Little ticks at the top and bottom of the fold. */
+  .side::before, .side::after {
+    content: "";
+    position: absolute; left: 50%;
+    width: 0; height: 0.16in;
+    border-left: 0.8pt dashed #888;
+  }
+  .side::before { top: 0.08in; }
+  .side::after { bottom: 0.08in; }
+
+  .panel {
+    width: 5.5in; height: 8.5in;
+    padding: 0.42in;
+    position: relative;
+  }
+  /* A stitched frame on every page. */
+  .frame {
+    height: 100%;
+    border: 1.4pt dashed #000;
+    border-radius: 0.22in;
+    padding: 0.26in 0.3in 0.22in;
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+
+  svg.sprite, svg.prop { display: block; fill: #000; }
+  .prop { width: 0.12in; }
+
+  h1, h2, h3 { margin: 0; font-weight: 900; letter-spacing: -0.01em; line-height: 1.1; }
+  h2 { font-size: 17pt; }
+  h3 { font-size: 11pt; font-weight: 850; margin-bottom: 0.04in; }
+  p { margin: 0 0 0.07in; }
+  b { font-weight: 850; }
+  .soft { font-family: "Literata", serif; font-style: italic; font-weight: 400; }
+
+  .page-head { display: flex; align-items: center; gap: 0.1in; margin-bottom: 0.1in; }
+  .page-head .prop { width: 0.17in; }
+
+  /* Screen labels, printed the way the device shows them. */
+  .ui {
+    font-weight: 850;
+    border: 0.9pt solid #000; border-radius: 4pt;
+    padding: 0 3.5pt;
+    white-space: nowrap;
+  }
+  .path .arrow { font-weight: 900; }
+  .path { line-height: 1.6; }
+
+  .tip {
+    border: 1pt solid #000;
+    background: #ededed;
+    border-radius: 0.12in;
+    padding: 0.08in 0.12in;
+    margin-top: 0.08in;
+    display: flex; gap: 0.1in; align-items: flex-start;
+  }
+  .tip .prop { width: 0.16in; flex: none; margin-top: 0.03in; }
+  .tip p { margin: 0; }
+
+  ol.steps { list-style: none; counter-reset: step; margin: 0.02in 0 0.06in; padding: 0; }
+  ol.steps li {
+    counter-increment: step;
+    position: relative;
+    padding-left: 0.28in;
+    margin-bottom: 0.055in;
+  }
+  ol.steps li::before {
+    content: counter(step);
+    position: absolute; left: 0; top: 0.005in;
+    width: 0.19in; height: 0.19in;
+    border-radius: 50%;
+    background: #000; color: #fff;
+    font-weight: 900; font-size: 8pt;
+    display: flex; align-items: center; justify-content: center;
+  }
+  ul.dots { margin: 0.02in 0 0.06in; padding-left: 0.19in; }
+  ul.dots li { margin-bottom: 0.045in; padding-left: 0.03in; }
+  ul.dots li::marker { content: "\2665  "; font-size: 7pt; }
+
+  /* ---------- front cover ---------- */
+  .cover .frame { align-items: center; text-align: center; padding-top: 0.38in; }
+  .logo { display: flex; align-items: center; gap: 0.1in; }
+  .logo .prop { width: 0.42in; }
+  .logo span { font-size: 40pt; font-weight: 1000; letter-spacing: -0.035em; line-height: 1; }
+  .cover .tagline { font-size: 12pt; margin-top: 0.12in; }
+  .cover .art { position: relative; width: 3.9in; margin: auto 0 0; }
+  .cover .art span { position: absolute; }
+  .cover .art .prop { width: 0.15in; }
+  .cover .title-block { margin: auto 0 0; }
+  .cover h1 { font-size: 22pt; }
+  .cover .sub { font-size: 10.5pt; margin-top: 0.06in; }
+  .to-from { width: 100%; font-size: 11pt; margin-top: auto; }
+  .to-from div { display: flex; align-items: flex-end; gap: 0.08in; margin-top: 0.22in; }
+  .to-from .label { flex: none; }
+  .to-from .line { flex: 1; border-bottom: 1pt solid #000; height: 0.18in; }
+
+  /* ---------- page 2: buttons ---------- */
+  .friends { display: flex; gap: 0.16in; align-items: center; margin: 0 0 0.06in; }
+  .friend { display: flex; align-items: center; gap: 0.07in; flex: 1; }
+  .friend svg.sprite { width: 0.68in; flex: none; }
+  .friend p { margin: 0; font-size: 9pt; line-height: 1.3; }
+  .controls { display: flex; flex-direction: column; gap: 0.12in; }
+  .spread { justify-content: space-between; }
+  .spread > .tip { margin-top: 0; }
+  .control {
+    display: flex; gap: 0.12in; align-items: flex-start;
+    border: 1pt solid #000; border-radius: 0.12in;
+    padding: 0.07in 0.1in;
+  }
+  .control .key { width: 0.5in; flex: none; display: flex; flex-direction: column; align-items: center; }
+  .control .key svg { width: 0.36in; height: auto; }
+  .control .key svg.rocker { width: 0.48in; }
+  .control .key .name { font-weight: 900; font-size: 8.5pt; margin-top: 0.03in; }
+  .control dl { margin: 0; display: grid; grid-template-columns: 1.08in 1fr; column-gap: 0.08in; row-gap: 0.02in; }
+  .control dt { font-weight: 850; white-space: nowrap; }
+  .control dd { margin: 0; }
+  .control .aside { grid-column: 1 / -1; font-size: 8.3pt; color: #333; margin-top: 0.02in; }
+
+  .where { display: flex; align-items: center; gap: 0.12in; margin: 0 0 0.06in; }
+  .where svg.device { width: 2.25in; flex: none; }
+  .where p { margin: 0; }
+
+  /* ---------- page 3: reading + photos ---------- */
+  .feature-head { display: flex; align-items: center; gap: 0.1in; margin-bottom: 0.06in; }
+  .feature-head svg.sprite { width: 0.78in; flex: none; }
+  .divider { display: flex; align-items: center; gap: 0.08in; margin: 0.08in 0 0.06in; }
+  .divider::before, .divider::after { content: ""; flex: 1; border-top: 1pt dotted #000; }
+  .divider .prop { width: 0.12in; }
+  .menu-list { display: flex; flex-wrap: wrap; gap: 0.04in; margin: 0.03in 0 0.03in; }
+
+  /* ---------- back cover ---------- */
+  .fixes { width: 100%; border-collapse: collapse; margin-top: 0.03in; }
+  .fixes td { vertical-align: top; padding: 0.045in 0; border-top: 1pt dotted #000; }
+  .fixes td:first-child { font-weight: 850; width: 1.35in; padding-right: 0.1in; }
+  .back-foot { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 0.1in; }
+  .back-foot .help { flex: 1; font-size: 10pt; }
+  .back-foot .help .line { display: inline-block; width: 1.45in; border-bottom: 1pt solid #000; height: 0.16in; vertical-align: bottom; }
+  .back-foot svg.sprite { width: 0.85in; flex: none; }
+</style>
+</head>
+<body>
+
+<!-- ======================= SIDE 1 (outside) ======================= -->
+<section class="side">
+
+  <!-- back cover -->
+  <div class="panel">
+    <div class="frame">
+      <div class="page-head">{{prop:heart}}<h2>Adding books &amp; photos</h2></div>
+      <p>Keepsake can lend its memory card to a computer, like a USB stick.</p>
+      <ol class="steps">
+        <li>Plug Keepsake into a computer with a USB-C cable. (Some cables only charge; if no drive shows up, try another one.)</li>
+        <li>On Keepsake, go to <span class="path"><span class="ui">Settings</span> <span class="arrow">&rarr;</span> <span class="ui">Storage</span> <span class="arrow">&rarr;</span> <span class="ui">Enable OTG</span></span></li>
+        <li>A new drive appears on the computer. Copy books (<b>.epub</b> or <b>.txt</b>) into the <b>books</b> folder, and photos (<b>.jpg</b> or <b>.png</b>) into <b>photos</b>.</li>
+        <li><b>Eject the drive on the computer first</b>, then choose <span class="ui">Disable OTG mode</span> on Keepsake. Your new books and photos are waiting.</li>
+      </ol>
+      <div class="tip">{{prop:sparkle}}<p><b>Free books:</b> thousands of classics are free at <b>standardebooks.org</b> and <b>gutenberg.org</b> (download the EPUB). Books from Libby or the Kindle store are locked to their own apps, so they won't open here.</p></div>
+
+      <div class="page-head" style="margin-top: 0.2in;">{{prop:heart}}<h2>Uh-oh?</h2></div>
+      <table class="fixes">
+        <tr><td>It's frozen</td><td>Hold <b>PWR</b> for 6 seconds until it switches off, then press <b>PWR</b> to start it again.</td></tr>
+        <tr><td>"No SD card"</td><td>It's probably still lending the card to a computer: <span class="path"><span class="ui">Settings</span> <span class="arrow">&rarr;</span> <span class="ui">Storage</span> <span class="arrow">&rarr;</span> <span class="ui">Disable OTG mode</span></span></td></tr>
+        <tr><td>A book is missing</td><td>It needs to be an <b>.epub</b> or <b>.txt</b> file inside the <b>books</b> folder.</td></tr>
+        <tr><td>The screen looks stuck</td><td>It's probably just napping. Press <b>PWR</b> to wake it up.</td></tr>
+      </table>
+
+      <div class="back-foot">
+        <div class="help">Still stuck? Call or text<br><span class="line"></span> and they'll help.</div>
+        {{sprite:day_celebrate}}
+      </div>
+    </div>
+  </div>
+
+  <!-- front cover -->
+  <div class="panel cover">
+    <div class="frame">
+      <div class="logo">{{prop:heart}}<span>keepsake</span></div>
+      <div class="tagline soft">a cozy little reader, made just for you</div>
+      <div class="art">
+        {{sprite:hello}}
+        <span style="left: -0.1in; top: -0.25in;">{{prop:sparkle}}</span>
+        <span style="right: 0.05in; top: -0.45in;">{{prop:heart_outline}}</span>
+        <span style="left: 0.15in; bottom: -0.3in;">{{prop:heart_outline}}</span>
+        <span style="right: -0.08in; bottom: -0.2in;">{{prop:sparkle}}</span>
+      </div>
+      <div class="title-block">
+        <h1>A little guide to<br>your Keepsake</h1>
+        <div class="sub">Everything you need fits on this one sheet.</div>
+      </div>
+      <div class="to-from">
+        <div><span class="label">For</span><span class="line"></span></div>
+        <div><span class="label">With love from</span><span class="line"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= SIDE 2 (inside) ======================= -->
+<section class="side">
+
+  <!-- page 2: say hello + buttons -->
+  <div class="panel">
+    <div class="frame spread">
+      <div><div class="page-head">{{prop:heart}}<h2>Say hello!</h2></div>
+      <div class="friends">
+        <div class="friend">{{sprite:bookworm_reading}}<p><b>Bookworm</b> looks after your books.</p></div>
+        <div class="friend">{{sprite:mochi_happy}}<p><b>Mochi</b> is a little cloud who keeps you company.</p></div>
+      </div>
+
+      </div>
+      <div>
+      <h3>Three buttons, that's all</h3>
+      <div class="where">
+        <svg class="device" viewBox="0 0 250 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <!-- rocker on the left edge, PWR then Record on the right edge, all near the top -->
+          <circle cx="83" cy="50" r="10.5" fill="#000"/>
+          <circle cx="83" cy="50" r="12.2" fill="none" stroke="#000" stroke-width="4.2" stroke-dasharray="3.83 3.83"/>
+          <circle cx="83" cy="50" r="3.4" fill="#fff"/>
+          <rect x="158" y="44" width="9" height="18" rx="3.5" fill="#000"/>
+          <rect x="158" y="67" width="9" height="18" rx="3.5" fill="#000"/>
+          <rect x="88" y="10" width="74" height="132" rx="11" fill="#fff" stroke="#000" stroke-width="2.6"/>
+          <rect x="97" y="20" width="56" height="94" rx="3" fill="#ededed" stroke="#000" stroke-width="1.6"/>
+          <rect x="103" y="29" width="30" height="4" rx="2" fill="#000"/>
+          <rect x="103" y="40" width="44" height="2.4" rx="1.2" fill="#555"/>
+          <rect x="103" y="46" width="40" height="2.4" rx="1.2" fill="#555"/>
+          <rect x="103" y="52" width="43" height="2.4" rx="1.2" fill="#555"/>
+          <rect x="103" y="58" width="36" height="2.4" rx="1.2" fill="#555"/>
+          <rect x="103" y="64" width="42" height="2.4" rx="1.2" fill="#555"/>
+          <circle cx="146" cy="129" r="2.6" fill="#000"/>
+          <line x1="66" y1="50" x2="56" y2="50" stroke="#000" stroke-width="1.4" stroke-dasharray="3 2"/>
+          <text x="52" y="54.5" text-anchor="end" font-family="Nunito" font-weight="900" font-size="13">Rocker</text>
+          <line x1="170" y1="53" x2="190" y2="53" stroke="#000" stroke-width="1.4" stroke-dasharray="3 2"/>
+          <text x="194" y="57.5" font-family="Nunito" font-weight="900" font-size="13">PWR</text>
+          <line x1="170" y1="76" x2="190" y2="76" stroke="#000" stroke-width="1.4" stroke-dasharray="3 2"/>
+          <text x="194" y="80.5" font-family="Nunito" font-weight="900" font-size="13">Record</text>
+        </svg>
+        <p>There's no touchscreen, just these. With the screen facing you, the <b>rocker</b> (a little wheel) is on the left side, and <b>PWR</b> and <b>Record</b> are on the right.</p>
+      </div>
+      </div>
+      <div class="controls">
+        <div class="control">
+          <div class="key">
+            <svg class="rocker" viewBox="0 0 52 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M31 0.5 L37.5 8 H24.5 Z" fill="#000"/>
+              <circle cx="31" cy="30" r="13.5" fill="#000"/>
+              <circle cx="31" cy="30" r="15.2" fill="none" stroke="#000" stroke-width="5" stroke-dasharray="3.98 3.98"/>
+              <circle cx="31" cy="30" r="5.6" fill="#fff"/>
+              <circle cx="31" cy="30" r="2.2" fill="#000"/>
+              <path d="M31 59.5 L37.5 52 H24.5 Z" fill="#000"/>
+              <line x1="1.5" y1="30" x2="8" y2="30" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+              <path d="M12.5 30 L5.5 24 V36 Z" fill="#000"/>
+            </svg>
+            <span class="name">Rocker</span>
+          </div>
+          <dl>
+            <dt>Roll up / down</dt><dd>Move around, or turn the page.</dd>
+            <dt>Hold it there</dt><dd>Keep going.</dd>
+            <dt>Press it in</dt><dd>Choose what's highlighted.</dd>
+          </dl>
+        </div>
+        <div class="control">
+          <div class="key">
+            <svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="18" cy="18" r="16" fill="#fff" stroke="#000" stroke-width="2.4"/>
+              <circle cx="18" cy="18" r="7.5" fill="#000"/>
+            </svg>
+            <span class="name">Record</span>
+          </div>
+          <dl>
+            <dt>Quick tap</dt><dd><b>Back</b>: out of a book, a list or a page, and on to Home.</dd>
+            <dd class="aside">Holding it down records a short voice note instead. Did that by accident? Pick <span class="ui">Discard</span> and nothing is kept.</dd>
+          </dl>
+        </div>
+        <div class="control">
+          <div class="key">
+            <svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="18" cy="18" r="16" fill="#fff" stroke="#000" stroke-width="2.4"/>
+              <path d="M12.2 12.6 A8.4 8.4 0 1 0 23.8 12.6" fill="none" stroke="#000" stroke-width="2.8" stroke-linecap="round"/>
+              <line x1="18" y1="8.4" x2="18" y2="17.6" stroke="#000" stroke-width="2.8" stroke-linecap="round"/>
+            </svg>
+            <span class="name">PWR</span>
+          </div>
+          <dl>
+            <dt>Quick press</dt><dd>Lock it and let it rest; press again to wake.</dd>
+            <dt>Hold 1 second</dt><dd>Switch off (it asks first).</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="tip">{{prop:sparkle}}<p><b>It's a paper screen.</b> It doesn't glow, so read by a lamp like a real book. It blinks when the whole page changes, and when it rests it keeps showing the last picture. Both are normal!</p></div>
+    </div>
+  </div>
+
+  <!-- page 3: reading + photos -->
+  <div class="panel">
+    <div class="frame">
+      <div class="feature-head">
+        {{sprite:bookworm_reading}}
+        <div><h2>Curl up with a book</h2><p class="soft" style="margin: 0.03in 0 0;">Bookworm saved you a spot.</p></div>
+      </div>
+      <ol class="steps">
+        <li>On Home, choose <span class="ui">Books</span>. The book you're reading is at the top.</li>
+        <li>Pick a book, then <span class="ui">Continue reading</span>.</li>
+        <li>Roll the rocker <b>down</b> for the next page and <b>up</b> to go back. Hold it to jump a whole chapter.</li>
+        <li>Tap <b>Record</b> to go back to your shelf. Keepsake remembers your page in every book.</li>
+      </ol>
+      <p style="margin-bottom: 0.02in;"><b>Press the rocker in while reading</b> for the book menu:</p>
+      <ul class="dots">
+        <li><span class="ui">Contents</span> jump to a chapter</li>
+        <li><span class="ui">Add bookmark</span> then find it again under <span class="ui">Bookmarks</span></li>
+        <li><span class="ui">Go to...</span> skip to a spot, like halfway</li>
+        <li><span class="ui">Text size</span> Small, Medium or Large</li>
+      </ul>
+
+      <div class="divider">{{prop:heart}}</div>
+
+      <div class="feature-head">
+        {{sprite:day_valentines}}
+        <div><h2>Your photos</h2><p class="soft" style="margin: 0.03in 0 0;">A few favorite moments, already inside.</p></div>
+      </div>
+      <ul class="dots">
+        <li>On Home, choose <span class="ui">Photos</span>.</li>
+        <li>Roll the rocker to flip through them, oldest first.</li>
+        <li>Press it in to hide or show the little caption.</li>
+      </ul>
+      <div class="tip">{{prop:sparkle}}<p><b>A photo every time it rests:</b> <span class="path"><span class="ui">Settings</span> <span class="arrow">&rarr;</span> <span class="ui">Display &amp; sound</span> <span class="arrow">&rarr;</span> <span class="ui">Lock screen shows</span> <span class="arrow">&rarr;</span> <span class="ui">A photo</span></span></p></div>
+      <div class="tip" style="margin-top: 0.14in;">{{prop:heart}}<p><b>All done for now?</b> A quick press on <b>PWR</b> lets Keepsake rest and saves the battery. To charge, plug in any USB-C charger and Mochi has a snack. Keepsake reminds you gently when it's getting low.</p></div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
