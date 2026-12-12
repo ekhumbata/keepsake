@@ -17,6 +17,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "axp2101.h"
 #include "board_test/board_test.h"
 #include "button_service.h"
 #include "chroninkle_task_config.h"
@@ -31,6 +32,7 @@
 #include "esp_psram.h"
 #include "esp_system.h"
 #include "esp_timer.h"
+#include "waveshare_board.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "imu_service.h"
@@ -198,6 +200,54 @@ Check CheckPower()
     return {"pmic", battery.available ? "pass" : "warn", detail};
 }
 
+// Charging, read from the AXP2101 itself (not the settings the code means to write): the phase
+// it's in, the target voltage / current / cut-off actually programmed, the battery and USB
+// voltages, and the chip's own temperature. "warn" if the target isn't 4.2 V (a 1-cell Li-ion
+// must never be charged above it) or the chip runs hot.
+Check CheckCharging()
+{
+    Axp2101* pmic = waveshare_board::GetPmic();
+    if (pmic == nullptr) {
+        return {"charging", "fail", "AXP2101 unavailable"};
+    }
+    static const char* const kPhases[] = {"trickle",          "precharge", "constant current",
+                                          "constant voltage", "done",      "not charging"};
+    const int phase = static_cast<int>(pmic->getChargerStatus());
+    const char* phase_name =
+        phase >= 0 && phase < static_cast<int>(std::size(kPhases)) ? kPhases[phase] : "unknown";
+
+    // xpowers_axp2101_chg_vol_t: 1 = 4.0 V, 2 = 4.1 V, 3 = 4.2 V, 4 = 4.35 V, 5 = 4.4 V.
+    static const int kTargetMv[] = {0, 4000, 4100, 4200, 4350, 4400};
+    const int target_code = pmic->getChargeTargetVoltage();
+    const int target_mv = target_code >= 0 && target_code < static_cast<int>(std::size(kTargetMv))
+                              ? kTargetMv[target_code]
+                              : 0;
+    // xpowers_axp2101_chg_curr_t: 0-3 = 0, 4 = 100, 5 = 125, 6 = 150, 7 = 175, 8 = 200,
+    // then 100 mA steps from 9 = 300 to 16 = 1000.
+    const int current_code = pmic->getChargerConstantCurr();
+    int current_ma = 0;
+    if (current_code >= 4 && current_code <= 8) {
+        current_ma = 100 + (current_code - 4) * 25;
+    } else if (current_code >= 9 && current_code <= 16) {
+        current_ma = 300 + (current_code - 9) * 100;
+    }
+    const int cutoff_ma = static_cast<int>(pmic->getChargerTerminationCurr()) * 25;
+
+    (void)pmic->enableVbusVoltageMeasure();
+    (void)pmic->enableTemperatureMeasure();
+    vTaskDelay(pdMS_TO_TICKS(50));  // let the ADC take a sample
+    const int battery_mv = pmic->getBattVoltage();
+    const int vbus_mv = pmic->isVbusIn() ? pmic->getVbusVoltage() : 0;
+    const float die_c = pmic->getTemperature();
+
+    const bool safe_target = target_mv == 4200;
+    const bool cool = die_c < 70.0f;
+    return {"charging", safe_target && cool ? "pass" : "warn",
+            Format("%s; target %d mV, %d mA, cut-off %d mA; battery %d mV, USB %d mV; chip %.0f C",
+                   phase_name, target_mv, current_ma, cutoff_ma, battery_mv, vbus_mv,
+                   static_cast<double>(die_c))};
+}
+
 Check CheckRtc()
 {
     std::tm first = {};
@@ -315,9 +365,9 @@ Check CheckWifi()
 
 void CommandSelftest()
 {
-    std::vector<Check> checks = {CheckFirmware(), CheckMemory(), CheckNvs(),     CheckPower(),
-                                 CheckRtc(),      CheckImu(),    CheckClimate(), CheckSdCard(),
-                                 CheckDisplay(),  CheckWifi(),   CheckOta()};
+    std::vector<Check> checks = {CheckFirmware(), CheckMemory(),   CheckNvs(),  CheckPower(),
+                                 CheckCharging(), CheckRtc(),      CheckImu(),  CheckClimate(),
+                                 CheckSdCard(),   CheckDisplay(),  CheckWifi(), CheckOta()};
     bool ok = true;
     for (const Check& check : checks) {
         ok = ok && check.status != "fail";
