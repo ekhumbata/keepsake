@@ -275,7 +275,8 @@ down (white screen) rather than leaving it on a page.
 | The board doesn't show up on the computer | If it was left alone for about 30 minutes it's in deep sleep, and its USB port is off: **tap PWR** and the port comes back. Otherwise another cable (charge-only cables are common), then [download mode](#download-mode) |
 | The screen shows Chinese menus | That's the Waveshare factory demo: flash Keepsake |
 | Flashing works but nothing changes on screen | Unplug and plug back in (the reset after flashing doesn't always take over USB) |
-| Frozen, buttons do nothing | Hold PWR 6 seconds (cuts power in hardware), then press PWR |
+| Frozen, buttons do nothing | Hold PWR 6 seconds (cuts power in hardware), then hold PWR about 1 second to switch on |
+| It won't switch on after a shut-down | Hold PWR about 1 second: the power chip ignores presses shorter than 0.5 s when off. Plugged in or not makes no difference |
 | The card isn't seen | It's read at start: restart, or open Books / Photos / Storage. If USB drive mode was on, **Disable OTG mode** |
 | "The setup file has a problem" | Read `.keepsake/provision-problems.txt`, fix the file, restart |
 | A photo says "can't open" | HEIC/WebP: save as JPEG or use the photo tool. "Too big": a smaller copy |
