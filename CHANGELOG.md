@@ -10,6 +10,14 @@ via `git log`, not backfilled here.
 
 ### Fixed
 
+- **Back closes menus, lists and questions** (#201). A quick Back press used to do nothing while
+  the reader menu, Contents, Go to, a book's choices or a question like "Shut down device?"
+  was open; only Select got out. Back now closes a list without choosing (a choose-several
+  list keeps its ticks), and answers a question with its first, safe choice (Cancel / Not now).
+  The recording tag menu still needs an answer, and USB drive mode ignores Back.
+
+### Fixed
+
 - **Tapping PWR to lock no longer restarts Keepsake** (#199). The power key was handled on the
   power chip's interrupt task, whose 3 KB stack overflowed once locking started picking and
   decoding a photo (#193) or building the clock screen (#38). It now runs on the input task

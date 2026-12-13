@@ -1084,11 +1084,20 @@ app_interaction::InputResult HandleButtonEvent(const button_service::ButtonEvent
         }
         if (s_card_modal_state.visible) {
             result.consumed = true;
+            // Back (#201) answers with the first choice, which is always the safe one (Cancel,
+            // Not now, Close). Not while USB drive mode is on (the computer may be writing) or
+            // while something is in progress.
+            const bool back_answers =
+                button_service::IsBackGesture(event) &&
+                s_card_modal_purpose != CardModalPurpose::kStorageUsbActive &&
+                s_card_modal_purpose != CardModalPurpose::kStorageUsbEntering &&
+                s_card_modal_purpose != CardModalPurpose::kStorageFormatting;
             switch (event.event) {
                 case button_service::ButtonEvent::kSingleClick:
-                    if (button_service::IsSelectButton(event.button) &&
+                    if ((button_service::IsSelectButton(event.button) || back_answers) &&
                         epaper_ui::CardModalActionCount(s_card_modal_state) > 0) {
-                        const int index = s_card_modal_state.selected_action_index;
+                        const int index =
+                            back_answers ? 0 : s_card_modal_state.selected_action_index;
                         switch (s_card_modal_purpose) {
                             case CardModalPurpose::kShutdownConfirm:
                                 if (index == 1) {
@@ -1206,6 +1215,28 @@ app_interaction::InputResult HandleButtonEvent(const button_service::ButtonEvent
 
         if (s_select_modal_state.visible) {
             result.consumed = true;
+            // Back (#201): a choose-several list keeps its ticks (like its done item); any other
+            // list closes without a choice (index -1, which every submit handler treats as
+            // "dismissed"), unless it needs an answer.
+            if (button_service::IsBackGesture(event) && s_select_modal_state.back_closes) {
+                result.select_modal_submitted = true;
+                result.select_modal_selected_index = -1;
+                if (s_select_modal_state.multi_select) {
+                    for (const epaper_ui::SelectModalItemState& item :
+                         s_select_modal_state.items) {
+                        result.select_modal_checked_items.push_back(item.checked);
+                    }
+                }
+                s_select_modal_state = {};
+                s_select_modal_focus.Configure(0);
+                AdvanceOverlayInteractionGenerationLocked();
+                request_refresh = true;
+                play_click = true;
+                dismiss_select_modal = true;
+                refresh_policy =
+                    DetermineOverlayRefreshPolicy(before, CaptureOverlayRefreshSnapshotLocked());
+                goto done_locked;
+            }
             switch (event.event) {
                 case button_service::ButtonEvent::kSingleClick:
                     if (button_service::IsSelectButton(event.button)) {

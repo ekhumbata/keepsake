@@ -48,7 +48,10 @@ A few things worth knowing up front:
 - **The Record button does double duty.** A quick tap is **Back** — it
   backs out of whatever you're currently inside, and with nothing open it
   goes up a level: from a Settings page (Network, Time, Storage…) to
-  Settings, and from any other page to Home. Press and *hold* it, and
+  Settings, and from any other page to Home. With a menu or a list open
+  (the reader's menu, Contents, a book's choices) it closes it without
+  choosing anything; on a question like "Shut down device?" it answers
+  **Cancel** (or "Not now"). With voice notes on, press and *hold* it, and
   it starts recording instead. You don't need to reach for a different
   control to back out of a list versus to record.
 - **Holding PWR for a full 6 seconds forces the power off**, no matter what
