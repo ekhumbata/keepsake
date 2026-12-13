@@ -6,25 +6,25 @@
 
 #include "epaper_ui/button.h"
 #include "epaper_ui/global_footer.h"
-#include "epaper_ui/select_input.h"
+#include "epaper_ui/menu_toggle.h"
 #include "epaper_ui/status_bar.h"
 
 namespace epaper_ui {
 
 enum class SettingsDisplayPageItemId : uint8_t {
     kNone = 0,
-    kLockScreenInput,
-    kButtonSoundsInput,
+    kLockScreenToggle,
+    kButtonSoundsToggle,
     kBack,
 };
 
 struct SettingsDisplayPageState {
     int navigation_focus_index = -1;
     std::string_view title_text = "Display & sound";
-    // "Lock screen shows": the todos or a random photo (#148), a fixed-choice SelectModal.
-    SelectInputState lock_screen_input = {};
-    // "Button sounds": the clicks on rocker moves and presses, on or off (#163).
-    SelectInputState button_sounds_input = {};
+    // Two on/off switches that flip in place when selected (#179): a random photo on the lock
+    // screen instead of the todos (#148), and the button click sounds (#163).
+    MenuToggleState lock_screen_toggle = {};
+    MenuToggleState button_sounds_toggle = {};
     // Returns to the Settings hub -- this page is reached only from there.
     ButtonState back = {};
 };
