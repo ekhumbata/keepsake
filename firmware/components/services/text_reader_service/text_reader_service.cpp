@@ -1,5 +1,7 @@
 #include "text_reader_service.h"
 
+#include "big_stack.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
@@ -562,16 +564,19 @@ bool LoadCover(const std::string& filename, int box_width, int box_height,
     }
 
     // First time for this book: decode it (slow, once) and cache the result either way.
-    std::string encoded;
-    epub::OpenError error = epub::OpenError::kNone;
-    const auto book = epub::EpubBook::Open(
-        std::make_unique<epub::FileByteSource>(BookPath(filename)), &error);
-    if (book != nullptr && !book->metadata().cover_path.empty()) {
-        (void)book->ReadFile(book->metadata().cover_path, kMaxCoverImageBytes, &encoded);
-    }
-    const cover_image::Result result =
-        encoded.empty() ? cover_image::Result::kEmpty
-                        : cover_image::MakeThumbnail(encoded, box_width, box_height, out);
+    // Unzipping and decoding take more stack than UI tasks have (#203): on the big-stack worker.
+    cover_image::Result result = cover_image::Result::kEmpty;
+    big_stack::Run([&]() {
+        std::string encoded;
+        epub::OpenError error = epub::OpenError::kNone;
+        const auto book = epub::EpubBook::Open(
+            std::make_unique<epub::FileByteSource>(BookPath(filename)), &error);
+        if (book != nullptr && !book->metadata().cover_path.empty()) {
+            (void)book->ReadFile(book->metadata().cover_path, kMaxCoverImageBytes, &encoded);
+        }
+        result = encoded.empty() ? cover_image::Result::kEmpty
+                                 : cover_image::MakeThumbnail(encoded, box_width, box_height, out);
+    });
     if (result != cover_image::Result::kOk) {
         *out = cover_image::Thumbnail{};
     }
