@@ -30,6 +30,9 @@ struct SelectModalState {
     // open, instead of the normal single-select submit-and-close. Existing single-select callers
     // leave this false and see no behavior change.
     bool multi_select = false;
+    // A quick Back press closes the list without choosing (#201). False for lists that need an
+    // answer (the recording tag menu: tag it or Discard).
+    bool back_closes = true;
 };
 
 UiRect SelectModalPanelBounds(int portrait_width,

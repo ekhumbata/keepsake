@@ -1185,6 +1185,7 @@ epaper_ui::SelectModalState BuildRecordingTagSelectModalState()
     state.visible = true;
     state.title_text = "Save recording as";
     state.selected_index = 0;
+    state.back_closes = false;  // it needs an answer: a tag, or Discard (#201)
     for (const auto& option : recording_session_service::TagOptions()) {
         state.items.push_back({
             .label_text = std::string(option.label_text),
