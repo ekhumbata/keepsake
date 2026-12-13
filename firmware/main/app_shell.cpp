@@ -2130,6 +2130,7 @@ void InitFeedbackService()
         return;
     }
     feedback_service::SetButtonSoundsEnabled(app_state_service::ButtonSoundsEnabled());  // #163
+    feedback_service::SetVolume(app_state_service::GetSpeakerVolume());  // #205
 }
 
 void InitDisplayService()

@@ -4,6 +4,7 @@
 
 #include "esp_log.h"
 #include "waveshare_board.h"
+#include "waveshare_board_config.h"
 #include "system_sound_service.h"
 
 namespace feedback_service {
@@ -51,9 +52,26 @@ SoundCue CueForEvent(FeedbackEvent event)
             return SoundCue::kButtonActivate;
         case FeedbackEvent::kShutdown:
             return SoundCue::kModalNotification;
+        case FeedbackEvent::kVolume:
+            return SoundCue::kVolume;
         case FeedbackEvent::kError:
         default:
             return SoundCue::kInterrupt;
+    }
+}
+
+// The codec's 0-100 volume maps linearly onto -50..0 dB (esp_codec_dev's default curve), so
+// each step down is 6 dB. High is the full scale it has always played at.
+int CodecVolumeFor(app_state_service::SpeakerVolume volume)
+{
+    switch (volume) {
+        case app_state_service::SpeakerVolume::kLow:
+            return 76;  // -12 dB
+        case app_state_service::SpeakerVolume::kMedium:
+            return 88;  // -6 dB
+        case app_state_service::SpeakerVolume::kHigh:
+        default:
+            return WAVESHARE_AUDIO_OUTPUT_VOLUME;  // 100, 0 dB
     }
 }
 
@@ -76,6 +94,15 @@ esp_err_t Init()
 void SetButtonSoundsEnabled(bool enabled)
 {
     s_button_sounds_enabled.store(enabled, std::memory_order_relaxed);
+}
+
+void SetVolume(app_state_service::SpeakerVolume volume)
+{
+    AudioCodec* codec = waveshare_board::GetAudioCodec();
+    if (codec == nullptr) {
+        return;
+    }
+    codec->SetOutputVolume(CodecVolumeFor(volume));
 }
 
 esp_err_t Play(FeedbackEvent event)

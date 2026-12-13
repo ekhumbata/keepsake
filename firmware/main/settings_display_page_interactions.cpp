@@ -24,6 +24,12 @@ ActivateResult HandlePrimaryActivate(const SettingsDisplayPageCoordinator& coord
     if (coordinator.IsRoleFocused(NavigationItemRole::kSettingsDisplayAutoLockValue)) {
         return Intent(ActivateIntent::kNextAutoLock);
     }
+    if (coordinator.IsRoleFocused(NavigationItemRole::kSettingsDisplayVolumeValue)) {
+        // No click: the volume cue plays instead, at the new level (#205).
+        ActivateResult result = Intent(ActivateIntent::kNextVolume);
+        result.play_activate_cue = false;
+        return result;
+    }
     if (coordinator.IsRoleFocused(NavigationItemRole::kSettingsDisplayButtonSoundsToggle)) {
         return Intent(ActivateIntent::kToggleButtonSounds);
     }
@@ -55,6 +61,9 @@ void ApplyPrimaryActivateResult(const ActivateResult& result, const ActivateCall
             break;
         case ActivateIntent::kNextAutoLock:
             call(callbacks.next_auto_lock);
+            break;
+        case ActivateIntent::kNextVolume:
+            call(callbacks.next_volume);
             break;
         case ActivateIntent::kToggleButtonSounds:
             call(callbacks.toggle_button_sounds);

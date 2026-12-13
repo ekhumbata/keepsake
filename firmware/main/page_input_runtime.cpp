@@ -695,6 +695,7 @@ ButtonResult ApplySettingsDisplayActivateResult(
     };
     callbacks.next_lock_screen = []() { settings_display_page_runtime::NextLockScreen(); };
     callbacks.next_auto_lock = []() { settings_display_page_runtime::NextAutoLock(); };
+    callbacks.next_volume = []() { settings_display_page_runtime::NextVolume(); };
     callbacks.toggle_button_sounds = []() { settings_display_page_runtime::ToggleButtonSounds(); };
     settings_display_page_interactions::ApplyPrimaryActivateResult(activation, callbacks);
     if (result.footer_item != footer_runtime::FooterFocusItem::kNone) {

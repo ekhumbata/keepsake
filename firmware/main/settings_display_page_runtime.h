@@ -28,6 +28,9 @@ void ResetFocus();
 void NextLockScreen();
 // Steps Auto-lock to its next choice (5 -> 10 -> 30 min -> Never) and applies it (#190).
 void NextAutoLock();
+// Steps Volume to its next choice (Low -> Medium -> High -> Low), applies it to the speaker and
+// plays the volume cue at the new level (#205).
+void NextVolume();
 void ToggleButtonSounds();
 
 }  // namespace settings_display_page_runtime

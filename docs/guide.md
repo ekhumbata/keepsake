@@ -65,6 +65,7 @@ update) · 💤 later
 |---|---|---|
 | Auto-sleep | ✅ | Screen rests after ~3 min, deep sleep after ~10 min (or the Auto-lock time if longer); the sound chip and speaker amp are off while it sleeps ([#57](https://github.com/ekhumbata/keepsake/issues/57)) |
 | Switches itself off | 🚧 [#81](https://github.com/ekhumbata/keepsake/issues/81) | On battery, left alone for 2 hours it switches off fully; the screen keeps what it showed; hold PWR 1 s to start (to be checked on the device) |
+| Volume | 🚧 [#205](https://github.com/ekhumbata/keepsake/issues/205) | Settings → Display & sound → **Volume**: Low / Medium / High (the default, as loud as before); plays a sound at the new level (to be checked on the device) |
 | Auto-lock | 🚧 [#190](https://github.com/ekhumbata/keepsake/issues/190) | Locks itself after 10 min left alone; Settings → Display & sound → **Auto-lock**: 5 / 10 / 30 min / Never (to be checked on the device) |
 | Power management | 🚧 [#16](https://github.com/ekhumbata/keepsake/issues/16) | Slower CPU while idle (frequency scaling is in; to be measured on the device) |
 | Wi-Fi only when needed | 🚧 [#17](https://github.com/ekhumbata/keepsake/issues/17) | Radio off by default; jobs batched; a new recording brings it up to transcribe straight away. Built, behind a menuconfig switch until it's checked on the board |

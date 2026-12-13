@@ -445,7 +445,7 @@ opening its own page (Todos and Topics only with voice notes on):
 - **Saved Wi-Fi** — the networks Keepsake remembers; forget one you no
   longer use.
 - **Time** — timezone and clock.
-- **Display & sound** — what the lock screen shows, auto-lock, and button sounds.
+- **Display & sound** — what the lock screen shows, auto-lock, volume, and button sounds.
 - **Storage** — SD card status and management.
 - **Todos** — todo archiving.
 - **Topics** — create, rename, and delete topics.
@@ -538,6 +538,11 @@ Select a setting and it changes right away, no extra screen.
 **Auto-lock** — how long Keepsake waits, left alone, before it locks
 itself: **5 min**, **10 min** (the default), **30 min** or **Never**. Each
 press moves to the next choice.
+
+**Volume** — how loud the speaker is: **Low**, **Medium** or **High** (the
+default). Each press moves to the next and plays a short sound at the new
+level, so you can hear it. It sets every sound: clicks, alerts, and playing
+back voice notes.
 
 **Button sounds** — on (the default) or off. Off silences the clicks when
 you move or select with the rocker and the sound when a list of choices

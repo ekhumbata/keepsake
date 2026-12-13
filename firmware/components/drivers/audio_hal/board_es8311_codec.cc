@@ -227,8 +227,14 @@ void Es8311Codec::SetInputGain(float gain) {
 void Es8311Codec::SetOutputVolume(int volume) {
     std::lock_guard<std::mutex> lock(data_if_mutex_);
     AudioCodec::SetOutputVolume(volume);
+    // Changed from Settings while running (#205): a failed register write only logs (the
+    // stored level is still applied the next time the codec opens), rather than aborting.
+    // While asleep dev_ is closed and SetSleeping's reopen applies output_volume_.
     if (dev_ != nullptr) {
-        ESP_ERROR_CHECK(esp_codec_dev_set_out_vol(dev_, output_volume_));
+        const int err = esp_codec_dev_set_out_vol(dev_, output_volume_);
+        if (err != ESP_CODEC_DEV_OK) {
+            ESP_LOGW(TAG, "Set output volume %d failed: %d", output_volume_, err);
+        }
     }
 }
 

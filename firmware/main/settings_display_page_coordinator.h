@@ -8,7 +8,8 @@
 #include "page_navigation/navigation_model.h"
 #include "page_navigation/roving_focus.h"
 
-// Settings -> Display & sound (#164): what the lock screen shows, and button sounds.
+// Settings -> Display & sound (#164): what the lock screen shows, auto-lock, volume and button
+// sounds.
 class SettingsDisplayPageCoordinator {
 public:
     SettingsDisplayPageCoordinator();
@@ -21,6 +22,7 @@ public:
     // auto_lock_minutes: 5, 10, 30, or 0 for never (#190).
     epaper_ui::SettingsDisplayPageState BuildState(app_state_service::LockScreenMode lock_screen,
                                                    uint8_t auto_lock_minutes,
+                                                   app_state_service::SpeakerVolume volume,
                                                    bool button_sounds) const;
 
     const page_navigation::NavigationModel& navigation_model() const { return navigation_model_; }

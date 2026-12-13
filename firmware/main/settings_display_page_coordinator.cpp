@@ -24,7 +24,7 @@ bool SettingsDisplayPageCoordinator::IsRoleFocused(page_navigation::NavigationIt
 
 epaper_ui::SettingsDisplayPageState SettingsDisplayPageCoordinator::BuildState(
     app_state_service::LockScreenMode lock_screen, uint8_t auto_lock_minutes,
-    bool button_sounds) const
+    app_state_service::SpeakerVolume volume, bool button_sounds) const
 {
     epaper_ui::SettingsDisplayPageState state = {};
     state.navigation_focus_index = focus_.index();
@@ -69,6 +69,22 @@ epaper_ui::SettingsDisplayPageState SettingsDisplayPageCoordinator::BuildState(
         .label_text = "Auto-lock",
         .value_text = auto_lock_text(auto_lock_minutes),
         .focused = IsRoleFocused(page_navigation::NavigationItemRole::kSettingsDisplayAutoLockValue),
+    };
+    const auto volume_text = [](app_state_service::SpeakerVolume level) -> std::string_view {
+        switch (level) {
+            case app_state_service::SpeakerVolume::kLow:
+                return "Low";
+            case app_state_service::SpeakerVolume::kMedium:
+                return "Medium";
+            case app_state_service::SpeakerVolume::kHigh:
+            default:
+                return "High";
+        }
+    };
+    state.volume = {
+        .label_text = "Volume",
+        .value_text = volume_text(volume),
+        .focused = IsRoleFocused(page_navigation::NavigationItemRole::kSettingsDisplayVolumeValue),
     };
     state.button_sounds_toggle = {
         .label_text = "Button sounds",
