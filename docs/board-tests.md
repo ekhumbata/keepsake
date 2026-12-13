@@ -31,7 +31,8 @@ port), with an SD card in.
 - **version**: the firmware's version, and whether it matches this checkout (`firmware/version.txt`).
 - **selftest** (run on the board): firmware + coredump partition, free memory and PSRAM, NVS
   write/read, PMIC and battery, charging (the phase the PMIC is in, the target voltage /
-  current / cut-off read back from the chip, battery and USB voltages, the chip's temperature;
+  current / cut-off read back from the chip, battery and USB voltages ("input limited" if the PMIC is holding the USB input back), the
+  chip's temperature ("n/a" plus the ADC enable register if the chip gave no reading);
   `warn` unless the target is 4.2 V and the chip is under 70 C), RTC (readable, ticking, set), IMU (about 1 g at rest), temperature
   and humidity sensor, SD card write/read/free space, display (drawn), Wi-Fi state and saved
   networks, update slots and state (`warn` while a fresh update is still being checked). Each is `pass`, `warn` (works but worth a look, e.g. the clock isn't set yet) or `fail`.

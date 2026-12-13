@@ -235,17 +235,33 @@ Check CheckCharging()
 
     (void)pmic->enableVbusVoltageMeasure();
     (void)pmic->enableTemperatureMeasure();
-    vTaskDelay(pdMS_TO_TICKS(50));  // let the ADC take a sample
+    const bool usb_in = pmic->isVbusGood();
+    // Give the ADC up to half a second to take its first sample of the channels just enabled.
+    Axp2101::AdcSnapshot adc = pmic->ReadAdcSnapshot();
+    for (int i = 0; i < 10 && (adc.die_raw == 0 || (usb_in && adc.vbus_mv == 0)); ++i) {
+        vTaskDelay(pdMS_TO_TICKS(50));
+        adc = pmic->ReadAdcSnapshot();
+    }
     const int battery_mv = pmic->getBattVoltage();
-    const int vbus_mv = pmic->isVbusIn() ? pmic->getVbusVoltage() : 0;
-    const float die_c = pmic->getTemperature();
+
+    // Die temperature: 22 C + (7274 - raw) / 20. A raw 0 is "no sample", not 386 C.
+    const bool have_die = adc.die_raw != 0;
+    const float die_c = 22.0f + (7274.0f - static_cast<float>(adc.die_raw)) / 20.0f;
+    std::string die_text = have_die ? Format("chip %.0f C", static_cast<double>(die_c))
+                                    : Format("chip n/a (adc 0x%02X)", static_cast<unsigned>(adc.channel_ctrl & 0xFF));
+    std::string usb_text = !usb_in              ? std::string("USB unplugged")
+                           : adc.vbus_mv != 0 ? Format("USB %d mV", adc.vbus_mv)
+                                              : Format("USB n/a (adc 0x%02X)", static_cast<unsigned>(adc.channel_ctrl & 0xFF));
+    if (usb_in && adc.status2 >= 0 && (adc.status2 & 0x08) != 0) {
+        usb_text += " (input limited)";
+    }
 
     const bool safe_target = target_mv == 4200;
-    const bool cool = die_c < 70.0f;
+    const bool cool = !have_die || die_c < 70.0f;
     return {"charging", safe_target && cool ? "pass" : "warn",
-            Format("%s; target %d mV, %d mA, cut-off %d mA; battery %d mV, USB %d mV; chip %.0f C",
-                   phase_name, target_mv, current_ma, cutoff_ma, battery_mv, vbus_mv,
-                   static_cast<double>(die_c))};
+            Format("%s; target %d mV, %d mA, cut-off %d mA; battery %d mV, %s; %s", phase_name,
+                   target_mv, current_ma, cutoff_ma, battery_mv, usb_text.c_str(),
+                   die_text.c_str())};
 }
 
 Check CheckRtc()
