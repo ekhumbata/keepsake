@@ -594,9 +594,17 @@ screen is a random photo instead, with the battery and lock icon on top.
 alone): after about 3 minutes of no motion, the screen goes to sleep (and
 at 10 minutes it locks, see Auto-lock above) —
 it freezes on whatever was last shown rather than blanking, so it still
-reads as "resting," not "off" or broken. After about 30 minutes of
-continued inactivity, the device goes into a deeper low-power sleep and
-disconnects WiFi; press the Record button or PWR to wake it back up.
+reads as "resting," not "off" or broken. After about 10 minutes of
+continued inactivity (or the Auto-lock time, if that's longer), the device
+goes into a deeper low-power sleep and disconnects WiFi; press the Record
+button or PWR to wake it back up.
+
+**Switching itself off**: on battery, after **2 hours** left alone,
+Keepsake switches itself off completely to save the battery. Nothing
+changes on the screen: the lock screen (or whatever was showing) stays,
+because the paper screen needs no power to keep it. A quick tap of PWR
+won't wake it then; **hold PWR for about a second** to switch it back on.
+Plugged in, it never switches itself off.
 
 ## Shutting down and charging
 
@@ -606,8 +614,9 @@ and **Shut down** options. Confirming clears the screen to white and powers
 the device off, so a switched-off Keepsake looks blank. It switches off even
 while it's plugged in.
 
-**Switching on**: hold PWR for about a second, until the screen flashes. A
-quick tap isn't enough when it's off (that's on purpose, so a bump in a bag
+**Switching on**: hold PWR for about a second, until the screen flashes. If
+a quick tap doesn't wake it, it has probably switched itself off after being
+left alone (see above), so hold it. A quick tap isn't enough when it's off (that's on purpose, so a bump in a bag
 doesn't start it).
 
 As a last resort, **holding PWR continuously for 6 seconds cuts power

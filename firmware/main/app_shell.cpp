@@ -97,6 +97,8 @@ constexpr uint32_t kAutoSleepDisplaySleepTimeoutSeconds =
     CONFIG_CHRONINKLE_AUTO_SLEEP_DISPLAY_SLEEP_TIMEOUT_SECONDS;
 constexpr uint32_t kAutoSleepLightSleepTimeoutSeconds =
     CONFIG_CHRONINKLE_AUTO_SLEEP_LIGHT_SLEEP_TIMEOUT_SECONDS;
+constexpr uint32_t kAutoPowerOffSeconds =
+    static_cast<uint32_t>(CONFIG_CHRONINKLE_AUTO_SLEEP_POWER_OFF_MINUTES) * 60U;
 constexpr uint32_t kShutdownTaskStackWords = 3072;
 constexpr TickType_t kPowerButtonReleaseSettleDelay = pdMS_TO_TICKS(500);
 
@@ -2001,6 +2003,18 @@ void HandleAutoLock(void*)
     ESP_LOGI(kTag, "Auto-locked after being left alone");
 }
 
+// Auto power-off (#81): the sleep runtime calls this from a timer wake when Keepsake has been
+// left alone on battery for kAutoPowerOffSeconds. It switches off without touching the screen,
+// so the lock screen (or whatever was showing) stays on the glass; a 1 s PWR hold starts it
+// again. Doesn't return when the power goes.
+void HandleAutoPowerOff(void*)
+{
+    const esp_err_t err = power_service::RequestShutdown();
+    if (err != ESP_OK) {
+        ESP_LOGW(kTag, "Auto power-off failed: %s", esp_err_to_name(err));
+    }
+}
+
 void HandleButtonEvent(const button_service::ButtonEventInfo& event, void*)
 {
     button_input_runtime::HandleHardwareEvent(
@@ -2499,6 +2513,7 @@ void InitDeviceSleepRuntime()
     device_sleep_runtime::SetShutdownPendingProvider(IsShutdownPending, nullptr);
     device_sleep_runtime::SetAutoLockHandler(HandleAutoLock, nullptr);
     device_sleep_runtime::SetAutoLockMinutes(app_state_service::AutoLockMinutes());
+    device_sleep_runtime::SetAutoPowerOff(kAutoPowerOffSeconds, HandleAutoPowerOff, nullptr);
 
     device_sleep_runtime::AutoSleepSettings settings = {};
     settings.enabled = true;

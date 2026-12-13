@@ -265,6 +265,7 @@ void Es8311Codec::EnableOutput(bool enable) {
 }
 
 int Es8311Codec::Read(int16_t* dest, int samples) {
+    std::shared_lock<std::shared_mutex> in_use(device_use_mutex_);
     esp_codec_dev_handle_t dev = nullptr;
     {
         std::lock_guard<std::mutex> lock(data_if_mutex_);
@@ -285,6 +286,7 @@ int Es8311Codec::Read(int16_t* dest, int samples) {
 }
 
 int Es8311Codec::Write(const int16_t* data, int samples) {
+    std::shared_lock<std::shared_mutex> in_use(device_use_mutex_);
     esp_codec_dev_handle_t dev = nullptr;
     {
         std::lock_guard<std::mutex> lock(data_if_mutex_);
@@ -302,6 +304,41 @@ int Es8311Codec::Write(const int16_t* data, int samples) {
         return 0;
     }
     return samples;
+}
+
+// Sleep: amp off first, then close the codec device (the ES8311 powers down and the I2S
+// channels stop, so MCLK stops too). Wake: reopen the codec as it was, amp last, so neither
+// edge pops through the speaker. Only the open/closed state changes; volume, mute and gain
+// are kept and reapplied on reopen.
+void Es8311Codec::SetSleeping(bool sleeping) {
+    std::unique_lock<std::shared_mutex> in_use(device_use_mutex_);
+    std::lock_guard<std::mutex> lock(data_if_mutex_);
+    if (codec_if_ == nullptr || sleeping == sleeping_) {
+        return;
+    }
+    sleeping_ = sleeping;
+    if (sleeping) {
+        input_before_sleep_ = input_enabled_;
+        output_before_sleep_ = output_enabled_;
+        output_enabled_ = false;
+        input_enabled_ = false;
+        UpdatePaState();
+        if (dev_ != nullptr) {
+            esp_codec_dev_close(dev_);  // also disables the I2S channels
+            esp_codec_dev_delete(dev_);
+            dev_ = nullptr;
+            channels_enabled_ = false;
+        } else {
+            SetChannelsEnabled(false);
+        }
+        ESP_LOGI(TAG, "Codec and amp powered down for sleep");
+        return;
+    }
+    input_enabled_ = input_before_sleep_;
+    output_enabled_ = output_before_sleep_;
+    UpdateDeviceState();
+    ESP_LOGI(TAG, "Codec back from sleep (output %d, input %d)", output_enabled_ ? 1 : 0,
+             input_enabled_ ? 1 : 0);
 }
 
 void Es8311Codec::Shutdown() {

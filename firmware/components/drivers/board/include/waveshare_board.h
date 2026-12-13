@@ -21,6 +21,9 @@ Axp2101* GetPmic();
 // I2S0). Lazily constructed on first call and owned by the board; returns nullptr
 // if the shared I2C bus is unavailable. Shared by capture (recording) and playback.
 AudioCodec* GetAudioCodec();
+// Light sleep (#57): codec + speaker amp off while asleep, back on at wake. Does nothing if the
+// codec was never created.
+void SetAudioSleeping(bool sleeping);
 
 
 esp_err_t EnsureSensorI2cBus(i2c_master_bus_handle_t* out_bus);
