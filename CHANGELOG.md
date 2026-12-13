@@ -8,6 +8,13 @@ via `git log`, not backfilled here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **No blank lock screen before the clock is set** (#45). With no photo and no clock yet (never
+  online), the date lock screen now says "Hello!" and that the date appears once Wi-Fi is set up;
+  long lines wrap. "WiFi" is spelled "Wi-Fi" on the Wi-Fi page and its empty list, like
+  everywhere else.
+
 ### Added
 
 - **A clock lock screen** (#38). Settings → Display & sound → **Lock screen** now steps through
@@ -20,6 +27,11 @@ via `git log`, not backfilled here.
 
 ### Added
 
+- **Bookworm's "oops" card** (#29). A book that can't be opened now shows Bookworm, a short
+  title and plain words, and "Press Back to return to your books", instead of the message
+  flowed in as page text. The reader looks at the file's first bytes before opening an EPUB,
+  so a PDF or Kindle file renamed to `.epub` says what it really is, and an SD read error says
+  so rather than "empty".
 - **Books-first Home** (#23). Once a book has been opened, Home shows a **Continue reading**
   card under the greeting (cover, title, author, % read), selected on arrival: one press opens
   the book where it was left, and Back returns to Home. Read from the library's cached index, so

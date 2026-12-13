@@ -341,9 +341,10 @@ show up here (see [Copying books and photos from a computer](#copying-books-and-
   than a short one). Pages turn straight from one chapter into the
   next. Headings, bold and italic text, lists and scene breaks are shown, and
   pictures appear as a framed caption.
-- If a book can't be opened, the reader says why in plain words instead: it's
-  locked by the store or library it came from (DRM), it's damaged (try copying it
-  again), or it isn't a book Keepsake can read.
+- If a book can't be opened, Bookworm shows a card that says why in plain
+  words: it's locked by the store or library it came from (DRM), it's a PDF or a
+  Kindle file (even if it's been renamed to `.epub`), it's damaged (try copying it
+  again), or it isn't a book Keepsake can read. **Back** returns to your books.
 - **Press the rocker in** while reading to open the reader menu:
   - **Contents** (EPUB books) lists the chapters, with the one you're in
     highlighted; pick one to jump straight to it.
@@ -603,7 +604,9 @@ to shut down, or while it's a USB drive.
 on the Home screen in one step rather than needing a second press.
 
 **The lock screen itself** is a photo (see below). Without one it shows
-the day and date, big, in the middle; with voice notes on it shows instead:
+the day and date, big, in the middle (or, before the clock has ever been set
+over Wi-Fi, a hello and a note that the date comes with Wi-Fi); with voice notes
+on it shows instead:
 - The current weekday and date.
 - A **"TO-DO"** heading — or **"TO-DO - N PENDING"** if you have pending
   Todos — followed by up to five of them (anything flagged as a

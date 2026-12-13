@@ -252,17 +252,30 @@ void BookReaderPageCoordinator::ShowEpub(int portrait_width, int portrait_height
         start = {saved.spine, saved.block, saved.offset};
     }
     page_number_ = 1;
+    page_lines_.clear();
+    problem_ = {};
+
+    // Look at the first bytes before opening (#29): a PDF or a Kindle file renamed to .epub,
+    // or a DRM-locked one, gets its own words instead of "damaged".
+    std::vector<char> head(book_formats::kSniffBytes);
+    const size_t head_bytes =
+        text_reader_service::ReadChunk(filename_, 0, head.data(), head.size());
+    book_formats::Problem detected = book_formats::ProblemForDetection(
+        book_formats::Detect(filename_, std::string_view(head.data(), head_bytes)));
+    if (head_bytes == 0 && text_reader_service::GetFileSize(filename_) > 0) {
+        detected = book_formats::Problem::kCouldNotRead;  // the card, not the file
+    }
+    if (detected != book_formats::Problem::kNone) {
+        epub_failed_ = true;
+        problem_ = book_formats::MessageFor(detected);
+        return;
+    }
+
     const epub::OpenError error =
         epub_session_.Open(text_reader_service::FullPath(filename_), &measurer_, options, start);
     epub_failed_ = error != epub::OpenError::kNone;
-    page_lines_.clear();
     if (epub_failed_) {
-        const book_formats::Message message =
-            book_formats::MessageFor(book_formats::ProblemForOpenError(error));
-        page_lines_ = epaper_ui::PaginateBookText(
-                          portrait_width, portrait_height,
-                          std::string(message.title) + "\n\n" + message.body)
-                          .lines;
+        problem_ = book_formats::MessageFor(book_formats::ProblemForOpenError(error));
     }
 }
 
@@ -399,6 +412,10 @@ epaper_ui::BookReaderPageState BookReaderPageCoordinator::BuildState() const
     state.title_text = filename_;
     state.page_lines = page_lines_;
     state.page_number = page_number_;
+    if (epub_ && epub_failed_ && problem_.title != nullptr) {
+        state.problem_title = problem_.title;
+        state.problem_body = problem_.body != nullptr ? problem_.body : "";
+    }
     if (epub_ && !epub_failed_) {
         if (!epub_session_.metadata().title.empty()) {
             state.title_text = epaper_ui::ToDisplayText(epub_session_.metadata().title);

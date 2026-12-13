@@ -18,7 +18,7 @@ update) · 💤 later
 | EPUB books | 🚧 [#26](https://github.com/ekhumbata/keepsake/issues/26), [#28](https://github.com/ekhumbata/keepsake/issues/28) | Real e-books with chapters, headings, bold, lists; pages across chapters with progress (to be checked on the device). Pictures still to come |
 | Reader with a book font | 🚧 [#28](https://github.com/ekhumbata/keepsake/issues/28) | Literata at three text sizes, chapter + % footer and a menu with Contents, bookmarks and Go to %, and hold-to-skip-chapter are in |
 | Library with covers | 🚧 [#27](https://github.com/ekhumbata/keepsake/issues/27) | Titles, progress and "reading now" first are in, subfolders too, with a Continue reading card showing the cover; covers on every book still to come |
-| Friendly file messages | 🚧 [#29](https://github.com/ekhumbata/keepsake/issues/29) | A kind message for DRM-locked, PDF and damaged files, never a crash (shown as text in the reader today; the mascot card comes with the redesign) |
+| Friendly file messages | ✅ [#29](https://github.com/ekhumbata/keepsake/issues/29) | Bookworm's "oops" card with a kind message for DRM-locked, PDF, Kindle and damaged files, never a crash; a PDF or Kindle file renamed to `.epub` is recognised from its contents |
 | Add books and photos over USB | ✅ / 📋 [#30](https://github.com/ekhumbata/keepsake/issues/30) | USB drive mode works today from Settings → Storage; the plug-in prompt and "3 new books" toast are planned |
 | Add books from a phone | 📋 [#32](https://github.com/ekhumbata/keepsake/issues/32) | Open "Add books", go to `keepsake.local` on the phone, upload or search |
 | Free books (Project Gutenberg) | 📋 [#31](https://github.com/ekhumbata/keepsake/issues/31), [#33](https://github.com/ekhumbata/keepsake/issues/33) | Search and download public-domain books, from the phone or on the device |
@@ -75,7 +75,7 @@ update) · 💤 later
 | Several saved networks | 🚧 [#43](https://github.com/ekhumbata/keepsake/issues/43) | Up to 5, most recent first, moving on when one stops answering (to be checked on the device); a "Let's reconnect" card offers the setup hotspot when the password is rejected; Settings → Saved Wi-Fi lists them and forgets one |
 | Over-the-air updates | 🚧 [#40](https://github.com/ekhumbata/keepsake/issues/40) | Checks the latest GitHub release once a month ([#173](https://github.com/ekhumbata/keepsake/issues/173); or Settings → About → Check for updates) and downloads a newer one in the background. It starts the next time the device sleeps. If it fails its health check it rolls back and isn't offered again. A "Keepsake updated" card says what's new (to be checked on the device) |
 | Crash reports | 🚧 [#39](https://github.com/ekhumbata/keepsake/issues/39), [#41](https://github.com/ekhumbata/keepsake/issues/41) | A crash leaves a report and core dump on the SD card for Eric (to be checked on the device) |
-| Works offline | 📋 [#45](https://github.com/ekhumbata/keepsake/issues/45) | Everything but downloads, weather and AI works without Wi-Fi |
+| Works offline | 🚧 [#45](https://github.com/ekhumbata/keepsake/issues/45) | Everything but downloads, weather and AI works without Wi-Fi. Messages checked for plain words: updates say "Couldn't check: no Wi-Fi.", weather says how old it is then hides, and a lock screen with no clock yet says the date comes with Wi-Fi. The offline-day test on the device is still to do |
 
 ## Controls
 

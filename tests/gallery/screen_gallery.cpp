@@ -380,6 +380,12 @@ std::map<std::string, Renderer> Screens()
         state.ambient.mascot = project_assets::GetImage(EmbeddedImageId::kMascotSleepy);
         DrawLockScreen(fb, rw, rh, pw, ph, state, StatusBar());
     });
+    // Voice notes off, no photos, and the clock never set (#45): a kind word instead of a date.
+    screens["lock_screen_no_clock"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        LockScreenState state = {};
+        state.shows_todos = false;
+        DrawLockScreen(fb, rw, rh, pw, ph, state, StatusBar());
+    });
     // Onboarding (#86): every slide, as a first run shows it (with Wi-Fi from a provisioning
     // file), plus the last slide without Wi-Fi.
     {
@@ -532,6 +538,15 @@ std::map<std::string, Renderer> Screens()
         state.books_list.selected_item_index = 0;
         state.navigation_focus_index = 0;
         DrawBookListPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
+    });
+    // A book that can't be opened (#29): Bookworm's "oops" card, here for a DRM-locked one.
+    screens["book_reader_oops"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        BookReaderPageState state = {};
+        state.title_text = "Bought Book.epub";
+        const book_formats::Message message = book_formats::MessageFor(book_formats::Problem::kDrm);
+        state.problem_title = message.title;
+        state.problem_body = message.body;
+        DrawBookReaderPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
     });
     screens["book_list_continue"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
         BookListPageState state = {};

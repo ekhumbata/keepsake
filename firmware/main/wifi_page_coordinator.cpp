@@ -253,9 +253,9 @@ epaper_ui::WifiPageState WifiPageCoordinator::BuildState() const
 {
     epaper_ui::WifiPageState state = {};
     state.navigation_focus_index = focus_.index();
-    state.title_text = "WiFi Setup";
+    state.title_text = "Wi-Fi";
     state.wifi_toggle = {
-        .label_text = "WiFi",
+        .label_text = "Wi-Fi",
         .toggle_state = BuildToggleState(
             wifi_enabled_, IsRoleFocused(page_navigation::NavigationItemRole::kWifiPageWifiToggle)),
     };

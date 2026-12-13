@@ -9,6 +9,7 @@ book_reader_bookmarked 501ac2d1
 book_reader_epub 95167366
 book_reader_epub_large 5d09e60c
 book_reader_epub_small 94255fa3
+book_reader_oops f0c1133d
 book_reader_txt 7b41949c
 day_anniversary 5440464a
 day_birthday 1260e9fd
@@ -29,6 +30,7 @@ lock_screen 72ee2da4
 lock_screen_ambient 1413bbef
 lock_screen_date 319491f2
 lock_screen_night 698f1b3d
+lock_screen_no_clock 10e31e69
 lock_screen_photo fb7ed0e4
 notes f3037bb7
 notes_empty eac3007f

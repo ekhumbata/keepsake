@@ -28,6 +28,10 @@ struct BookReaderPageState {
     std::string page_label = {};
     // This page has a bookmark (#28): a ribbon hangs from the top right corner.
     bool bookmarked = false;
+    // A book that can't be opened (#29): Bookworm's "oops" card instead of a page, with a
+    // short title and plain words (book_formats::MessageFor). Empty = a normal page.
+    std::string problem_title = {};
+    std::string problem_body = {};
 
     bool operator==(const BookReaderPageState& other) const = default;
 };
