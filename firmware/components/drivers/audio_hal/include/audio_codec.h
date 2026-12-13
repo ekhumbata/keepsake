@@ -28,6 +28,9 @@ public:
     int ReadInputSamples(std::vector<int16_t>& data);
     virtual void Start();
     virtual void Shutdown();
+    // Light sleep (#57): power the codec and the speaker amp down while the device sleeps, and
+    // bring them back as they were. The base class does nothing.
+    virtual void SetSleeping(bool sleeping);
 
     inline bool duplex() const { return duplex_; }
     inline bool input_reference() const { return input_reference_; }

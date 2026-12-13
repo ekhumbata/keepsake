@@ -10,11 +10,24 @@ via `git log`, not backfilled here.
 
 ### Added
 
+- **Switches itself off after 2 hours left alone on battery** (#81). Light sleep now sets a
+  timer for it, and at that wake, still on battery and untouched, Keepsake powers off without
+  touching the screen: the lock screen (or photo) stays on the paper. Hold PWR for a second to
+  start it again. Plugged in, it never switches off. `CONFIG_CHRONINKLE_AUTO_SLEEP_POWER_OFF_MINUTES`
+  (120; 0 turns it off).
 - **Auto-lock** (#190). Left alone for 10 minutes (no buttons, not moved), Keepsake now locks
   itself, quietly, the way a PWR tap would: the lock screen (or photo), and a PWR tap goes
   straight back to where you were. Settings → Display & sound → **Auto-lock** sets 5, 10 or 30
   minutes or Never; each press of the row steps to the next choice. It doesn't lock during the
   first-time introduction, a shutdown prompt or USB drive mode.
+
+### Changed
+
+- **Less battery while asleep** (#57). The sound chip and the speaker amp were powered the
+  whole time; light sleep now switches both off and back on at wake (amp last, so no pop).
+- **Light sleep after 10 minutes instead of 30**, or the Auto-lock time if that's longer (so a
+  30-minute auto-lock still locks). Overnight on 1.39.0 the battery went from 25% to 11% in
+  about 10 hours (roughly 20 mA asleep).
 
 ### Fixed
 

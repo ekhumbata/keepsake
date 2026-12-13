@@ -71,12 +71,22 @@ menu "Chroninkle Settings"
     config CHRONINKLE_AUTO_SLEEP_LIGHT_SLEEP_TIMEOUT_SECONDS
         int "Light sleep timeout"
         range 0 86400
-        default 1800
+        default 600
         help
             Seconds of IMU-detected inactivity before the ESP32-S3 enters light
             sleep. Set to 0 to disable the light-sleep stage. When both display
             sleep and light sleep are enabled, this value must be greater than
-            or equal to the display sleep timeout.
+            or equal to the display sleep timeout. A longer auto-lock time
+            (Settings -> Display & sound) pushes light sleep back to match it.
+
+    config CHRONINKLE_AUTO_SLEEP_POWER_OFF_MINUTES
+        int "Auto power-off after (minutes, on battery)"
+        range 0 10080
+        default 120
+        help
+            On battery, minutes of inactivity (no buttons, no motion) before the
+            device switches itself off fully (#81). Light sleep arms a timer wake
+            for it; plugged in, it never switches off. Set to 0 to disable.
 
     config CHRONINKLE_TEXT_READER_FOLDER
         string "Text reader folder name"

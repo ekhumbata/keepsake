@@ -25,6 +25,8 @@
 #include "status_bar_runtime.h"
 #include "waveshare_board_config.h"
 #include "playback_service.h"
+#include "axp2101.h"
+#include "waveshare_board.h"
 #include "storage_service.h"
 #include "timezone_service.h"
 #include "wifi_service.h"
@@ -73,6 +75,9 @@ ShutdownPendingProvider s_shutdown_pending_provider = nullptr;
 void* s_shutdown_pending_context = nullptr;
 std::atomic<AutoLockHandler> s_auto_lock_handler = nullptr;
 std::atomic<void*> s_auto_lock_context = nullptr;
+std::atomic<uint32_t> s_auto_power_off_seconds = 0;
+std::atomic<AutoPowerOffHandler> s_auto_power_off_handler = nullptr;
+std::atomic<void*> s_auto_power_off_context = nullptr;
 std::atomic<bool> s_wake_gesture_active = false;
 std::atomic<bool> s_wake_gesture_long_press = false;
 std::atomic<int64_t> s_wake_gesture_deadline_us = 0;
@@ -348,6 +353,57 @@ esp_err_t AbortLightSleepEntry(esp_err_t err, const char* reason)
     return err;
 }
 
+// Set by a timer wake that didn't switch off (USB plugged in by then), so the re-entered sleep
+// waits for a person rather than waking again by timer. Only touched by the app_sleep task.
+bool s_auto_power_off_skipped_this_sleep = false;
+
+// USB power, read from the PMIC now (power_service's status is a cached poll, hours old after
+// a sleep). Unknown counts as plugged in, which only ever means "don't switch off".
+bool UsbPowerPresent()
+{
+    Axp2101* pmic = waveshare_board::GetPmic();
+    return pmic == nullptr || pmic->isVbusGood();
+}
+
+// The time until auto power-off falls due, counted from when the device was last used, if it
+// should be armed for this sleep: enabled, on battery, and not already skipped this sleep.
+bool AutoPowerOffDelay(uint64_t* out_delay_us)
+{
+    const uint32_t power_off_seconds = s_auto_power_off_seconds.load();
+    if (power_off_seconds == 0 || s_auto_power_off_handler.load() == nullptr ||
+        s_auto_power_off_skipped_this_sleep) {
+        return false;
+    }
+    if (UsbPowerPresent()) {
+        return false;  // plugged in (or unknown): light sleep only, as before
+    }
+    const uint32_t idle_seconds = device_sleep_service::GetSnapshot().runtime.inactive_seconds;
+    const uint32_t remaining =
+        power_off_seconds > idle_seconds ? power_off_seconds - idle_seconds : 0;
+    // At least a minute, so a late arm can't turn into an instant wake loop.
+    *out_delay_us = static_cast<uint64_t>(std::max<uint32_t>(remaining, 60U)) * 1000000ULL;
+    ESP_LOGI(kTag, "Auto power-off armed: in %us (idle %us)", static_cast<unsigned>(remaining),
+             static_cast<unsigned>(idle_seconds));
+    return true;
+}
+
+void RunAutoPowerOff()
+{
+    if (UsbPowerPresent()) {
+        ESP_LOGI(kTag, "Auto power-off skipped: plugged in");
+        return;
+    }
+    if (GetAutoSleepBlocker(nullptr) != device_sleep_service::BlockerReason::kNone) {
+        ESP_LOGI(kTag, "Auto power-off skipped: busy");
+        return;
+    }
+    const AutoPowerOffHandler handler = s_auto_power_off_handler.load();
+    if (handler != nullptr) {
+        ESP_LOGW(kTag, "Auto power-off: left alone too long on battery, switching off");
+        handler(s_auto_power_off_context.load());
+    }
+}
+
 esp_err_t EnterLightSleep()
 {
     ESP_LOGI(kTag, "Light-sleep entry begin");
@@ -413,7 +469,29 @@ esp_err_t EnterLightSleep()
     // a single burst, racing the still-held wake press past the long-press threshold
     // and destroying single/double-click classification for the whole gesture.
     (void)button_service::Suspend();
-    const esp_err_t sleep_err = esp_light_sleep_start();
+    // The codec and speaker amp draw power for nothing while asleep (#57).
+    waveshare_board::SetAudioSleeping(true);
+    esp_err_t sleep_err = ESP_OK;
+    while (true) {
+        // On battery, wake by timer when the auto power-off falls due (#81).
+        uint64_t power_off_in_us = 0;
+        const bool power_off_armed = AutoPowerOffDelay(&power_off_in_us);
+        if (power_off_armed) {
+            (void)esp_sleep_enable_timer_wakeup(power_off_in_us);
+        }
+        sleep_err = esp_light_sleep_start();
+        if (power_off_armed) {
+            (void)esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_TIMER);
+        }
+        if (sleep_err != ESP_OK || esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_TIMER) {
+            break;
+        }
+        // Nobody touched it: switch off. Doesn't return when it works. Plugged in since (or
+        // the power-off failed), it goes back to sleep without the timer and wakes normally.
+        RunAutoPowerOff();
+        s_auto_power_off_skipped_this_sleep = true;
+    }
+    s_auto_power_off_skipped_this_sleep = false;
 
     // Restore the FN pad and the button poller before anything slow (logging is ~10ms per
     // line at 115200 baud), so the wake press is still being held when polling resumes and
@@ -441,6 +519,8 @@ esp_err_t EnterLightSleep()
         ArmPowerButtonWakeGesture("light-sleep wake");
     }
     (void)button_service::Resume();
+    // After the buttons, so reopening the codec over I2C can't delay reading the wake press.
+    waveshare_board::SetAudioSleeping(false);
 
     ESP_LOGI(kTag, "Light-sleep returned from esp_light_sleep_start: err=%s",
              esp_err_to_name(sleep_err));
@@ -726,6 +806,13 @@ void SetAutoLockHandler(AutoLockHandler handler, void* context)
 {
     s_auto_lock_context.store(context);
     s_auto_lock_handler.store(handler);
+}
+
+void SetAutoPowerOff(uint32_t seconds, AutoPowerOffHandler handler, void* context)
+{
+    s_auto_power_off_context.store(context);
+    s_auto_power_off_handler.store(handler);
+    s_auto_power_off_seconds.store(seconds);
 }
 
 void SetAutoLockMinutes(uint8_t minutes)

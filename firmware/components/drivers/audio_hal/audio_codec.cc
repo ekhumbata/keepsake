@@ -78,3 +78,7 @@ void AudioCodec::Shutdown() {
     EnableInput(false);
     ESP_LOGI(TAG, "Audio codec shut down");
 }
+
+void AudioCodec::SetSleeping(bool sleeping) {
+    (void)sleeping;
+}

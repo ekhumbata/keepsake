@@ -211,7 +211,7 @@ python3 tools/board/keepsake_board.py screenshot now.png
 python3 tools/board/keepsake_board.py raw "press down click"
 ```
 
-Add `--port COM3` on Windows (from WSL, run them with Windows Python). After about 30 minutes
+Add `--port COM3` on Windows (from WSL, run them with Windows Python). After about 10 minutes
 untouched Keepsake goes into a deeper sleep that switches its USB port off; tap PWR first if
 the port is missing. The runner writes a
 report with real screenshots to `build/board-tests/<time>/`. The self-test covers memory,
@@ -273,7 +273,7 @@ down (white screen) rather than leaving it on a page.
 
 | Problem | Try |
 |---|---|
-| The board doesn't show up on the computer | If it was left alone for about 30 minutes it's in deep sleep, and its USB port is off: **tap PWR** and the port comes back. Otherwise another cable (charge-only cables are common), then [download mode](#download-mode) |
+| The board doesn't show up on the computer | If it was left alone for about 10 minutes it's in deep sleep, and its USB port is off: **tap PWR** and the port comes back. Otherwise another cable (charge-only cables are common), then [download mode](#download-mode) |
 | The board's port is gone after USB drive mode | Firmware before 1.38.1 didn't give USB back to the serial port when you choose Disable OTG mode: restart it (shut down, then hold PWR 1 s). Fixed in #181 |
 | The screen shows Chinese menus | That's the Waveshare factory demo: flash Keepsake |
 | Flashing works but nothing changes on screen | Unplug and plug back in (the reset after flashing doesn't always take over USB) |

@@ -63,6 +63,17 @@ void EnsureActivityTimestampLocked(int64_t now_us)
     }
 }
 
+// Light sleep never comes before a longer auto-lock time (#190): auto-lock doesn't fire from
+// light sleep, so "30 min" would otherwise never lock with a 10-minute light sleep.
+uint32_t EffectiveLightSleepTimeoutLocked()
+{
+    const uint32_t light = s_settings.light_sleep_timeout_seconds;
+    if (light == 0) {
+        return 0;
+    }
+    return std::max(light, s_auto_lock_timeout_seconds);
+}
+
 Snapshot BuildSnapshotLocked(int64_t now_us)
 {
     Snapshot snapshot = {};
@@ -82,11 +93,11 @@ Snapshot BuildSnapshotLocked(int64_t now_us)
         snapshot.runtime.seconds_until_display_sleep =
             SecondsUntilTimeout(inactive_us, s_settings.display_sleep_timeout_seconds);
         snapshot.runtime.seconds_until_light_sleep =
-            SecondsUntilTimeout(inactive_us, s_settings.light_sleep_timeout_seconds);
+            SecondsUntilTimeout(inactive_us, EffectiveLightSleepTimeoutLocked());
     } else {
         snapshot.runtime.seconds_until_display_sleep =
             s_settings.display_sleep_timeout_seconds;
-        snapshot.runtime.seconds_until_light_sleep = s_settings.light_sleep_timeout_seconds;
+        snapshot.runtime.seconds_until_light_sleep = EffectiveLightSleepTimeoutLocked();
     }
 
     return snapshot;
@@ -212,9 +223,9 @@ void HandleMonitorTick()
             // device sleeps; light sleep follows on a later tick.
             s_auto_lock_fired_for_us = s_inactivity_started_us;
             action = Action::kAutoLock;
-        } else if (s_settings.light_sleep_timeout_seconds > 0 &&
+        } else if (EffectiveLightSleepTimeoutLocked() > 0 &&
             inactive_us >=
-                static_cast<int64_t>(s_settings.light_sleep_timeout_seconds) * 1000000LL &&
+                static_cast<int64_t>(EffectiveLightSleepTimeoutLocked()) * 1000000LL &&
             s_stage == Stage::kDisplaySleeping) {
             if (TransitionToLocked(Stage::kLightSleeping, Action::kEnterLightSleep,
                                    TransitionReason::kInactivity, now_us)) {
