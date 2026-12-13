@@ -67,7 +67,7 @@ update) · 💤 later
 | Wi-Fi only when needed | 🚧 [#17](https://github.com/ekhumbata/keepsake/issues/17) | Radio off by default; jobs batched; a new recording brings it up to transcribe straight away. Built, behind a menuconfig switch until it's checked on the board |
 | Charging screen + low-battery nudges | 🚧 [#84](https://github.com/ekhumbata/keepsake/issues/84) | A Charging card with Mochi on plug-in (closes by itself); a gentle note at 20% and a sleepy-Mochi card at 10% and 5%; a smoothed battery percentage (to be checked on the device) |
 | Battery saver + profiles | 🎁 [#58](https://github.com/ekhumbata/keepsake/issues/58) | Always fresh / Balanced / Max battery |
-| Wi-Fi setup hotspot | ✅ | `Keepsake-XXXXXX` hotspot + setup page |
+| Wi-Fi setup hotspot | ✅ | `Keepsake-XXXXXX` hotspot + setup page; switches off after 15 min with no phone joined ([#183](https://github.com/ekhumbata/keepsake/issues/183)) |
 | Provisioning file | 🚧 [#42](https://github.com/ekhumbata/keepsake/issues/42) | Drop a file on the SD card and it sets everything up, then deletes itself (to be checked on the device) |
 | Several saved networks | 🚧 [#43](https://github.com/ekhumbata/keepsake/issues/43) | Up to 5, most recent first, moving on when one stops answering (to be checked on the device); a "Let's reconnect" card offers the setup hotspot when the password is rejected; Settings → Saved Wi-Fi lists them and forgets one |
 | Over-the-air updates | 🚧 [#40](https://github.com/ekhumbata/keepsake/issues/40) | Checks the latest GitHub release once a month ([#173](https://github.com/ekhumbata/keepsake/issues/173); or Settings → About → Check for updates) and downloads a newer one in the background. It starts the next time the device sleeps. If it fails its health check it rolls back and isn't offered again. A "Keepsake updated" card says what's new (to be checked on the device) |
@@ -91,7 +91,8 @@ There's no touchscreen: a rocker on the side, the **Record** button and the **PW
 ## How to
 
 ### Set up Wi-Fi
-- **Today:** with no saved Wi-Fi, Keepsake opens a hotspot named `Keepsake-XXXXXX` (no password). Join it from a phone;
+- **Today:** with no saved Wi-Fi, Keepsake opens a hotspot named `Keepsake-XXXXXX` (no password) for 15 minutes (it stays
+  up while a phone is joined; Settings → Network → Access Point turns it on again). Join it from a phone;
   the setup page opens by itself (or go to `http://192.168.4.1`). Pick your network and type the password. The time
   zone and an optional Gemini key can be set there too.
 - Keepsake only works with **2.4 GHz** Wi-Fi (most routers have one). Work or hotel networks with a sign-in page won't
