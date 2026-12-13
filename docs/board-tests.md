@@ -82,6 +82,7 @@ mistaken for logs (`core/board_test` has the format):
 | `selftest` | the checks above, as `{"checks":[{"name","status","detail"}]}` |
 | `screenshot` | the raw 1-bit framebuffer (800×480 landscape, set bit = white) as data lines |
 | `press <action\|fn\|up\|down> [click\|hold\|double]` | simulates a button (logged as `INJECT`) |
+| `press pwr [short\|long]` | simulates the power key (short = lock/unlock, long = the shut-down prompt), as the PMIC would report it |
 | `ls [/path]`, `get /path`, `put /path <base64>`, `rm /path` | small files on the SD card (16 KB max; no `..`) |
 | `reboot`, `crash yes` | restart; crash on purpose (for the crash report test) |
 | `ota`, `ota check`, `ota restart`, `ota fail-next yes`, `ota clear-bad` | update state; check/download now; start a downloaded update; make the next update roll back on purpose; offer a rolled-back version again |

@@ -20,6 +20,8 @@ using PressHandler = void (*)(Press press, void* context);
 // Product policy (what a press does) lives with the caller; this runtime owns only the
 // PMIC plumbing and the decode.
 void SetPressHandler(PressHandler handler, void* context);
+// Board tests (#199): delivers a press as if the PMIC had reported it.
+void InjectPress(Press press);
 
 // Attaches to the PMIC interrupt stream. The IRQ sources are enabled during rail bring-up
 // in waveshare_board, so this only binds the handler -- call it once the UI surfaces a

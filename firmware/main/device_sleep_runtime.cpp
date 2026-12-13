@@ -43,7 +43,8 @@ constexpr float kMotionStartMaxAxisDeltaMg = 25.0f;
 constexpr float kStillSumDeltaMg = 20.0f;
 constexpr float kStillMaxAxisDeltaMg = 8.0f;
 constexpr uint32_t kMotionTaskStackWords = 4096;
-constexpr uint32_t kAutoSleepTaskStackWords = 4096;
+// 8 KB (#199): it renders the lock screen (auto-lock, clock ticks, light-sleep restore).
+constexpr uint32_t kAutoSleepTaskStackWords = 8192;
 constexpr size_t kAutoSleepEventQueueDepth = 8;
 constexpr TickType_t kPowerButtonReleasePollDelay = pdMS_TO_TICKS(20);
 constexpr uint32_t kPowerButtonReleaseStableSamples = 10;

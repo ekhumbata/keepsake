@@ -92,6 +92,21 @@ void SetPressHandler(PressHandler handler, void* context)
     s_handler_context = context;
 }
 
+void InjectPress(Press press)
+{
+    PressHandler handler = nullptr;
+    void* context = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        handler = s_handler;
+        context = s_handler_context;
+    }
+    ESP_LOGI(kTag, "Power key %s press (INJECT)", press == Press::kLong ? "long" : "short");
+    if (handler != nullptr) {
+        handler(press, context);
+    }
+}
+
 esp_err_t Init()
 {
     Axp2101* pmic = waveshare_board::GetPmic();
