@@ -1,9 +1,15 @@
 #include "dashboard_page_runtime.h"
 
+#include <algorithm>
 #include <climits>
 #include <mutex>
 
+#include "book_list_page_runtime.h"
+#include "cpu_boost.h"
 #include "dashboard_page_coordinator.h"
+#include "epaper_ui/book_page.h"
+#include "library/library.h"
+#include "text_reader_service.h"
 #include "epaper_ui/dashboard_page.h"
 #include "esp_log.h"
 #include "overlay_runtime.h"
@@ -22,6 +28,8 @@ int32_t s_interaction_generation = 1;
 uint32_t s_last_welcome_period = 0;
 bool s_welcome_period_valid = false;
 MenuItemHandler s_menu_item_handler = nullptr;
+// The book on the Continue reading card (#23), set when Home is entered.
+std::string s_continue_filename;
 void* s_menu_item_context = nullptr;
 
 void AdvanceInteractionGenerationLocked()
@@ -185,7 +193,23 @@ void ResetFocus()
     footer_runtime::ProjectionState projection = {};
     {
         std::lock_guard<std::mutex> lock(s_mutex);
-        s_coordinator.PrepareForShow();
+        // The book being read, for the Continue reading card (#23): the cached index plus its
+        // cover (decoded once, then cached), so it's work a person waits on.
+        epaper_ui::ContinueReadingState card = {};
+        s_continue_filename.clear();
+        text_reader_service::BookEntry book;
+        if (text_reader_service::CurrentBook(&book)) {
+            const cpu_boost::ScopedBoost boost("home card");
+            card.visible = true;
+            card.title_text = epaper_ui::ToDisplayText(
+                book.title.empty() ? library::TitleFromPath(book.filename) : book.title);
+            card.author_text = epaper_ui::ToDisplayText(book.author);
+            card.progress_percent = std::max(0, book.progress_percent);
+            (void)text_reader_service::LoadCover(book.filename, epaper_ui::kContinueCoverWidth,
+                                                 epaper_ui::kContinueCoverHeight, &card.cover);
+            s_continue_filename = book.filename;
+        }
+        s_coordinator.PrepareForShow(card);
         AdvanceInteractionGenerationLocked();
         projection = BuildFooterProjectionStateLocked();
     }
@@ -229,6 +253,18 @@ void SetMenuItemHandler(MenuItemHandler handler, void* context)
 {
     s_menu_item_handler = handler;
     s_menu_item_context = context;
+}
+
+void ContinueReading()
+{
+    std::string filename;
+    {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        filename = s_continue_filename;
+    }
+    if (!filename.empty()) {
+        book_list_page_runtime::RequestShowReader(filename, /*return_home=*/true);
+    }
 }
 
 void OpenMenuItem(int menu_index)

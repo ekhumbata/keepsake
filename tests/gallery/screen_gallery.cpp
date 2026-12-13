@@ -152,6 +152,27 @@ epaper_ui::StatusBarState StatusBar()
     return status;
 }
 
+// A made-up cover (dark sky, a pale moon, a gradient hill), dithered like a real one.
+cover_image::Thumbnail SampleCover()
+{
+    std::vector<uint8_t> gray(static_cast<size_t>(epaper_ui::kContinueCoverWidth) * epaper_ui::kContinueCoverHeight);
+    for (int y = 0; y < epaper_ui::kContinueCoverHeight; ++y) {
+        for (int x = 0; x < epaper_ui::kContinueCoverWidth; ++x) {
+            const int dx = x - 56;
+            const int dy = y - 34;
+            uint8_t v = static_cast<uint8_t>(40 + y);  // sky lightening downwards
+            if (dx * dx + dy * dy < 14 * 14) {
+                v = 235;  // moon
+            }
+            if (y > 90 - (x / 6)) {
+                v = static_cast<uint8_t>(110 + (x * 100) / epaper_ui::kContinueCoverWidth);  // hill
+            }
+            gray[static_cast<size_t>(y) * epaper_ui::kContinueCoverWidth + static_cast<size_t>(x)] = v;
+        }
+    }
+    return cover_image::Dither(gray, epaper_ui::kContinueCoverWidth, epaper_ui::kContinueCoverHeight);
+}
+
 epaper_ui::GlobalFooterState Footer()
 {
     epaper_ui::GlobalFooterState footer = {};
@@ -209,6 +230,23 @@ std::map<std::string, Renderer> Screens()
         state.menu.selected_index = 0;
         state.welcome_message.title_text = "Ready for a chapter?";
         state.welcome_message.current_date = {"Wednesday", "November 11"};
+        GlobalFooterState footer = Footer();
+        footer.mic.visible = false;
+        DrawDashboardPage(fb, rw, rh, pw, ph, state, StatusBar(), footer);
+    });
+    // Books-first Home (#23): the book being read, focused, above Books and Photos.
+    screens["home_continue"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        DashboardPageState state = {};
+        state.menu_item_count = kDashboardReadingItemCount;
+        state.shows_task_bar = false;
+        state.welcome_message.title_text = "Ready for a chapter?";
+        state.welcome_message.current_date = {"Wednesday", "November 11"};
+        state.continue_reading.visible = true;
+        state.continue_reading.title_text = "A Rainy Day Sampler";
+        state.continue_reading.author_text = "Test Author";
+        state.continue_reading.progress_percent = 42;
+        state.continue_reading.cover = SampleCover();
+        state.continue_reading_selected = true;
         GlobalFooterState footer = Footer();
         footer.mic.visible = false;
         DrawDashboardPage(fb, rw, rh, pw, ph, state, StatusBar(), footer);
@@ -477,24 +515,7 @@ std::map<std::string, Renderer> Screens()
         state.continue_reading.title_text = "A Rainy Day Sampler";
         state.continue_reading.author_text = "Test Author";
         state.continue_reading.progress_percent = 42;
-        // A made-up cover (dark sky, a pale moon, a gradient hill), dithered like a real one.
-        std::vector<uint8_t> gray(static_cast<size_t>(kContinueCoverWidth) * kContinueCoverHeight);
-        for (int y = 0; y < kContinueCoverHeight; ++y) {
-            for (int x = 0; x < kContinueCoverWidth; ++x) {
-                const int dx = x - 56;
-                const int dy = y - 34;
-                uint8_t v = static_cast<uint8_t>(40 + y);  // sky lightening downwards
-                if (dx * dx + dy * dy < 14 * 14) {
-                    v = 235;  // moon
-                }
-                if (y > 90 - (x / 6)) {
-                    v = static_cast<uint8_t>(110 + (x * 100) / kContinueCoverWidth);  // hill
-                }
-                gray[static_cast<size_t>(y) * kContinueCoverWidth + static_cast<size_t>(x)] = v;
-            }
-        }
-        state.continue_reading.cover =
-            cover_image::Dither(gray, kContinueCoverWidth, kContinueCoverHeight);
+        state.continue_reading.cover = SampleCover();
         for (const char* name : {"A Rainy Day Sampler - 42%", "The Lighthouse Keeper's Cat - 7%",
                                  "Garden notes"}) {
             SelectItemState item = {};

@@ -331,6 +331,37 @@ std::vector<BookEntry> ListBooks()
     return books;
 }
 
+bool CurrentBook(BookEntry* out)
+{
+    if (out == nullptr) {
+        return false;
+    }
+    std::vector<library::BookRecord> records;
+    {
+        std::lock_guard<std::mutex> lock(s_index_mutex);
+        if (LoadIndex(&records) != IndexRead::kOk) {
+            return false;
+        }
+    }
+    const library::BookRecord* latest = nullptr;
+    for (const library::BookRecord& record : records) {
+        if (record.last_opened > 0 && (latest == nullptr || record.last_opened > latest->last_opened)) {
+            latest = &record;
+        }
+    }
+    struct stat info = {};
+    if (latest == nullptr || stat(BookPath(latest->path).c_str(), &info) != 0) {
+        return false;
+    }
+    *out = {.filename = latest->path,
+            .size_bytes = latest->size_bytes,
+            .title = latest->title,
+            .author = latest->author,
+            .progress_percent = latest->progress_percent,
+            .last_opened = latest->last_opened};
+    return true;
+}
+
 void RecordOpened(const std::string& filename, int progress_percent)
 {
     std::lock_guard<std::mutex> lock(s_index_mutex);

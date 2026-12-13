@@ -692,6 +692,9 @@ esp_err_t ShowBookReaderScreen(display_service::RefreshMode refresh_mode)
 }
 
 // Open the reader for the book selected on the Book list screen.
+// A book opened from Home's Continue reading card goes back to Home, not the shelf (#23).
+bool s_reader_returns_home = false;
+
 void ShowBookReaderScreenIfRequested()
 {
     const book_list_page_runtime::PendingBookReader pending =
@@ -699,6 +702,7 @@ void ShowBookReaderScreenIfRequested()
     if (!pending.valid) {
         return;
     }
+    s_reader_returns_home = pending.return_home;  // opened from Home's card (#23)
     const esp_err_t open_err = book_reader_page_runtime::OpenBook(pending.filename);
     if (open_err != ESP_OK && open_err != ESP_ERR_INVALID_STATE) {
         ESP_LOGW(kTag, "Open book failed: %s", esp_err_to_name(open_err));
@@ -715,7 +719,10 @@ void HandleBookReaderBackIfRequested()
     if (!book_reader_page_runtime::ConsumePendingBack()) {
         return;
     }
-    const esp_err_t err = ShowBookListScreen(display_service::RefreshMode::kPartial);
+    const bool to_home = s_reader_returns_home;
+    s_reader_returns_home = false;
+    const esp_err_t err = to_home ? ShowHomeScreen(display_service::RefreshMode::kPartial)
+                                  : ShowBookListScreen(display_service::RefreshMode::kPartial);
     if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
         ESP_LOGW(kTag, "Book reader back navigation failed: %s", esp_err_to_name(err));
     }
@@ -1723,9 +1730,13 @@ bool NavigateUpFromCurrentScreen()
             details_page_runtime::RequestBack();
             HandleDetailsBackIfRequested();
             return true;
-        case display_service::ScreenId::kBookReader:
-            err = ShowBookListScreen(display_service::RefreshMode::kPartial);
+        case display_service::ScreenId::kBookReader: {
+            const bool to_home = s_reader_returns_home;  // opened from Home's card (#23)
+            s_reader_returns_home = false;
+            err = to_home ? ShowHomeScreen(display_service::RefreshMode::kPartial)
+                          : ShowBookListScreen(display_service::RefreshMode::kPartial);
             break;
+        }
         case display_service::ScreenId::kSettings:
         case display_service::ScreenId::kNotes:
         case display_service::ScreenId::kTodos:

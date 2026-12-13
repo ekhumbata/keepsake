@@ -74,7 +74,15 @@ constexpr int kMoreArrowWidth = 14;
 constexpr int kMoreArrowHeight = 7;
 constexpr int kMoreArrowGap = 4;  // between the "more above" arrow and the first row
 
+// The Continue reading card (#23): a rounded frame around it, thicker when it has focus.
+constexpr int kCardPadding = design::spacing::k12;
+constexpr int kCardRadius = design::spacing::k12;
+constexpr int kCardBorder = 2;
+constexpr int kCardBorderSelected = 6;
+constexpr int kCardMenuGap = design::spacing::k16;
+
 struct Layout {
+    UiRect card = {};  // the frame; empty without a book being read
     UiRect welcome = {};
     bool shows_banner = false;
     bool shows_task_bar = true;
@@ -106,6 +114,11 @@ Layout BuildLayout(int portrait_width, int portrait_height, const DashboardPageS
             ProgressBarBounds(kMargin, middle_y, state.current_progress, ProgressStyle(page_width));
     }
     layout.menu_y = layout.middle.bottom() + kMiddleMenuGap;
+    if (state.continue_reading.visible) {
+        layout.card = {kMargin, layout.menu_y, page_width,
+                       ContinueReadingHeight(state.continue_reading) + 2 * kCardPadding};
+        layout.menu_y = layout.card.bottom() + kCardMenuGap;
+    }
 
     // As many rows as fit above the footer; the window follows the selection (#162).
     const int footer_top = portrait_height - design::global_footer::kBottomPadding -
@@ -256,6 +269,19 @@ void DrawDashboardPage(uint8_t* framebuffer,
         DrawProgressBar(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
                         layout.middle.x, layout.middle.y, state.current_progress,
                         ProgressStyle(page_width));
+    }
+
+    if (!layout.card.IsEmpty()) {
+        DrawRoundedPortraitBorder(framebuffer, raw_width, raw_height, portrait_width,
+                                  portrait_height, layout.card, kCardRadius,
+                                  state.continue_reading_selected ? kCardBorderSelected
+                                                                  : kCardBorder,
+                                  design::color::kBlack);
+        const UiRect inner = {layout.card.x + kCardPadding, layout.card.y + kCardPadding,
+                              layout.card.width - 2 * kCardPadding,
+                              layout.card.height - 2 * kCardPadding};
+        DrawContinueReading(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                            inner, state.continue_reading);
     }
 
     const int last_row = layout.first_row + layout.visible_rows - 1;

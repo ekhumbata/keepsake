@@ -8,6 +8,14 @@ via `git log`, not backfilled here.
 
 ## [Unreleased]
 
+### Added
+
+- **Books-first Home** (#23). Once a book has been opened, Home shows a **Continue reading**
+  card under the greeting (cover, title, author, % read), selected on arrival: one press opens
+  the book where it was left, and Back returns to Home. Read from the library's cached index, so
+  Home doesn't walk the books folder. The card is now a shared widget (`continue_reading`) used
+  by the shelf too. The printed guide's reading steps start from it.
+
 ### Changed
 
 - **Voice notes are off by default** (#193). Everything that belongs to them is hidden unless

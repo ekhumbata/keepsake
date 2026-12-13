@@ -1071,6 +1071,7 @@ ButtonResult ApplyDashboardActivateResult(
     callbacks.open_menu_item = [](int menu_index) {
         dashboard_page_runtime::OpenMenuItem(menu_index);
     };
+    callbacks.continue_reading = []() { dashboard_page_runtime::ContinueReading(); };
     callbacks.show_home = [&result]() {
         result.footer_item = footer_runtime::FooterFocusItem::kHome;
     };

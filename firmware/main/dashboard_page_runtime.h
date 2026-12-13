@@ -32,6 +32,8 @@ esp_err_t RefreshWelcomeIfRotated();
 using MenuItemHandler = bool (*)(int menu_index, void* context);
 void SetMenuItemHandler(MenuItemHandler handler, void* context);
 void OpenMenuItem(int menu_index);
+// Opens the book on Home's Continue reading card where it was left (#23); Back returns Home.
+void ContinueReading();
 
 }  // namespace dashboard_page_runtime
 
