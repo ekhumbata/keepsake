@@ -40,6 +40,16 @@ public:
 
     using InterruptCallback = std::function<void(const InterruptEvent&)>;
 
+    // Raw ADC registers for diagnostics (the self-test), read straight from the chip with none
+    // of the driver's gating. -1 / 0 mean the read failed or the ADC has no sample yet.
+    struct AdcSnapshot {
+        int channel_ctrl = -1;  // 0x30: bit 4 die temperature, bit 2 VBUS, bit 0 battery
+        int status2 = -1;       // 0x01: bit 3 set while the input voltage limit (VINDPM) is active
+        uint16_t vbus_mv = 0;   // 0x38/0x39, 1 mV per LSB
+        uint16_t die_raw = 0;   // 0x3C/0x3D
+    };
+    AdcSnapshot ReadAdcSnapshot();
+
     Axp2101(i2c_master_bus_handle_t i2c_bus, uint8_t addr,
             gpio_num_t interrupt_pin = GPIO_NUM_NC,
             uint32_t scl_speed_hz = 100 * 1000);

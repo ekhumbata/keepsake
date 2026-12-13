@@ -10,6 +10,11 @@ via `git log`, not backfilled here.
 
 ### Fixed
 
+- **Self-test charging line: no more "USB 0 mV, chip 386 C"** (#187). Both came from the
+  PMIC's ADC giving no sample (a raw 0 decodes to 386 C). The check now reads the ADC
+  registers directly, waits up to half a second for a first sample, shows "n/a" (with the ADC
+  enable register) for a missing reading instead of a made-up number, says when the PMIC is
+  limiting the USB input, and no longer warns on a temperature it doesn't have.
 - **The setup hotspot no longer drains the battery** (#183). With no Wi-Fi saved, the
   `Keepsake-XXXXXX` hotspot stayed up forever and, as a sleep blocker, kept Keepsake awake
   with the radio on: about 170 mA, a 1500 mAh battery from 91% to 13% in 7 hours on the
