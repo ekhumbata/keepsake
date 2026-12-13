@@ -89,7 +89,9 @@ To set up Wi-Fi by hand, Keepsake opens its own WiFi hotspot named
 whenever it doesn't have saved WiFi credentials yet. Connect a phone or laptop to
 that hotspot — it's open, no password needed — and your device should
 automatically open a setup page (or visit `http://192.168.4.1` yourself).
-From there you can:
+The hotspot switches itself off after 15 minutes if no phone has joined, so it
+doesn't run the battery down; turn it back on from **Settings → Network →
+Access Point**. From there you can:
 
 - **Connect Keepsake to your WiFi** — scan for networks, pick yours, enter
   the password.
@@ -441,7 +443,8 @@ back to the Home screen, skipping the hub.
 From the top:
 
 1. **WiFi** — toggle WiFi on or off.
-2. **Access Point** — toggle Keepsake's own setup hotspot on or off.
+2. **Access Point** — toggle Keepsake's own setup hotspot on or off. It turns
+   itself off after 15 minutes with no phone joined, to save the battery.
 3. A list of nearby networks — each row indicates whether it's open or
    password-protected, its signal strength, and whether it's the one
    you're currently connected to. Select a network, enter its password if

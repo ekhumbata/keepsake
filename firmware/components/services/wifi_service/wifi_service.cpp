@@ -149,6 +149,11 @@ TaskHandle_t s_transition_task = nullptr;
 TaskHandle_t s_callback_task = nullptr;
 esp_timer_handle_t s_connect_timer = nullptr;
 esp_timer_handle_t s_scan_timeout_timer = nullptr;
+// The setup hotspot keeps the radio on and blocks light sleep, so it turns itself off after
+// this long with no phone connected (#183): left on overnight it emptied a 1500 mAh battery.
+// Settings -> Network, "Let's reconnect" and the onboarding phone setup start it again.
+constexpr int64_t kAccessPointIdleTimeoutUs = 15LL * 60 * 1000 * 1000;
+esp_timer_handle_t s_ap_idle_timer = nullptr;
 esp_netif_t* s_sta_netif = nullptr;
 esp_netif_t* s_ap_netif = nullptr;
 httpd_handle_t s_portal_server = nullptr;
@@ -1202,6 +1207,7 @@ void StopWifiNow()
 {
     ResolveInFlightScan(ESP_ERR_INVALID_STATE);
     CheckOrAbort(esp_timer_stop(s_connect_timer), "esp_timer_stop");
+    (void)esp_timer_stop(s_ap_idle_timer);  // not running is fine
     StopConfigPortal();
     {
         std::lock_guard<std::mutex> lock(s_state_mutex);
@@ -1285,7 +1291,27 @@ void EnterAccessPointModeNow()
     }
 
     StartConfigPortal();
+    (void)esp_timer_stop(s_ap_idle_timer);
+    ESP_ERROR_CHECK(esp_timer_start_once(s_ap_idle_timer, kAccessPointIdleTimeoutUs));
     Notify(State::kAccessPointMode, GetUiState().ap_ssid);
+}
+
+// esp_timer task: the hotspot has been up kAccessPointIdleTimeoutUs. A phone still connected
+// (someone mid-setup) gets more time; otherwise Wi-Fi goes off so Keepsake can sleep (#183).
+void OnAccessPointIdle(void*)
+{
+    if (!IsAccessPointMode()) {
+        return;
+    }
+    wifi_sta_list_t stations = {};
+    if (esp_wifi_ap_get_sta_list(&stations) == ESP_OK && stations.num > 0) {
+        ESP_LOGI(kTag, "Setup hotspot still in use (%d phone(s)); keeping it on", stations.num);
+        (void)esp_timer_start_once(s_ap_idle_timer, kAccessPointIdleTimeoutUs);
+        return;
+    }
+    ESP_LOGI(kTag, "Setup hotspot unused for %lld min; turning Wi-Fi off to save the battery",
+             static_cast<long long>(kAccessPointIdleTimeoutUs / (60LL * 1000 * 1000)));
+    SetWifiEnabled(false);
 }
 
 void StartStationAttempt(bool allow_ap_fallback)
@@ -1849,6 +1875,15 @@ esp_err_t Init()
         .skip_unhandled_events = true,
     };
     ESP_ERROR_CHECK(esp_timer_create(&scan_timer_args, &s_scan_timeout_timer));
+
+    esp_timer_create_args_t ap_idle_timer_args = {
+        .callback = OnAccessPointIdle,
+        .arg = nullptr,
+        .dispatch_method = ESP_TIMER_TASK,
+        .name = "wifi_ap_idle",
+        .skip_unhandled_events = true,
+    };
+    ESP_ERROR_CHECK(esp_timer_create(&ap_idle_timer_args, &s_ap_idle_timer));
 
     s_transition_queue = xQueueCreate(kTransitionQueueDepth, sizeof(TransitionRequest));
     if (s_transition_queue == nullptr) {

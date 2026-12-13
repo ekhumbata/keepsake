@@ -196,7 +196,8 @@ it any time without changing that.
 
 The recipient's Wi-Fi must be **2.4 GHz** and can't need a sign-in page. If you don't know
 it, leave `wifi` out: without saved Wi-Fi the introduction offers the phone setup (Keepsake
-opens a `Keepsake-XXXXXX` hotspot with a setup page).
+opens a `Keepsake-XXXXXX` hotspot with a setup page; it switches itself off after 15 minutes with no
+phone joined, #183).
 
 ## Check a board
 

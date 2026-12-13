@@ -8,6 +8,15 @@ via `git log`, not backfilled here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The setup hotspot no longer drains the battery** (#183). With no Wi-Fi saved, the
+  `Keepsake-XXXXXX` hotspot stayed up forever and, as a sleep blocker, kept Keepsake awake
+  with the radio on: about 170 mA, a 1500 mAh battery from 91% to 13% in 7 hours on the
+  board. It now switches Wi-Fi off after 15 minutes with no phone joined (a phone still
+  joined gets more time), so Keepsake can sleep. Settings → Network → Access Point, "Let's
+  reconnect" and the onboarding phone setup start it again; a restart gives another 15 minutes.
+
 ### Added
 
 - **Self-test: charging** (`kst selftest`). Reads the charger straight from the AXP2101: its
