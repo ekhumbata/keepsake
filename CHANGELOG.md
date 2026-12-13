@@ -10,6 +10,14 @@ via `git log`, not backfilled here.
 
 ### Added
 
+- **A power log on the SD card** (#5). `.keepsake/power.csv` gets a row at start-up, before
+  shutdown, around every light sleep and every 15 minutes while awake: battery mV and %, USB,
+  charging, and the time spent awake, resting and in light sleep since start-up. One night's
+  rows give the real drain per stage; `docs/power.md` explains how to read it and holds the
+  baseline.
+
+### Added
+
 - **Bookworm's "oops" card** (#29). A book that can't be opened now shows Bookworm, a short
   title and plain words, and "Press Back to return to your books", instead of the message
   flowed in as page text. The reader looks at the file's first bytes before opening an EPUB,
