@@ -355,6 +355,12 @@ std::map<std::string, Renderer> Screens()
         state.shows_todos = false;
         DrawLockScreen(fb, rw, rh, pw, ph, state, StatusBar());
     });
+    // Voice notes off, no photos, and the clock never set (#45): a kind word instead of a date.
+    screens["lock_screen_no_clock"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        LockScreenState state = {};
+        state.shows_todos = false;
+        DrawLockScreen(fb, rw, rh, pw, ph, state, StatusBar());
+    });
     // Onboarding (#86): every slide, as a first run shows it (with Wi-Fi from a provisioning
     // file), plus the last slide without Wi-Fi.
     {

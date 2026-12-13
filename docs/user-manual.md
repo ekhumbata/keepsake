@@ -596,7 +596,9 @@ to shut down, or while it's a USB drive.
 on the Home screen in one step rather than needing a second press.
 
 **The lock screen itself** is a photo (see below). Without one it shows
-the day and date, big, in the middle; with voice notes on it shows instead:
+the day and date, big, in the middle (or, before the clock has ever been set
+over Wi-Fi, a hello and a note that the date comes with Wi-Fi); with voice notes
+on it shows instead:
 - The current weekday and date.
 - A **"TO-DO"** heading — or **"TO-DO - N PENDING"** if you have pending
   Todos — followed by up to five of them (anything flagged as a

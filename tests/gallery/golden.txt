@@ -28,6 +28,7 @@ home_voice_off 5c0393f8
 home_weather c7b09dfb
 lock_screen 72ee2da4
 lock_screen_date 319491f2
+lock_screen_no_clock 10e31e69
 lock_screen_photo fb7ed0e4
 notes f3037bb7
 notes_empty eac3007f

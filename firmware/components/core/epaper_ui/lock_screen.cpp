@@ -426,12 +426,21 @@ void DrawLockScreen(uint8_t* framebuffer,
         // Voice notes off (#193): the day, big, and the date under it, in the middle.
         const auto day_role = design::TypographyRole::kHeadingH1;
         const auto date_role = design::TypographyRole::kLabelMediumBlack;
-        const std::string day(SafeText(state.weekday_text, ""));
-        const std::string date(SafeText(state.date_text, ""));
+        // No clock yet (never online, #45): say so kindly instead of an empty screen.
+        const bool no_clock = state.weekday_text.empty() && state.date_text.empty();
+        const std::string day(no_clock ? std::string_view("Hello!")
+                                       : SafeText(state.weekday_text, ""));
+        const std::string date(no_clock ? std::string_view("The date appears once Wi-Fi is set up.")
+                                        : SafeText(state.date_text, ""));
         const int gap = design::spacing::k8;
-        const int block_height = (day.empty() ? 0 : LineHeight(day_role)) +
-                                 (date.empty() ? 0 : LineHeight(date_role)) +
-                                 (day.empty() || date.empty() ? 0 : gap);
+        const std::vector<std::string> date_lines =
+            date.empty() ? std::vector<std::string>{}
+                         : WrapTextToWidth(date_role, date,
+                                           portrait_width - 2 * design::lock_screen::kSidePadding);
+        const int block_height =
+            (day.empty() ? 0 : LineHeight(day_role)) +
+            static_cast<int>(date_lines.size()) * LineHeight(date_role) +
+            (day.empty() || date_lines.empty() ? 0 : gap);
         int y = std::max(0, (portrait_height - block_height) / 2);
         if (!day.empty()) {
             DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width,
@@ -440,11 +449,12 @@ void DrawLockScreen(uint8_t* framebuffer,
                                day, day_role, design::color::kBlack);
             y += LineHeight(day_role) + gap;
         }
-        if (!date.empty()) {
+        for (const std::string& line : date_lines) {
             DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width,
                                portrait_height,
-                               std::max(0, (portrait_width - MeasureText(date_role, date)) / 2),
-                               y, date, date_role, design::color::kBlack);
+                               std::max(0, (portrait_width - MeasureText(date_role, line)) / 2),
+                               y, line, date_role, design::color::kBlack);
+            y += LineHeight(date_role);
         }
         DrawLockScreenBottomIcon(framebuffer, raw_width, raw_height, portrait_width,
                                  portrait_height, /*on_photo=*/false);
