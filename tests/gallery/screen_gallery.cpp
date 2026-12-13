@@ -487,11 +487,12 @@ std::map<std::string, Renderer> Screens()
         state.back = {.label_text = "Back"};
         DrawSettingsAboutPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
     });
-    // Display & sound (#164): the lock screen and button sounds pickers.
+    // Display & sound (#164): lock screen, auto-lock, volume (#205) and button sounds.
     screens["settings_display"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
         SettingsDisplayPageState state = {};
         state.lock_screen = {.label_text = "Lock screen", .value_text = "Photo", .focused = true};
         state.auto_lock = {.label_text = "Auto-lock", .value_text = "10 min"};
+        state.volume = {.label_text = "Volume", .value_text = "High"};
         state.button_sounds_toggle = {.label_text = "Button sounds",
                                       .toggle_state = ToggleVisualState::kOff};
         state.back = {.label_text = "Back"};

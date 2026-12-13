@@ -85,6 +85,7 @@ epaper_ui::SettingsDisplayPageState BuildStateLocked()
 {
     return s_coordinator.BuildState(app_state_service::GetLockScreenMode(),
                                     app_state_service::AutoLockMinutes(),
+                                    app_state_service::GetSpeakerVolume(),
                                     app_state_service::ButtonSoundsEnabled());
 }
 
@@ -195,6 +196,17 @@ void NextAutoLock()
         app_state_service::NextAutoLockMinutes(app_state_service::AutoLockMinutes());
     app_state_service::SetAutoLockMinutes(minutes);
     device_sleep_runtime::SetAutoLockMinutes(minutes);
+    (void)UpdateDisplayStateAndRequestRefresh(display_service::RefreshMode::kPartial);
+}
+
+void NextVolume()
+{
+    const app_state_service::SpeakerVolume volume =
+        app_state_service::NextSpeakerVolume(app_state_service::GetSpeakerVolume());
+    app_state_service::SetSpeakerVolume(volume);
+    // A codec register write and a queued cue: light enough for the input task.
+    feedback_service::SetVolume(volume);
+    (void)feedback_service::Play(feedback_service::FeedbackEvent::kVolume);
     (void)UpdateDisplayStateAndRequestRefresh(display_service::RefreshMode::kPartial);
 }
 

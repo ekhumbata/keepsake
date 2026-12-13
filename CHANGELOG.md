@@ -8,6 +8,15 @@ via `git log`, not backfilled here.
 
 ## [Unreleased]
 
+### Added
+
+- **Volume** (#205). Settings → Display & sound has a new **Volume** row: Low, Medium or High,
+  stepped in place like Auto-lock. High is the full level it always played at (codec 100,
+  0 dB); Medium and Low are 6 and 12 dB quieter (codec 88 and 76). Each change plays the volume
+  cue at the new level, even with button sounds off. Saved on the device, applied at start-up
+  as soon as the sound chip is up, and kept across sleep. A failed volume register write now
+  logs instead of restarting the board.
+
 ### Fixed
 
 - **A boot loop from decoding a book cover** (#203). Covers and photos were decoded on whichever

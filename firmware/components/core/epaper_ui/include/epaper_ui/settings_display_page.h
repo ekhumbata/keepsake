@@ -15,6 +15,7 @@ enum class SettingsDisplayPageItemId : uint8_t {
     kNone = 0,
     kLockScreenValue,
     kAutoLockValue,
+    kVolumeValue,
     kButtonSoundsToggle,
     kBack,
 };
@@ -37,6 +38,8 @@ struct SettingsDisplayPageState {
     SettingsValueRowState lock_screen = {};
     // How long left alone before it locks itself (#190): 5 / 10 / 30 min / Never.
     SettingsValueRowState auto_lock = {};
+    // Speaker volume (#205): Low / Medium / High.
+    SettingsValueRowState volume = {};
     MenuToggleState button_sounds_toggle = {};
     // Returns to the Settings hub -- this page is reached only from there.
     ButtonState back = {};

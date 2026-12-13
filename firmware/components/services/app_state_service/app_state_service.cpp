@@ -23,6 +23,8 @@ bool IsAutoLockChoice(uint8_t minutes)
     return minutes == 0 || minutes == 5 || minutes == 10 || minutes == 30;
 }
 constexpr const char* kButtonSoundsKey = "btn_sounds";
+constexpr const char* kSpeakerVolumeKey = "volume";
+constexpr SpeakerVolume kDefaultSpeakerVolume = SpeakerVolume::kHigh;
 constexpr const char* kFriendNameKey = "friend_name";
 constexpr const char* kBirthdayKey = "birthday";
 constexpr const char* kWelcomeKey = "welcome";
@@ -243,6 +245,47 @@ uint8_t NextAutoLockMinutes(uint8_t minutes)
             return 0;
         default:
             return 5;
+    }
+}
+
+SpeakerVolume GetSpeakerVolume()
+{
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READONLY, &handle) != ESP_OK) {
+        return kDefaultSpeakerVolume;
+    }
+    uint8_t value = static_cast<uint8_t>(kDefaultSpeakerVolume);
+    if (nvs_get_u8(handle, kSpeakerVolumeKey, &value) != ESP_OK ||
+        value > static_cast<uint8_t>(SpeakerVolume::kHigh)) {
+        value = static_cast<uint8_t>(kDefaultSpeakerVolume);
+    }
+    nvs_close(handle);
+    return static_cast<SpeakerVolume>(value);
+}
+
+void SetSpeakerVolume(SpeakerVolume volume)
+{
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READWRITE, &handle) != ESP_OK) {
+        ESP_LOGW(kTag, "Volume setting: nvs_open failed");
+        return;
+    }
+    if (nvs_set_u8(handle, kSpeakerVolumeKey, static_cast<uint8_t>(volume)) == ESP_OK) {
+        (void)nvs_commit(handle);
+    }
+    nvs_close(handle);
+}
+
+SpeakerVolume NextSpeakerVolume(SpeakerVolume volume)
+{
+    switch (volume) {
+        case SpeakerVolume::kLow:
+            return SpeakerVolume::kMedium;
+        case SpeakerVolume::kMedium:
+            return SpeakerVolume::kHigh;
+        case SpeakerVolume::kHigh:
+        default:
+            return SpeakerVolume::kLow;
     }
 }
 

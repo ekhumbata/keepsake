@@ -48,6 +48,14 @@ uint8_t AutoLockMinutes();
 void SetAutoLockMinutes(uint8_t minutes);
 uint8_t NextAutoLockMinutes(uint8_t minutes);
 
+// Speaker volume (#205): Low, Medium or High (the default, the full level it always played at).
+// NextSpeakerVolume() steps Low -> Medium -> High -> Low, for the Settings row that changes it in
+// place. feedback_service::SetVolume() turns it into a codec level.
+enum class SpeakerVolume : uint8_t { kLow = 0, kMedium = 1, kHigh = 2 };
+SpeakerVolume GetSpeakerVolume();
+void SetSpeakerVolume(SpeakerVolume volume);
+SpeakerVolume NextSpeakerVolume(SpeakerVolume volume);
+
 // Personal touches (#42, #85, #86), from the provisioning file. On the device only (NVS), never
 // in the repo. Empty when not set.
 struct PersonalSettings {
