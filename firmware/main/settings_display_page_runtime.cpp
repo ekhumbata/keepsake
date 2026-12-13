@@ -83,7 +83,7 @@ bool FooterProjectionChangedForFocusIndexes(int old_focus_index, int new_focus_i
 
 epaper_ui::SettingsDisplayPageState BuildStateLocked()
 {
-    return s_coordinator.BuildState(app_state_service::LockScreenShowsPhoto(),
+    return s_coordinator.BuildState(app_state_service::GetLockScreenMode(),
                                     app_state_service::AutoLockMinutes(),
                                     app_state_service::ButtonSoundsEnabled());
 }
@@ -182,9 +182,10 @@ void ResetFocus()
     footer_runtime::SetProjectionState(projection);
 }
 
-void ToggleLockScreenPhoto()
+void NextLockScreen()
 {
-    app_state_service::SetLockScreenShowsPhoto(!app_state_service::LockScreenShowsPhoto());
+    app_state_service::SetLockScreenMode(
+        app_state_service::NextLockScreenMode(app_state_service::GetLockScreenMode()));
     (void)UpdateDisplayStateAndRequestRefresh(display_service::RefreshMode::kPartial);
 }
 

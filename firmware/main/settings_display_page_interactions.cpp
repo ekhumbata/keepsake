@@ -19,7 +19,7 @@ ActivateResult Intent(ActivateIntent intent)
 ActivateResult HandlePrimaryActivate(const SettingsDisplayPageCoordinator& coordinator)
 {
     if (coordinator.IsRoleFocused(NavigationItemRole::kSettingsDisplayLockScreenToggle)) {
-        return Intent(ActivateIntent::kToggleLockScreenPhoto);
+        return Intent(ActivateIntent::kNextLockScreen);
     }
     if (coordinator.IsRoleFocused(NavigationItemRole::kSettingsDisplayAutoLockValue)) {
         return Intent(ActivateIntent::kNextAutoLock);
@@ -50,8 +50,8 @@ void ApplyPrimaryActivateResult(const ActivateResult& result, const ActivateCall
         case ActivateIntent::kShowSettings:
             call(callbacks.show_settings);
             break;
-        case ActivateIntent::kToggleLockScreenPhoto:
-            call(callbacks.toggle_lock_screen_photo);
+        case ActivateIntent::kNextLockScreen:
+            call(callbacks.next_lock_screen);
             break;
         case ActivateIntent::kNextAutoLock:
             call(callbacks.next_auto_lock);

@@ -22,6 +22,9 @@ enum class Action : uint8_t {
     // Idle for the auto-lock time (#190): the app should lock. The stage doesn't change; it
     // fires once per idle stretch, ahead of light sleep when both fall due together.
     kAutoLock,
+    // The clock lock screen is due a repaint (#38), from the runtime's own timer while the
+    // display rests. Not produced by the service.
+    kClockTick,
 };
 
 enum class TransitionReason : uint8_t {

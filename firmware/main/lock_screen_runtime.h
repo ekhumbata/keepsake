@@ -4,7 +4,21 @@
 #include "display_service.h"
 #include "esp_err.h"
 
+#include "ambient/ambient.h"
+
 namespace lock_screen_runtime {
+
+// The clock lock screen (#38). Night is "no updates": a sleeping Mochi from 23:00 to 07:00.
+inline constexpr ambient::NightHours kNightHours = {23, 7};
+// Locked, and Settings -> Display & sound -> Lock screen is Clock.
+bool ClockActive();
+// Seconds until the clock lock screen next needs repainting: the next 5-minute mark by day,
+// the end of the night at night (at least 30 s). 0 when the clock isn't showing.
+uint32_t SecondsUntilClockTick();
+// Rebuilds the clock lock screen and repaints it while the display rests (the panel goes
+// straight back to sleep). Safe from light sleep's wake path: no SD card, no Wi-Fi.
+esp_err_t ClockTick();
+
 
 esp_err_t Init();
 bool IsActive();

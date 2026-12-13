@@ -2189,6 +2189,25 @@ esp_err_t WakeDisplayToScreen(ScreenId screen)
     return ESP_OK;
 }
 
+esp_err_t RepaintWhileAsleep(ScreenId screen)
+{
+    if (!s_initialized) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    std::lock_guard<std::mutex> lock(s_panel_mutex);
+    s_current_screen.store(screen, std::memory_order_relaxed);
+    const bool was_sleeping = s_display_sleeping;
+    ESP_RETURN_ON_ERROR(RefreshCurrentScreenLocked(was_sleeping ? RefreshMode::kFast
+                                                                : RefreshMode::kPartial),
+                        kTag, "repaint while asleep failed");
+    if (was_sleeping) {
+        ESP_RETURN_ON_ERROR(SleepPanelLocked("repaint while asleep"), kTag,
+                            "panel back to sleep failed");
+    }
+    return ESP_OK;
+}
+
 esp_err_t ClearForShutdown()
 {
     if (!s_initialized) {

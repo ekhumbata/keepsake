@@ -118,31 +118,53 @@ void SetReaderTextSize(uint8_t size)
     nvs_close(handle);
 }
 
-bool LockScreenShowsPhoto()
+LockScreenMode GetLockScreenMode()
 {
+    uint8_t value = 1;  // a photo by default (#193)
     nvs_handle_t handle = 0;
-    if (nvs_open(kNvsNamespace, NVS_READONLY, &handle) != ESP_OK) {
-        return true;
+    if (nvs_open(kNvsNamespace, NVS_READONLY, &handle) == ESP_OK) {
+        if (nvs_get_u8(handle, kLockScreenPhotoKey, &value) != ESP_OK || value > 2) {
+            value = 1;
+        }
+        nvs_close(handle);
     }
-    uint8_t value = 1;
-    if (nvs_get_u8(handle, kLockScreenPhotoKey, &value) != ESP_OK) {
-        value = 1;  // a photo by default (#193)
-    }
-    nvs_close(handle);
-    return value == 1;
+    return static_cast<LockScreenMode>(value);
 }
 
-void SetLockScreenShowsPhoto(bool photo)
+void SetLockScreenMode(LockScreenMode mode)
 {
     nvs_handle_t handle = 0;
     if (nvs_open(kNvsNamespace, NVS_READWRITE, &handle) != ESP_OK) {
         ESP_LOGW(kTag, "Lock screen setting: nvs_open failed");
         return;
     }
-    if (nvs_set_u8(handle, kLockScreenPhotoKey, photo ? 1 : 0) == ESP_OK) {
+    if (nvs_set_u8(handle, kLockScreenPhotoKey, static_cast<uint8_t>(mode)) == ESP_OK) {
         (void)nvs_commit(handle);
     }
     nvs_close(handle);
+}
+
+LockScreenMode NextLockScreenMode(LockScreenMode mode)
+{
+    switch (mode) {
+        case LockScreenMode::kPhoto:
+            return LockScreenMode::kClock;
+        case LockScreenMode::kClock:
+            return LockScreenMode::kDate;
+        case LockScreenMode::kDate:
+        default:
+            return LockScreenMode::kPhoto;
+    }
+}
+
+bool LockScreenShowsPhoto()
+{
+    return GetLockScreenMode() == LockScreenMode::kPhoto;
+}
+
+void SetLockScreenShowsPhoto(bool photo)
+{
+    SetLockScreenMode(photo ? LockScreenMode::kPhoto : LockScreenMode::kDate);
 }
 
 // Read on every footer and Home rebuild, so kept in memory after the first read.

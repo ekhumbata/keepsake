@@ -355,6 +355,31 @@ std::map<std::string, Renderer> Screens()
         state.shows_todos = false;
         DrawLockScreen(fb, rw, rh, pw, ph, state, StatusBar());
     });
+    // The ambient lock screen (#38): day, and night.
+    screens["lock_screen_ambient"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        LockScreenState state = {};
+        state.weekday_text = "Wednesday";
+        state.date_text = "November 11";
+        state.ambient.enabled = true;
+        state.ambient.clock_text = "9:41";
+        state.ambient.weather_text = "8C, light rain";
+        state.ambient.range_text = "High 9C, low 3C";
+        state.ambient.indoor_text = "Inside 21C, 45%";
+        state.ambient.year = 2026;
+        state.ambient.month = 11;
+        state.ambient.today = 11;
+        state.ambient.mascot = project_assets::GetImage(EmbeddedImageId::kMascotMochiHappy);
+        DrawLockScreen(fb, rw, rh, pw, ph, state, StatusBar());
+    });
+    screens["lock_screen_night"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        LockScreenState state = {};
+        state.weekday_text = "Wednesday";
+        state.date_text = "November 11";
+        state.ambient.enabled = true;
+        state.ambient.night = true;
+        state.ambient.mascot = project_assets::GetImage(EmbeddedImageId::kMascotSleepy);
+        DrawLockScreen(fb, rw, rh, pw, ph, state, StatusBar());
+    });
     // Voice notes off, no photos, and the clock never set (#45): a kind word instead of a date.
     screens["lock_screen_no_clock"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
         LockScreenState state = {};
@@ -465,8 +490,7 @@ std::map<std::string, Renderer> Screens()
     // Display & sound (#164): the lock screen and button sounds pickers.
     screens["settings_display"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
         SettingsDisplayPageState state = {};
-        state.lock_screen_toggle = {.label_text = "Lock screen photo",
-                                    .toggle_state = ToggleVisualState::kFocusOn};
+        state.lock_screen = {.label_text = "Lock screen", .value_text = "Photo", .focused = true};
         state.auto_lock = {.label_text = "Auto-lock", .value_text = "10 min"};
         state.button_sounds_toggle = {.label_text = "Button sounds",
                                       .toggle_state = ToggleVisualState::kOff};

@@ -23,6 +23,14 @@ void SetReaderTextSize(uint8_t size);
 // false = that date screen.
 bool LockScreenShowsPhoto();
 void SetLockScreenShowsPhoto(bool photo);
+// What the lock screen shows, as Settings -> Display & sound -> Lock screen steps through it:
+// a photo (the default), the clock (#38: clock, date, weather, indoors, this month; kept up to
+// date while asleep), or the date. Stored in the same key as LockScreenShowsPhoto (0 date,
+// 1 photo, 2 clock), so older settings carry over.
+enum class LockScreenMode : uint8_t { kDate = 0, kPhoto = 1, kClock = 2 };
+LockScreenMode GetLockScreenMode();
+void SetLockScreenMode(LockScreenMode mode);
+LockScreenMode NextLockScreenMode(LockScreenMode mode);  // photo -> clock -> date -> photo
 
 // Button sounds (#163): the clicks on menu presses. On by default.
 bool ButtonSoundsEnabled();

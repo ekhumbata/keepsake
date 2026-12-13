@@ -10,6 +10,7 @@
 #include "epaper_ui/font_renderer.h"
 #include "epaper_ui/photo_page.h"
 #include "project_assets.h"
+#include "ambient/ambient.h"
 #include "render_utils.h"
 
 namespace epaper_ui {
@@ -390,6 +391,176 @@ void DrawLockScreenBottomIcon(uint8_t* framebuffer,
 
 }  // namespace
 
+namespace {
+
+void DrawCentered(uint8_t* framebuffer,
+                  int raw_width,
+                  int raw_height,
+                  int portrait_width,
+                  int portrait_height,
+                  int y,
+                  const std::string& text,
+                  design::TypographyRole role)
+{
+    const int width = MeasureText(role, text);
+    DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                       std::max(0, (portrait_width - width) / 2), y, text, role,
+                       design::color::kBlack);
+}
+
+// This month, Monday-first, today in a black box.
+int DrawMonth(uint8_t* framebuffer,
+              int raw_width,
+              int raw_height,
+              int portrait_width,
+              int portrait_height,
+              int left,
+              int top,
+              int width,
+              const LockScreenAmbient& ambient)
+{
+    const ambient::MonthGrid grid = ambient::LayOutMonth(ambient.year, ambient.month);
+    if (grid.rows == 0) {
+        return top;
+    }
+    // No month title: the date line above already names the month.
+    const auto day_role = design::TypographyRole::kLabelSmall;
+    const auto head_role = design::TypographyRole::kLabelSmallBold;
+    int y = top;
+    const int cell_width = width / 7;
+    const int cell_height = LineHeight(day_role);
+    static constexpr const char* kHeads[] = {"M", "T", "W", "T", "F", "S", "S"};
+    for (int column = 0; column < 7; ++column) {
+        const int text_width = MeasureText(head_role, kHeads[column]);
+        DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                           left + column * cell_width + (cell_width - text_width) / 2, y,
+                           kHeads[column], head_role, design::color::kBlack);
+    }
+    y += cell_height;
+    for (int row = 0; row < grid.rows; ++row) {
+        for (int column = 0; column < 7; ++column) {
+            const int day = grid.cells[static_cast<size_t>(row)][static_cast<size_t>(column)];
+            if (day == 0) {
+                continue;
+            }
+            const std::string text = std::to_string(day);
+            const int text_width = MeasureText(day_role, text);
+            const int cell_x = left + column * cell_width;
+            uint8_t color = design::color::kBlack;
+            if (day == ambient.today) {
+                const int box = cell_height;
+                FillPortraitRect(framebuffer, raw_width, raw_height, portrait_width,
+                                 portrait_height,
+                                 {cell_x + (cell_width - box) / 2, y - 1, box, box},
+                                 design::color::kBlack);
+                color = design::color::kWhite;
+            }
+            DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width,
+                               portrait_height, cell_x + (cell_width - text_width) / 2, y, text,
+                               day_role, color);
+        }
+        y += cell_height;
+    }
+    return y;
+}
+
+void DrawAmbient(uint8_t* framebuffer,
+                 int raw_width,
+                 int raw_height,
+                 int portrait_width,
+                 int portrait_height,
+                 const LockScreenState& state)
+{
+    const LockScreenAmbient& ambient = state.ambient;
+    const int left = design::lock_screen::kSidePadding;
+    const int width = std::max(0, portrait_width - 2 * left);
+    const std::string date_line =
+        BuildDateLine(SafeText(state.weekday_text, ""), SafeText(state.date_text, ""));
+    int y = design::status_bar::kHeight + design::spacing::k24;
+
+    if (ambient.night) {
+        // Night: no clock (nothing updates until morning), a sleeping Mochi, tomorrow's note.
+        DrawCentered(framebuffer, raw_width, raw_height, portrait_width, portrait_height, y,
+                     "Good night", design::TypographyRole::kDisplay);
+        y += LineHeight(design::TypographyRole::kDisplay) + design::spacing::k24;
+        if (ambient.mascot != nullptr && ambient.mascot->width > 0) {
+            const int size = 240;
+            const int height = size * static_cast<int>(ambient.mascot->height) /
+                               static_cast<int>(ambient.mascot->width);
+            DrawScaledPortraitMonoAsset(framebuffer, raw_width, raw_height, portrait_width,
+                                        portrait_height,
+                                        {(portrait_width - size) / 2, y, size, height},
+                                        ambient.mascot, design::color::kBlack);
+            y += height + design::spacing::k24;
+        }
+        if (!date_line.empty()) {
+            DrawCentered(framebuffer, raw_width, raw_height, portrait_width, portrait_height, y,
+                         date_line, design::TypographyRole::kLabelMediumBlack);
+            y += LineHeight(design::TypographyRole::kLabelMediumBlack) + design::spacing::k16;
+        }
+        const auto note_role = design::TypographyRole::kBody;
+        for (const std::string& line : WrapTextToWidth(note_role, ambient.night_note, width)) {
+            DrawCentered(framebuffer, raw_width, raw_height, portrait_width, portrait_height, y,
+                         line, note_role);
+            y += LineHeight(note_role) + design::spacing::k4;
+        }
+        return;
+    }
+
+    // Day: the big clock, the date, then the weather row with Mochi, then this month.
+    if (!ambient.clock_text.empty()) {
+        DrawCentered(framebuffer, raw_width, raw_height, portrait_width, portrait_height, y,
+                     ambient.clock_text, design::TypographyRole::kDisplayXL);
+        // Digits have no descenders: the date can tuck into the bottom of the clock's line.
+        y += LineHeight(design::TypographyRole::kDisplayXL) * 13 / 16;
+    }
+    if (!date_line.empty()) {
+        DrawCentered(framebuffer, raw_width, raw_height, portrait_width, portrait_height, y,
+                     date_line, design::TypographyRole::kLabelMediumBlack);
+        y += LineHeight(design::TypographyRole::kLabelMediumBlack);
+    }
+    y += design::spacing::k8;
+    FillPortraitRect(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                     {left, y, width, design::lock_screen::kDividerHeight}, design::color::kGray3);
+    y += design::lock_screen::kDividerHeight + design::spacing::k12;
+
+    const int mascot_size = 96;
+    const int text_width = ambient.mascot != nullptr ? width - mascot_size - design::spacing::k12
+                                                     : width;
+    const int row_top = y;
+    const std::pair<const std::string*, design::TypographyRole> lines[] = {
+        {&ambient.weather_text, design::TypographyRole::kLabelLargeBold},
+        {&ambient.range_text, design::TypographyRole::kLabelMedium},
+        {&ambient.indoor_text, design::TypographyRole::kLabelMedium},
+    };
+    for (const auto& [text, role] : lines) {
+        if (text->empty()) {
+            continue;
+        }
+        for (const std::string& line : WrapTextToWidth(role, *text, text_width)) {
+            DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width,
+                               portrait_height, left, y, line, role, design::color::kBlack);
+            y += LineHeight(role) + design::spacing::k4;
+        }
+    }
+    if (ambient.mascot != nullptr && ambient.mascot->width > 0) {
+        const int height = mascot_size * static_cast<int>(ambient.mascot->height) /
+                           static_cast<int>(ambient.mascot->width);
+        DrawScaledPortraitMonoAsset(framebuffer, raw_width, raw_height, portrait_width,
+                                    portrait_height,
+                                    {left + width - mascot_size, row_top, mascot_size, height},
+                                    ambient.mascot, design::color::kBlack);
+        y = std::max(y, row_top + height);
+    }
+    if (ambient.month > 0) {
+        y += design::spacing::k8;
+        DrawMonth(framebuffer, raw_width, raw_height, portrait_width, portrait_height, left, y,
+                  width, ambient);
+    }
+}
+
+}  // namespace
+
 void DrawLockScreen(uint8_t* framebuffer,
                     int raw_width,
                     int raw_height,
@@ -421,6 +592,14 @@ void DrawLockScreen(uint8_t* framebuffer,
                             portrait_width,
                             portrait_height,
                             status_state);
+
+    if (state.ambient.enabled) {
+        // The ambient lock screen (#38): clock, date, weather, indoors, this month; or night.
+        DrawAmbient(framebuffer, raw_width, raw_height, portrait_width, portrait_height, state);
+        DrawLockScreenBottomIcon(framebuffer, raw_width, raw_height, portrait_width,
+                                 portrait_height, /*on_photo=*/false);
+        return;
+    }
 
     if (!state.shows_todos) {
         // Voice notes off (#193): the day, big, and the date under it, in the middle.

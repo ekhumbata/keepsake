@@ -169,6 +169,10 @@ esp_err_t WakeDisplay();
 // blank screen (and the unpowered panel has nothing to ghost). Nothing is drawn after it.
 esp_err_t ClearForShutdown();
 esp_err_t WakeDisplayToScreen(ScreenId screen);
+// The clock lock screen's tick (#38): repaints `screen` while the display is resting (fast
+// full refresh: the panel's deep sleep drops its RAM, so a partial isn't possible) and puts
+// the panel straight back to sleep. Synchronous. Does nothing different when awake.
+esp_err_t RepaintWhileAsleep(ScreenId screen);
 esp_err_t RecoverAfterLightSleep();
 bool IsRefreshInProgress();
 
