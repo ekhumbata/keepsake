@@ -37,6 +37,7 @@ std::vector<text_reader_service::BookEntry> s_books = {};
 // Cover of the book being read (s_books[0]), for the Continue reading card (#27).
 cover_image::Thumbnail s_continue_cover = {};
 bool s_pending_reader = false;
+bool s_pending_return_home = false;
 std::string s_pending_filename;
 
 // The item-actions modal is a shared select_modal; track the selection so the app_shell submit
@@ -50,12 +51,6 @@ std::string s_pending_delete_filename;
 
 // Stashes `filename` for the deferred screen transition (app_shell polls
 // ConsumePendingShowReader after input dispatch returns).
-void RequestShowReader(const std::string& filename)
-{
-    std::lock_guard<std::mutex> lock(s_mutex);
-    s_pending_filename = filename;
-    s_pending_reader = true;
-}
 
 footer_runtime::FooterFocusItem FooterItemForSelectedIndex(int selected_index)
 {
@@ -301,6 +296,14 @@ bool DeleteConfirmedBook()
     return deleted;
 }
 
+void RequestShowReader(const std::string& filename, bool return_home)
+{
+    std::lock_guard<std::mutex> lock(s_mutex);
+    s_pending_filename = filename;
+    s_pending_reader = true;
+    s_pending_return_home = return_home;
+}
+
 PendingBookReader ConsumePendingShowReader()
 {
     std::lock_guard<std::mutex> lock(s_mutex);
@@ -311,6 +314,8 @@ PendingBookReader ConsumePendingShowReader()
     s_pending_reader = false;
     pending.valid = true;
     pending.filename.swap(s_pending_filename);
+    pending.return_home = s_pending_return_home;
+    s_pending_return_home = false;
     return pending;
 }
 

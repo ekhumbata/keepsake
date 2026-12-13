@@ -84,8 +84,10 @@ void DashboardPageCoordinator::RefreshFromArchive(
     archive_ = snapshot;
 }
 
-void DashboardPageCoordinator::PrepareForShow()
+void DashboardPageCoordinator::PrepareForShow(
+    const epaper_ui::ContinueReadingState& continue_reading)
 {
+    continue_reading_ = continue_reading;
     if (!welcome_seeded_) {
         welcome_seed_ =
             WelcomeSeedEntropy() % static_cast<uint32_t>(epaper_ui::WelcomeMessageTitleCount());
@@ -99,7 +101,7 @@ void DashboardPageCoordinator::PrepareForShow()
     voice_notes_ = app_state_service::VoiceNotesEnabled();
     navigation_model_ = page_navigation::BuildDashboardPageNavigationModel(
         voice_notes_ ? epaper_ui::kDashboardMenuItemCount : epaper_ui::kDashboardReadingItemCount,
-        voice_notes_);
+        voice_notes_, continue_reading_.visible);
     focus_.Configure(navigation_model_.item_count, 0);
 }
 
@@ -171,6 +173,8 @@ epaper_ui::DashboardPageState DashboardPageCoordinator::BuildState() const
             : greeting::HomeTitle(personal_.friend_name, personal_.birthday, today, leap_year,
                                   rotation, prompt));
 
+    state.continue_reading = continue_reading_;
+    state.continue_reading_selected = IsRoleFocused(NavigationItemRole::kDashboardContinueReading);
     state.menu_item_count =
         voice_notes_ ? epaper_ui::kDashboardMenuItemCount : epaper_ui::kDashboardReadingItemCount;
     state.shows_task_bar = voice_notes_;

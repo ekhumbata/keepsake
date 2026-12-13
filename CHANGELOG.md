@@ -15,6 +15,11 @@ via `git log`, not backfilled here.
   flowed in as page text. The reader looks at the file's first bytes before opening an EPUB,
   so a PDF or Kindle file renamed to `.epub` says what it really is, and an SD read error says
   so rather than "empty".
+- **Books-first Home** (#23). Once a book has been opened, Home shows a **Continue reading**
+  card under the greeting (cover, title, author, % read), selected on arrival: one press opens
+  the book where it was left, and Back returns to Home. Read from the library's cached index, so
+  Home doesn't walk the books folder. The card is now a shared widget (`continue_reading`) used
+  by the shelf too. The printed guide's reading steps start from it.
 
 ### Changed
 

@@ -22,6 +22,7 @@ day_valentines 54add948
 details 2fceeb80
 follow_up 598654cd
 home b70e1915
+home_continue bd523895
 home_menu_scrolled 14b688e6
 home_voice_off 5c0393f8
 home_weather c7b09dfb

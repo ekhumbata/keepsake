@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <string>
 
+#include "epaper_ui/continue_reading.h"
 #include "epaper_ui/completion_banner.h"
 #include "epaper_ui/global_footer.h"
 #include "epaper_ui/menu_item.h"
@@ -50,6 +51,9 @@ struct DashboardPageState {
     int menu_item_count = kDashboardMenuItemCount;
     bool shows_task_bar = true;
     WelcomeMessageState welcome_message = {};
+    // The book being read (#23), above the menu; picking it opens the book where it was left.
+    ContinueReadingState continue_reading = {};
+    bool continue_reading_selected = false;
     bool shows_completion_banner = false;
     CompletionBannerState completion_banner = {};
     ProgressBarState current_progress = {};

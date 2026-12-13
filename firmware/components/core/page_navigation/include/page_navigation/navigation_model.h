@@ -34,6 +34,7 @@ enum class NavigationItemSection : uint8_t {
     kSettingsPageMenu,
     kWifiPageControls,
     kTimePageControls,
+    kDashboardPageCard,  // Continue reading (#23)
     kDashboardPageMenu,
     kTopicsBrowsePageControls,
     kTopicEntriesPageTimelineGroups,
@@ -101,6 +102,7 @@ enum class NavigationItemRole : uint8_t {
     kSettingsAboutUpdateButton,
     kSettingsAboutIntroButton,  // replay the introduction (#164)
     kSettingsAboutBackButton,
+    kDashboardContinueReading,  // Home's Continue reading card (#23)
     kDashboardMenuItem,
     kTopicsBrowseTopicRow,
     kTopicEntriesTimelineGroup,
@@ -150,7 +152,9 @@ NavigationModel BuildSettingsTopicsPageNavigationModel(int topic_count);
 NavigationModel BuildSettingsAboutPageNavigationModel();
 // menu_item_count: 6, or 2 (Books, Photos) with voice notes off, which also drops the footer's
 // sticky-note item (#193).
-NavigationModel BuildDashboardPageNavigationModel(int menu_item_count = 6, bool show_sticky = true);
+// continue_reading: a book is being read, so its card comes first (#23).
+NavigationModel BuildDashboardPageNavigationModel(int menu_item_count = 6, bool show_sticky = true,
+                                                  bool continue_reading = false);
 NavigationModel BuildTopicsBrowsePageNavigationModel(int topic_count);
 // with_summarize adds a focusable Summarize button (shown only once the topic has at least one
 // entry), same shape as BuildDetailsPageNavigationModel's with_transcribe.
