@@ -34,6 +34,8 @@ void SetMenuItemHandler(MenuItemHandler handler, void* context);
 void OpenMenuItem(int menu_index);
 // Opens the book on Home's Continue reading card where it was left (#23); Back returns Home.
 void ContinueReading();
+// Called once start-up is done (#203); until then Home has no Continue reading card.
+void EnableContinueCard();
 
 }  // namespace dashboard_page_runtime
 

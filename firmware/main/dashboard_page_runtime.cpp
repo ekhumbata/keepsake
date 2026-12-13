@@ -1,6 +1,7 @@
 #include "dashboard_page_runtime.h"
 
 #include <algorithm>
+#include <atomic>
 #include <climits>
 #include <mutex>
 
@@ -30,6 +31,9 @@ bool s_welcome_period_valid = false;
 MenuItemHandler s_menu_item_handler = nullptr;
 // The book on the Continue reading card (#23), set when Home is entered.
 std::string s_continue_filename;
+// Off until start-up is done (#203): the first Home paint skips the card, so a book that
+// trips up its loading can't stop Keepsake from starting.
+std::atomic<bool> s_card_enabled{false};
 void* s_menu_item_context = nullptr;
 
 void AdvanceInteractionGenerationLocked()
@@ -198,7 +202,7 @@ void ResetFocus()
         epaper_ui::ContinueReadingState card = {};
         s_continue_filename.clear();
         text_reader_service::BookEntry book;
-        if (text_reader_service::CurrentBook(&book)) {
+        if (s_card_enabled.load() && text_reader_service::CurrentBook(&book)) {
             const cpu_boost::ScopedBoost boost("home card");
             card.visible = true;
             card.title_text = epaper_ui::ToDisplayText(
@@ -253,6 +257,11 @@ void SetMenuItemHandler(MenuItemHandler handler, void* context)
 {
     s_menu_item_handler = handler;
     s_menu_item_context = context;
+}
+
+void EnableContinueCard()
+{
+    s_card_enabled.store(true);
 }
 
 void ContinueReading()

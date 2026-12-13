@@ -4,7 +4,7 @@ idf_component_register(
     SRCS "photo_service.cpp" "tjpgd_decode.cpp"
     INCLUDE_DIRS "include"
     REQUIRES cover_image photo
-    PRIV_REQUIRES esp_rom freertos nvs_flash storage_service task_config
+    PRIV_REQUIRES big_stack esp_rom freertos nvs_flash storage_service task_config
 )
 
 target_compile_features(${COMPONENT_LIB} PUBLIC cxx_std_17)

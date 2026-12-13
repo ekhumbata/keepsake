@@ -10,6 +10,16 @@ via `git log`, not backfilled here.
 
 ### Fixed
 
+- **A boot loop from decoding a book cover** (#203). Covers and photos were decoded on whichever
+  task asked (the 8 KB UI and main tasks), and stb_image's PNG/zlib decoder needs more stack
+  than that: it overflowed into nearby memory and the board hung in an interrupt-watchdog loop,
+  playing the start-up sound each time, once Home's Continue reading card tried to show a book
+  whose cover wasn't cached yet. Decoding now runs on one worker with a 24 KB stack
+  (`big_stack`). Home's first paint at start-up also skips the card, so a book can't stop
+  Keepsake from starting.
+
+### Fixed
+
 - **Back closes menus, lists and questions** (#201). A quick Back press used to do nothing while
   the reader menu, Contents, Go to, a book's choices or a question like "Shut down device?"
   was open; only Select got out. Back now closes a list without choosing (a choose-several

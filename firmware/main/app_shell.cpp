@@ -2683,6 +2683,7 @@ void Run()
                                   firmware_update::kHealthDisplayOk);
     }
     s_startup_complete.store(true, std::memory_order_relaxed);
+    dashboard_page_runtime::EnableContinueCard();  // after start-up (#203)
     if (!show_onboarding) {
         ShowWelcomeNoteIfDue();  // after onboarding instead, when it's showing
         special_days_runtime::ShowCardIfDue();

@@ -1,5 +1,7 @@
 #include "photo_service.h"
 
+#include "big_stack.h"
+
 #include <dirent.h>
 #include <sys/stat.h>
 
@@ -238,7 +240,8 @@ Loaded LoadItem(const Item& item)
         loaded.bitmap = std::make_shared<const cover_image::Thumbnail>(std::move(bitmap));
         return loaded;
     }
-    loaded = Prepare(item);
+    // Decoding takes more stack than UI tasks have (#203): on the big-stack worker.
+    big_stack::Run([&]() { loaded = Prepare(item); });
     if (loaded.result == photo::Result::kOk) {
         EnsureCacheFolder();
         if (FILE* file = std::fopen(cache_path.c_str(), "wb")) {
