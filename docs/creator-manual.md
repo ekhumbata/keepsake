@@ -139,7 +139,8 @@ committed. Every field is optional; delete the ones you don't need.
 | `welcome_message` | a welcome card shown once on Home | up to 400 characters; a new one shows again |
 | `about_message` | a note on Settings → About | up to 400 characters |
 | `show_intro` | keep the first-run introduction for the next start | `true` or `false` (no quotes): see [gifting](#setting-one-up-as-a-gift) |
-| `gemini_key` | turns on transcription and summaries | a Gemini API key; leave it out to keep notes as audio |
+| `voice_notes` | shows voice notes: recording (hold Record), Notes, Todos, Follow up, Topics, the task bar and mic, the lock screen's todos | `true` or `false` (no quotes); **off on a new device**; leave it out to keep what the device has |
+| `gemini_key` | turns on transcription and summaries (with `voice_notes` on) | a Gemini API key; leave it out to keep notes as audio |
 | `_comment` | ignored | for your own notes |
 
 The values go into the board's own storage, so they survive a reformatted card. A new setup

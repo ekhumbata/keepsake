@@ -35,6 +35,7 @@ public:
     const page_navigation::RovingFocus& focus() const { return focus_; }
 
 private:
+    bool voice_notes_ = true;
     page_navigation::NavigationModel navigation_model_ =
         page_navigation::BuildDashboardPageNavigationModel();
     page_navigation::RovingFocus focus_{navigation_model_.item_count, 0};

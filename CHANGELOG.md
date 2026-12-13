@@ -8,6 +8,17 @@ via `git log`, not backfilled here.
 
 ## [Unreleased]
 
+### Changed
+
+- **Voice notes are off by default** (#193). Everything that belongs to them is hidden unless
+  the setup file says `"voice_notes": true` (kept on the device; `false` hides them again): Home
+  shows Books and Photos with reading greetings and no task bar, the mic and sticky-note icons
+  are gone, Settings has no Todos or Topics, holding Record does nothing (a quick press is still
+  Back), the introduction calls it the Back button, and the lock screen has no todo list.
+- **The lock screen shows a photo by default** (#193); with no photos it shows the day and
+  date, big and centred. The printed guide calls the Record button **Back** and drops the
+  voice-note line.
+
 ### Added
 
 - **Switches itself off after 2 hours left alone on battery** (#81). Light sleep now sets a

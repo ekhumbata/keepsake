@@ -112,6 +112,7 @@ TEST_CASE("a full file imports, trimmed and normalised")
         "welcome_message": "Hi!",
         "about_message": " A note for you. ",
         "show_intro": true,
+        "voice_notes": true,
         "gemini_key": "AIzaExampleKey123"
     })", &p);
     REQUIRE(result.ok);
@@ -121,9 +122,11 @@ TEST_CASE("a full file imports, trimmed and normalised")
     CHECK(p.birthday == "02-29");
     CHECK(p.about_message == "A note for you.");
     CHECK(p.show_intro);
+    CHECK(p.voice_notes_given);
+    CHECK(p.voice_notes);
     CHECK(provisioning::DescribeForLog(p) ==
           "wifi: 2 networks, timezone, friend name, birthday, welcome message, about message, "
-          "introduction on next start, gemini key");
+          "introduction on next start, voice notes on, gemini key");
     // The log line never contains the values.
     CHECK(provisioning::DescribeForLog(p).find("correct") == std::string::npos);
 }
@@ -177,4 +180,20 @@ TEST_CASE("unknown settings are warnings, not errors; 64-hex keys are fine")
     REQUIRE(result.warnings.size() == 1);
     CHECK(result.warnings[0].find("frend_name") != std::string::npos);
     CHECK(p.wifi[0].password.size() == 64);
+}
+
+TEST_CASE("voice_notes: absent leaves it alone, false turns it off, a string is a mistake")
+{
+    provisioning::Provision p;
+    REQUIRE(provisioning::ParseProvision(R"({"friend_name": "Sam"})", &p).ok);
+    CHECK_FALSE(p.voice_notes_given);
+
+    REQUIRE(provisioning::ParseProvision(R"({"voice_notes": false})", &p).ok);
+    CHECK(p.voice_notes_given);
+    CHECK_FALSE(p.voice_notes);
+    CHECK(provisioning::DescribeForLog(p) == "voice notes off");
+
+    const auto bad = provisioning::ParseProvision(R"({"voice_notes": "yes"})", &p);
+    CHECK_FALSE(bad.ok);
+    CHECK(Mentions(bad, "voice_notes"));
 }

@@ -14,6 +14,7 @@ namespace epaper_ui {
 struct OnboardingContext {
     std::string_view friend_name;  // from the provisioning file; may be empty
     bool ai_enabled = false;       // a Gemini key is set: voice notes get written down
+    bool voice_notes = true;       // off (#193): the Record button is only "back"
     bool wifi_ready = false;       // a Wi-Fi network is already known
 };
 

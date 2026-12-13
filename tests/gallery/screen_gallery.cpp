@@ -201,6 +201,18 @@ std::map<std::string, Renderer> Screens()
         state.welcome_message.current_date = {"Wednesday", "November 11"};
         DrawDashboardPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
     });
+    // Voice notes off (#193): Books and Photos, no task bar, a reading greeting.
+    screens["home_voice_off"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        DashboardPageState state = {};
+        state.menu_item_count = kDashboardReadingItemCount;
+        state.shows_task_bar = false;
+        state.menu.selected_index = 0;
+        state.welcome_message.title_text = "Ready for a chapter?";
+        state.welcome_message.current_date = {"Wednesday", "November 11"};
+        GlobalFooterState footer = Footer();
+        footer.mic.visible = false;
+        DrawDashboardPage(fb, rw, rh, pw, ph, state, StatusBar(), footer);
+    });
     // The menu scrolled to its last row (#162): the rows that don't fit above the footer
     // scroll with the selection, with an arrow for the ones above.
     screens["home_menu_scrolled"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
@@ -297,6 +309,14 @@ std::map<std::string, Renderer> Screens()
         state.pending_todo_count = 3;
         DrawLockScreen(fb, rw, rh, pw, ph, state, StatusBar());
     });
+    // Voice notes off, no photos (#193): the day and date, large, no todo list.
+    screens["lock_screen_date"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        LockScreenState state = {};
+        state.weekday_text = "Wednesday";
+        state.date_text = "November 11";
+        state.shows_todos = false;
+        DrawLockScreen(fb, rw, rh, pw, ph, state, StatusBar());
+    });
     // Onboarding (#86): every slide, as a first run shows it (with Wi-Fi from a provisioning
     // file), plus the last slide without Wi-Fi.
     {
@@ -358,6 +378,13 @@ std::map<std::string, Renderer> Screens()
     });
     screens["settings"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
         SettingsPageState state = {};
+        DrawSettingsPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
+    });
+    // Voice notes off (#193): no Todos or Topics rows; About moves up.
+    screens["settings_voice_off"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        SettingsPageState state = {};
+        state.menu.hides_voice_items = true;
+        state.menu.selected_index = static_cast<int>(SettingsMenuItem::kAbout);
         DrawSettingsPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
     });
     screens["settings_storage"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {

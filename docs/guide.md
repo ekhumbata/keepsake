@@ -31,8 +31,8 @@ update) · 💤 later
 
 | Feature | Status | What it is |
 |---|---|---|
-| Lock screen with todos | ✅ | Date + your top pending todos while locked |
-| Lock screen photo | 🚧 [#148](https://github.com/ekhumbata/keepsake/issues/148) | Settings → Display & sound → **Lock screen photo** (a switch) shows a random photo from `photos` each time it locks; falls back to the todos (to be checked on the device) |
+| Lock screen photo | 🚧 [#148](https://github.com/ekhumbata/keepsake/issues/148) | On by default ([#193](https://github.com/ekhumbata/keepsake/issues/193)): a random photo from `photos` each time it locks; Settings → Display & sound → **Lock screen photo** turns it off. Without a photo: the day and date, big (to be checked on the device) |
+| Lock screen with todos | ✅ | With voice notes on: date + your top pending todos when there's no photo |
 | Photos | 🚧 [#136](https://github.com/ekhumbata/keepsake/issues/136) | Photos of the two of you, preloaded on the SD card (see "Preload photos") and added later by dropping them into `photos` over USB (unedited phone photos work too, #143). A Photos row on Home opens them full screen: the rocker flips through, oldest first; a press hides or shows the caption from the file name (to be checked on the device) |
 | Books-first Home screen | 📋 [#23](https://github.com/ekhumbata/keepsake/issues/23) | Continue reading, Library, Add books, Reminders, Settings; notes fold into one entry |
 | Weather | 🚧 [#37](https://github.com/ekhumbata/keepsake/issues/37) | From Open-Meteo (no key), hourly, for the provisioning file's `weather_location` (a town, or "lat, lon"). Shows under Home's greeting ("8C, light rain"); offline it says "updated 2 h ago" and hides after 6 h (to be checked on the device) |
@@ -48,6 +48,7 @@ update) · 💤 later
 
 | Feature | Status | What it is |
 |---|---|---|
+| Voice notes off by default | 🚧 [#193](https://github.com/ekhumbata/keepsake/issues/193) | Everything in this section is hidden unless the setup file says `"voice_notes": true`: Home shows Books and Photos, Settings has no Todos/Topics, holding Record does nothing (to be checked on the device) |
 | Voice notes | ✅ | Hold Record, speak, tag it; saved on the SD card as audio you can play back |
 | Todos, follow-ups, topics | ✅ | Organize notes; pending todos show on the lock screen |
 | Transcription + summaries (Gemini) | ✅ optional | Only with a Gemini key; without one, notes stay as playable audio |

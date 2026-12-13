@@ -36,7 +36,7 @@ is driven by these.
 
 | Control | Quick action | Press and hold |
 |---|---|---|
-| **Record button** | **Back** — exits whatever you're currently inside (an open list, a scroll view); with nothing open, goes up a level | **Record** a thought (see below) |
+| **Record button** (the **Back** button, under PWR) | **Back** — exits whatever you're currently inside (an open list, a scroll view); with nothing open, goes up a level | **Record** a thought, when [voice notes](#recording-a-thought) are on; otherwise nothing |
 | **Rocker** (tilt up / tilt down / press in) | Tilt up or down to move the selection; press the rocker straight in (**Select**) to select/confirm | Hold a tilt to keep moving in that direction |
 | **PWR** | Short press: **lock / unlock** the screen | Hold ~1 second: open a **shut down?** confirmation, or switch on when it's off |
 
@@ -108,7 +108,14 @@ you want to change your Gemini key.
 
 ## Recording a thought
 
-This is the core interaction:
+> **Voice notes are off unless Keepsake was set up with them** (the setup file's
+> `"voice_notes": true`). Off, there's no recording, and Home, Settings and the lock
+> screen leave out everything below about notes, todos, follow-ups and topics: Home
+> shows Books and Photos, Settings has no Todos or Topics, and the lock screen shows a
+> photo or the date. The rest of this section, and the Notes, Todos, Topics and Details
+> sections, describe Keepsake with voice notes on.
+
+With voice notes on, this is the core interaction:
 
 1. **Press and hold the Record button.** You'll hear a start cue.
    Recording actually begins fractionally before the cue finishes, so
@@ -157,7 +164,7 @@ badge on the status bar shows how many are waiting.
 
 Home is Keepsake's dashboard. Near the top you'll see:
 
-- A **task tracker** — "`done`/`total` completed" with a progress bar, or
+- A **task tracker** (with voice notes on) — "`done`/`total` completed" with a progress bar, or
   "No tasks yet" if you haven't tagged anything as a Task.
 - Today's date and a rotating welcome message. When Keepsake was set up with your
   name, it also greets you ("Good evening, Sam"), and on your birthday it says so all
@@ -179,6 +186,9 @@ Below that is the main menu, in this order:
 - **Books** — browse and read EPUB and `.txt` books from the device's [Books
   folder](#books).
 - **Photos** — flip through your [photos](#photos).
+
+With voice notes on, four more:
+
 - **Follow up** — anything you've flagged for later, regardless of what
   it's tagged as (badge shows how many).
 - **Todos** (badge shows how many) — your Task recordings.
@@ -419,8 +429,8 @@ Storage.
 
 ## Settings
 
-Settings is a hub, like a phone's settings app: eight headings, each
-opening its own page:
+Settings is a hub, like a phone's settings app: a list of headings, each
+opening its own page (Todos and Topics only with voice notes on):
 
 - **Network** — WiFi and Access Point.
 - **Saved Wi-Fi** — the networks Keepsake remembers; forget one you no
@@ -503,10 +513,10 @@ still archive individual items manually). Default is 7 days.
 
 Select a setting and it changes right away, no extra screen.
 
-**Lock screen photo** — off (the default) shows the date and your pending
-Todos when the screen locks. On shows a different photo from the `photos`
-folder each time it locks, full screen. With no photos (or no SD card) it
-shows the Todos instead.
+**Lock screen photo** — on (the default) shows a different photo from the
+`photos` folder each time it locks, full screen. Off, or with no photos (or
+no SD card), it shows the day and date instead, plus your pending Todos when
+voice notes are on.
 
 **Auto-lock** — how long Keepsake waits, left alone, before it locks
 itself: **5 min**, **10 min** (the default), **30 min** or **Never**. Each
@@ -579,7 +589,8 @@ to shut down, or while it's a USB drive.
 **Unlocking**: press PWR again. Unlike locking, it lands you straight back
 on the Home screen in one step rather than needing a second press.
 
-**The lock screen itself** shows, at a glance:
+**The lock screen itself** is a photo (see below). Without one it shows
+the day and date, big, in the middle; with voice notes on it shows instead:
 - The current weekday and date.
 - A **"TO-DO"** heading — or **"TO-DO - N PENDING"** if you have pending
   Todos — followed by up to five of them (anything flagged as a
@@ -587,8 +598,8 @@ on the Home screen in one step rather than needing a second press.
   "+N more pending" line instead of a longer list. If you're all caught
   up, it just says so.
 
-If **Settings → Display & sound → Lock screen photo** is on, the lock
-screen is a random photo instead, with the battery and lock icon on top.
+With **Settings → Display & sound → Lock screen photo** on (the default), the
+lock screen is a random photo, with the battery and lock icon on top.
 
 **Auto-sleep** (when you're not locked, but the device has just been left
 alone): after about 3 minutes of no motion, the screen goes to sleep (and

@@ -45,6 +45,7 @@ void OnboardingPageCoordinator::PrepareForShow()
     epaper_ui::OnboardingContext context = {};
     context.friend_name = friend_name;
     context.ai_enabled = ai_features::Enabled();
+    context.voice_notes = app_state_service::VoiceNotesEnabled();
     context.wifi_ready = !wifi_service::SavedNetworks().empty();
     slides_ = epaper_ui::OnboardingSlides(context);
     active_index_ = 0;

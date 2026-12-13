@@ -422,6 +422,35 @@ void DrawLockScreen(uint8_t* framebuffer,
                             portrait_height,
                             status_state);
 
+    if (!state.shows_todos) {
+        // Voice notes off (#193): the day, big, and the date under it, in the middle.
+        const auto day_role = design::TypographyRole::kHeadingH1;
+        const auto date_role = design::TypographyRole::kLabelMediumBlack;
+        const std::string day(SafeText(state.weekday_text, ""));
+        const std::string date(SafeText(state.date_text, ""));
+        const int gap = design::spacing::k8;
+        const int block_height = (day.empty() ? 0 : LineHeight(day_role)) +
+                                 (date.empty() ? 0 : LineHeight(date_role)) +
+                                 (day.empty() || date.empty() ? 0 : gap);
+        int y = std::max(0, (portrait_height - block_height) / 2);
+        if (!day.empty()) {
+            DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width,
+                               portrait_height,
+                               std::max(0, (portrait_width - MeasureText(day_role, day)) / 2), y,
+                               day, day_role, design::color::kBlack);
+            y += LineHeight(day_role) + gap;
+        }
+        if (!date.empty()) {
+            DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width,
+                               portrait_height,
+                               std::max(0, (portrait_width - MeasureText(date_role, date)) / 2),
+                               y, date, date_role, design::color::kBlack);
+        }
+        DrawLockScreenBottomIcon(framebuffer, raw_width, raw_height, portrait_width,
+                                 portrait_height, /*on_photo=*/false);
+        return;
+    }
+
     const int content_left = design::lock_screen::kSidePadding;
     const int content_width =
         std::max(0, portrait_width - (2 * design::lock_screen::kSidePadding));

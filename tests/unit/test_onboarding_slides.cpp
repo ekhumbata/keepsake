@@ -45,3 +45,15 @@ TEST_CASE("the last slide depends on Wi-Fi")
     context.wifi_ready = false;
     CHECK(OnboardingSlides(context).back().title == "One last thing");
 }
+
+TEST_CASE("voice notes off: no recording on the back-button slide")
+{
+    OnboardingContext context = {};
+    context.voice_notes = false;
+    context.ai_enabled = true;
+    for (const auto& slide : OnboardingSlides(context)) {
+        CHECK(slide.body.find("voice note") == std::string::npos);
+        CHECK(slide.body.find("writes it down") == std::string::npos);
+    }
+    CHECK(OnboardingSlides(context)[4].title == "Going back");
+}

@@ -17,6 +17,8 @@ namespace epaper_ui {
 // When they don't all fit above the footer, the menu shows the rows around the selection
 // (#162).
 inline constexpr int kDashboardMenuItemCount = 6;
+// Books and Photos: the menu with voice notes off (#193).
+inline constexpr int kDashboardReadingItemCount = 2;
 
 // Fixed slot order of the dashboard menu (must match kMenuLabels in dashboard_page.cpp):
 // reading first (#162).
@@ -43,6 +45,10 @@ struct DashboardPageMenuState {
 
 struct DashboardPageState {
     int navigation_focus_index = -1;
+    // How many of the menu slots show, from the top: all six, or just Books and Photos when
+    // voice notes are off (#193), which also hides the task bar / first-note banner.
+    int menu_item_count = kDashboardMenuItemCount;
+    bool shows_task_bar = true;
     WelcomeMessageState welcome_message = {};
     bool shows_completion_banner = false;
     CompletionBannerState completion_banner = {};

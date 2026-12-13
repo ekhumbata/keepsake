@@ -295,7 +295,7 @@ ParseResult ParseProvision(std::string_view json, Provision* out)
                                              "version",      "wifi",          "timezone",
                                              "weather_location", "friend_name", "birthday",
                                              "welcome_message",  "about_message", "gemini_key",
-                                             "show_intro", "_comment"};
+                                             "show_intro", "voice_notes", "_comment"};
     for (const auto& member : root.object) {
         bool known = false;
         for (const char* name : kKnown) {
@@ -326,6 +326,11 @@ ParseResult ParseProvision(std::string_view json, Provision* out)
     parsed.welcome_message = check.Text(root, "welcome_message", kMaxWelcomeBytes);
     parsed.about_message = check.Text(root, "about_message", kMaxAboutBytes);
     parsed.show_intro = check.Flag(root, "show_intro");
+    if (const mini_json::Value* voice = root.Find("voice_notes");
+        voice != nullptr && voice->type != mini_json::Value::Type::kNull) {
+        parsed.voice_notes_given = true;
+        parsed.voice_notes = check.Flag(root, "voice_notes");
+    }
     parsed.gemini_key = ReadGeminiKey(root, &check);
 
     if (result.problems.empty() && parsed.empty()) {
@@ -360,6 +365,7 @@ std::string DescribeForLog(const Provision& provision)
     if (!provision.welcome_message.empty()) add("welcome message");
     if (!provision.about_message.empty()) add("about message");
     if (provision.show_intro) add("introduction on next start");
+    if (provision.voice_notes_given) add(provision.voice_notes ? "voice notes on" : "voice notes off");
     if (!provision.gemini_key.empty()) add("gemini key");
     return out.empty() ? "nothing" : out;
 }
