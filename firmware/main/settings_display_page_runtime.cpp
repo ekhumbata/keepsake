@@ -5,6 +5,7 @@
 #include <mutex>
 
 #include "app_state_service.h"
+#include "device_sleep_runtime.h"
 #include "page_navigation/navigation_model.h"
 #include "page_navigation/page_focus_projection.h"
 #include "feedback_service.h"
@@ -83,6 +84,7 @@ bool FooterProjectionChangedForFocusIndexes(int old_focus_index, int new_focus_i
 epaper_ui::SettingsDisplayPageState BuildStateLocked()
 {
     return s_coordinator.BuildState(app_state_service::LockScreenShowsPhoto(),
+                                    app_state_service::AutoLockMinutes(),
                                     app_state_service::ButtonSoundsEnabled());
 }
 
@@ -183,6 +185,15 @@ void ResetFocus()
 void ToggleLockScreenPhoto()
 {
     app_state_service::SetLockScreenShowsPhoto(!app_state_service::LockScreenShowsPhoto());
+    (void)UpdateDisplayStateAndRequestRefresh(display_service::RefreshMode::kPartial);
+}
+
+void NextAutoLock()
+{
+    const uint8_t minutes =
+        app_state_service::NextAutoLockMinutes(app_state_service::AutoLockMinutes());
+    app_state_service::SetAutoLockMinutes(minutes);
+    device_sleep_runtime::SetAutoLockMinutes(minutes);
     (void)UpdateDisplayStateAndRequestRefresh(display_service::RefreshMode::kPartial);
 }
 

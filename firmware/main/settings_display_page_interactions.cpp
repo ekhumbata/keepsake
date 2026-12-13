@@ -21,6 +21,9 @@ ActivateResult HandlePrimaryActivate(const SettingsDisplayPageCoordinator& coord
     if (coordinator.IsRoleFocused(NavigationItemRole::kSettingsDisplayLockScreenToggle)) {
         return Intent(ActivateIntent::kToggleLockScreenPhoto);
     }
+    if (coordinator.IsRoleFocused(NavigationItemRole::kSettingsDisplayAutoLockValue)) {
+        return Intent(ActivateIntent::kNextAutoLock);
+    }
     if (coordinator.IsRoleFocused(NavigationItemRole::kSettingsDisplayButtonSoundsToggle)) {
         return Intent(ActivateIntent::kToggleButtonSounds);
     }
@@ -49,6 +52,9 @@ void ApplyPrimaryActivateResult(const ActivateResult& result, const ActivateCall
             break;
         case ActivateIntent::kToggleLockScreenPhoto:
             call(callbacks.toggle_lock_screen_photo);
+            break;
+        case ActivateIntent::kNextAutoLock:
+            call(callbacks.next_auto_lock);
             break;
         case ActivateIntent::kToggleButtonSounds:
             call(callbacks.toggle_button_sounds);

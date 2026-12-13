@@ -1981,6 +1981,26 @@ void HandlePowerKeyPress(power_key_runtime::Press press, void*)
                             : feedback_service::FeedbackEvent::kLock);
 }
 
+// Auto-lock (#190): left idle for the Settings -> Display & sound time, Keepsake locks itself
+// the way a PWR tap would, but silently, and not while it'd get in the way: during onboarding,
+// a shutdown prompt, or USB drive mode (the computer has the SD card, so no photo or todos).
+void HandleAutoLock(void*)
+{
+    if (lock_screen_runtime::IsActive() || overlay_runtime::IsShutdownModalVisible() ||
+        overlay_runtime::IsShutdownPending() || storage_service::IsUsbModeActive() ||
+        display_service::GetCurrentScreen() == display_service::ScreenId::kOnboarding) {
+        return;
+    }
+    (void)overlay_runtime::DismissSelectModal();
+    (void)overlay_runtime::DismissKeyboard();
+    const esp_err_t err = lock_screen_runtime::Show();
+    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(kTag, "Auto-lock failed: %s", esp_err_to_name(err));
+        return;
+    }
+    ESP_LOGI(kTag, "Auto-locked after being left alone");
+}
+
 void HandleButtonEvent(const button_service::ButtonEventInfo& event, void*)
 {
     button_input_runtime::HandleHardwareEvent(
@@ -2477,6 +2497,8 @@ void InitImuService()
 void InitDeviceSleepRuntime()
 {
     device_sleep_runtime::SetShutdownPendingProvider(IsShutdownPending, nullptr);
+    device_sleep_runtime::SetAutoLockHandler(HandleAutoLock, nullptr);
+    device_sleep_runtime::SetAutoLockMinutes(app_state_service::AutoLockMinutes());
 
     device_sleep_runtime::AutoSleepSettings settings = {};
     settings.enabled = true;

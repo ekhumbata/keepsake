@@ -27,6 +27,13 @@ void SetLockScreenShowsPhoto(bool photo);
 bool ButtonSoundsEnabled();
 void SetButtonSoundsEnabled(bool enabled);
 
+// Auto-lock (#190): minutes with no buttons and no motion before Keepsake locks itself.
+// 5, 10 (the default), 30, or 0 for never. NextAutoLockMinutes() is the next choice in that
+// order (5 -> 10 -> 30 -> never -> 5), for the Settings row that changes it in place.
+uint8_t AutoLockMinutes();
+void SetAutoLockMinutes(uint8_t minutes);
+uint8_t NextAutoLockMinutes(uint8_t minutes);
+
 // Personal touches (#42, #85, #86), from the provisioning file. On the device only (NVS), never
 // in the repo. Empty when not set.
 struct PersonalSettings {

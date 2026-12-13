@@ -396,6 +396,7 @@ std::map<std::string, Renderer> Screens()
         SettingsDisplayPageState state = {};
         state.lock_screen_toggle = {.label_text = "Lock screen photo",
                                     .toggle_state = ToggleVisualState::kFocusOn};
+        state.auto_lock = {.label_text = "Auto-lock", .value_text = "10 min"};
         state.button_sounds_toggle = {.label_text = "Button sounds",
                                       .toggle_state = ToggleVisualState::kOff};
         state.back = {.label_text = "Back"};

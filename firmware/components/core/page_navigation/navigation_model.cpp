@@ -210,9 +210,11 @@ NavigationModel BuildSettingsDisplayPageNavigationModel()
     AddItem(model, NavigationItemSection::kSettingsDisplayPageControls,
             NavigationItemRole::kSettingsDisplayLockScreenToggle, 0);
     AddItem(model, NavigationItemSection::kSettingsDisplayPageControls,
-            NavigationItemRole::kSettingsDisplayButtonSoundsToggle, 1);
+            NavigationItemRole::kSettingsDisplayAutoLockValue, 1);
     AddItem(model, NavigationItemSection::kSettingsDisplayPageControls,
-            NavigationItemRole::kSettingsDisplayBackButton, 2);
+            NavigationItemRole::kSettingsDisplayButtonSoundsToggle, 2);
+    AddItem(model, NavigationItemSection::kSettingsDisplayPageControls,
+            NavigationItemRole::kSettingsDisplayBackButton, 3);
     AddFooterItems(model, /*is_home_screen=*/false);
     return model;
 }

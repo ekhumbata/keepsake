@@ -696,6 +696,7 @@ ButtonResult ApplySettingsDisplayActivateResult(
     callbacks.toggle_lock_screen_photo = []() {
         settings_display_page_runtime::ToggleLockScreenPhoto();
     };
+    callbacks.next_auto_lock = []() { settings_display_page_runtime::NextAutoLock(); };
     callbacks.toggle_button_sounds = []() { settings_display_page_runtime::ToggleButtonSounds(); };
     settings_display_page_interactions::ApplyPrimaryActivateResult(activation, callbacks);
     if (result.footer_item != footer_runtime::FooterFocusItem::kNone) {

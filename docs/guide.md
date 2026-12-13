@@ -63,6 +63,7 @@ update) · 💤 later
 | Feature | Status | What it is |
 |---|---|---|
 | Auto-sleep | ✅ | Screen rests after ~3 min, deep sleep after ~30 min |
+| Auto-lock | 🚧 [#190](https://github.com/ekhumbata/keepsake/issues/190) | Locks itself after 10 min left alone; Settings → Display & sound → **Auto-lock**: 5 / 10 / 30 min / Never (to be checked on the device) |
 | Power management | 🚧 [#16](https://github.com/ekhumbata/keepsake/issues/16) | Slower CPU while idle (frequency scaling is in; to be measured on the device) |
 | Wi-Fi only when needed | 🚧 [#17](https://github.com/ekhumbata/keepsake/issues/17) | Radio off by default; jobs batched; a new recording brings it up to transcribe straight away. Built, behind a menuconfig switch until it's checked on the board |
 | Charging screen + low-battery nudges | 🚧 [#84](https://github.com/ekhumbata/keepsake/issues/84) | A Charging card with Mochi on plug-in (closes by itself); a gentle note at 20% and a sleepy-Mochi card at 10% and 5%; a smoothed battery percentage (to be checked on the device) |
@@ -153,6 +154,7 @@ The user manual has the same steps for the person using it:
 
 ### Battery
 - Short PWR press locks and puts the screen to sleep right away; that's the easiest way to save battery.
+- Forgot to? It locks itself after 10 minutes left alone (Settings → Display & sound → Auto-lock).
 - 📋 Battery profiles come after the gift ([#58](https://github.com/ekhumbata/keepsake/issues/58)).
 
 ### Charge and power off

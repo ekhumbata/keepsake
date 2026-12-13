@@ -12,6 +12,13 @@ constexpr const char* kOnboardingKey = "onboarded";
 constexpr const char* kReaderTextSizeKey = "text_size";
 constexpr uint8_t kDefaultReaderTextSize = 1;
 constexpr const char* kLockScreenPhotoKey = "lock_photo";
+constexpr const char* kAutoLockKey = "auto_lock";
+constexpr uint8_t kDefaultAutoLockMinutes = 10;
+
+bool IsAutoLockChoice(uint8_t minutes)
+{
+    return minutes == 0 || minutes == 5 || minutes == 10 || minutes == 30;
+}
 constexpr const char* kButtonSoundsKey = "btn_sounds";
 constexpr const char* kFriendNameKey = "friend_name";
 constexpr const char* kBirthdayKey = "birthday";
@@ -133,6 +140,50 @@ void SetLockScreenShowsPhoto(bool photo)
         (void)nvs_commit(handle);
     }
     nvs_close(handle);
+}
+
+uint8_t AutoLockMinutes()
+{
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READONLY, &handle) != ESP_OK) {
+        return kDefaultAutoLockMinutes;
+    }
+    uint8_t value = kDefaultAutoLockMinutes;
+    if (nvs_get_u8(handle, kAutoLockKey, &value) != ESP_OK || !IsAutoLockChoice(value)) {
+        value = kDefaultAutoLockMinutes;
+    }
+    nvs_close(handle);
+    return value;
+}
+
+void SetAutoLockMinutes(uint8_t minutes)
+{
+    if (!IsAutoLockChoice(minutes)) {
+        return;
+    }
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READWRITE, &handle) != ESP_OK) {
+        ESP_LOGW(kTag, "Auto-lock setting: nvs_open failed");
+        return;
+    }
+    if (nvs_set_u8(handle, kAutoLockKey, minutes) == ESP_OK) {
+        (void)nvs_commit(handle);
+    }
+    nvs_close(handle);
+}
+
+uint8_t NextAutoLockMinutes(uint8_t minutes)
+{
+    switch (minutes) {
+        case 5:
+            return 10;
+        case 10:
+            return 30;
+        case 30:
+            return 0;
+        default:
+            return 5;
+    }
 }
 
 bool ButtonSoundsEnabled()
