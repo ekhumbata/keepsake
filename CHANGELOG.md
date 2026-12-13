@@ -17,6 +17,12 @@ via `git log`, not backfilled here.
   joined gets more time), so Keepsake can sleep. Settings → Network → Access Point, "Let's
   reconnect" and the onboarding phone setup start it again; a restart gives another 15 minutes.
 
+### Changed
+
+- **Display & sound: switches, not pickers** (#179). Two-choice settings flip in place:
+  **Lock screen photo** (was "Lock screen shows: Todos / A photo") and **Button sounds** are
+  on/off switch rows like the Wi-Fi page's; selecting one flips it, with no dialog.
+
 ### Added
 
 - **Self-test: charging** (`kst selftest`). Reads the charger straight from the AXP2101: its
@@ -24,6 +30,14 @@ via `git log`, not backfilled here.
   and cut-off actually programmed (4.2 V, 400 mA, 25 mA), the battery and USB voltages and the
   chip's temperature, so a full charge can be watched ending at 4.2 V. `warn` if the target
   isn't 4.2 V or the chip is over 70 C.
+
+### Fixed
+
+- **The USB serial port comes back after USB drive mode** (#181). Leaving drive mode
+  uninstalled TinyUSB but left the S3's internal USB PHY routed to the OTG controller, so
+  the console port (and flashing without download mode) was gone until a restart. Leaving
+  drive mode now claims the PHY for USB-Serial-JTAG again (`usb_new_phy`), and releases it
+  just before drive mode needs it.
 
 ### Fixed
 

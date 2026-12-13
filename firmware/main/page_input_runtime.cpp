@@ -693,12 +693,10 @@ ButtonResult ApplySettingsDisplayActivateResult(
     callbacks.show_settings = [&result]() {
         result.footer_item = footer_runtime::FooterFocusItem::kSettings;
     };
-    callbacks.show_lock_screen_modal = []() {
-        (void)settings_display_page_runtime::ShowLockScreenModal();
+    callbacks.toggle_lock_screen_photo = []() {
+        settings_display_page_runtime::ToggleLockScreenPhoto();
     };
-    callbacks.show_button_sounds_modal = []() {
-        (void)settings_display_page_runtime::ShowButtonSoundsModal();
-    };
+    callbacks.toggle_button_sounds = []() { settings_display_page_runtime::ToggleButtonSounds(); };
     settings_display_page_interactions::ApplyPrimaryActivateResult(activation, callbacks);
     if (result.footer_item != footer_runtime::FooterFocusItem::kNone) {
         result.interaction_result.play_feedback = false;

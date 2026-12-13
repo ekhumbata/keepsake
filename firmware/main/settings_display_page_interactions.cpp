@@ -18,11 +18,11 @@ ActivateResult Intent(ActivateIntent intent)
 
 ActivateResult HandlePrimaryActivate(const SettingsDisplayPageCoordinator& coordinator)
 {
-    if (coordinator.IsRoleFocused(NavigationItemRole::kSettingsDisplayLockScreenInput)) {
-        return Intent(ActivateIntent::kShowLockScreenModal);
+    if (coordinator.IsRoleFocused(NavigationItemRole::kSettingsDisplayLockScreenToggle)) {
+        return Intent(ActivateIntent::kToggleLockScreenPhoto);
     }
-    if (coordinator.IsRoleFocused(NavigationItemRole::kSettingsDisplayButtonSoundsInput)) {
-        return Intent(ActivateIntent::kShowButtonSoundsModal);
+    if (coordinator.IsRoleFocused(NavigationItemRole::kSettingsDisplayButtonSoundsToggle)) {
+        return Intent(ActivateIntent::kToggleButtonSounds);
     }
     if (coordinator.IsRoleFocused(NavigationItemRole::kSettingsDisplayBackButton)) {
         return Intent(ActivateIntent::kShowSettings);  // only ever reached from the hub
@@ -47,11 +47,11 @@ void ApplyPrimaryActivateResult(const ActivateResult& result, const ActivateCall
         case ActivateIntent::kShowSettings:
             call(callbacks.show_settings);
             break;
-        case ActivateIntent::kShowLockScreenModal:
-            call(callbacks.show_lock_screen_modal);
+        case ActivateIntent::kToggleLockScreenPhoto:
+            call(callbacks.toggle_lock_screen_photo);
             break;
-        case ActivateIntent::kShowButtonSoundsModal:
-            call(callbacks.show_button_sounds_modal);
+        case ActivateIntent::kToggleButtonSounds:
+            call(callbacks.toggle_button_sounds);
             break;
         case ActivateIntent::kNone:
         default:

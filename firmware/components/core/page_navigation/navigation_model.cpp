@@ -208,9 +208,9 @@ NavigationModel BuildSettingsDisplayPageNavigationModel()
     model.scope = NavigationScope::kSettingsDisplay;
 
     AddItem(model, NavigationItemSection::kSettingsDisplayPageControls,
-            NavigationItemRole::kSettingsDisplayLockScreenInput, 0);
+            NavigationItemRole::kSettingsDisplayLockScreenToggle, 0);
     AddItem(model, NavigationItemSection::kSettingsDisplayPageControls,
-            NavigationItemRole::kSettingsDisplayButtonSoundsInput, 1);
+            NavigationItemRole::kSettingsDisplayButtonSoundsToggle, 1);
     AddItem(model, NavigationItemSection::kSettingsDisplayPageControls,
             NavigationItemRole::kSettingsDisplayBackButton, 2);
     AddFooterItems(model, /*is_home_screen=*/false);

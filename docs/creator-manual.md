@@ -165,7 +165,7 @@ caption. Rename a file to change either.
 
 HEIC and WebP can't be shown directly: Keepsake says so (save them as JPEG, or use the tool).
 
-With **Settings → Display & sound → Lock screen shows: A photo**, the lock screen is a random
+With **Settings → Display & sound → Lock screen photo** on, the lock screen is a random
 photo from the same folder.
 
 ## Books
@@ -274,6 +274,7 @@ down (white screen) rather than leaving it on a page.
 | Problem | Try |
 |---|---|
 | The board doesn't show up on the computer | If it was left alone for about 30 minutes it's in deep sleep, and its USB port is off: **tap PWR** and the port comes back. Otherwise another cable (charge-only cables are common), then [download mode](#download-mode) |
+| The board's port is gone after USB drive mode | Firmware before 1.38.1 didn't give USB back to the serial port when you choose Disable OTG mode: restart it (shut down, then hold PWR 1 s). Fixed in #181 |
 | The screen shows Chinese menus | That's the Waveshare factory demo: flash Keepsake |
 | Flashing works but nothing changes on screen | Unplug and plug back in (the reset after flashing doesn't always take over USB) |
 | Frozen, buttons do nothing | Hold PWR 6 seconds (cuts power in hardware), then hold PWR about 1 second to switch on |

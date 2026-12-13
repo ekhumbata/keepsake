@@ -501,15 +501,17 @@ still archive individual items manually). Default is 7 days.
 
 ### Display & sound
 
-**Lock screen shows** — **Todos** (the date and your pending Todos, the
-default) or **A photo**: a different photo from the `photos` folder each
-time the screen locks, full screen. With no photos (or no SD card) it
+Two switches. Select one and it flips on or off right away.
+
+**Lock screen photo** — off (the default) shows the date and your pending
+Todos when the screen locks. On shows a different photo from the `photos`
+folder each time it locks, full screen. With no photos (or no SD card) it
 shows the Todos instead.
 
-**Button sounds** — **On** (the default) or **Off**. Off silences the
-clicks when you move or select with the rocker and the sound when a list
-of choices opens. Recording, lock and unlock, start-up, shut-down and
-error sounds still play.
+**Button sounds** — on (the default) or off. Off silences the clicks when
+you move or select with the rocker and the sound when a list of choices
+opens. Recording, lock and unlock, start-up, shut-down and error sounds
+still play.
 
 ### About
 
@@ -575,7 +577,7 @@ on the Home screen in one step rather than needing a second press.
   "+N more pending" line instead of a longer list. If you're all caught
   up, it just says so.
 
-If **Settings → Display & sound → Lock screen shows** is set to **A photo**, the lock
+If **Settings → Display & sound → Lock screen photo** is on, the lock
 screen is a random photo instead, with the battery and lock icon on top.
 
 **Auto-sleep** (when you're not locked, but the device has just been left
