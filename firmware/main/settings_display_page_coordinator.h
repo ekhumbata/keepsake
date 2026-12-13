@@ -3,6 +3,7 @@
 
 #include <cstdint>
 
+#include "app_state_service.h"
 #include "epaper_ui/settings_display_page.h"
 #include "page_navigation/navigation_model.h"
 #include "page_navigation/roving_focus.h"
@@ -18,7 +19,7 @@ public:
     bool IsRoleFocused(page_navigation::NavigationItemRole role) const;
 
     // auto_lock_minutes: 5, 10, 30, or 0 for never (#190).
-    epaper_ui::SettingsDisplayPageState BuildState(bool lock_screen_photo,
+    epaper_ui::SettingsDisplayPageState BuildState(app_state_service::LockScreenMode lock_screen,
                                                    uint8_t auto_lock_minutes,
                                                    bool button_sounds) const;
 

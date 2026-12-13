@@ -23,7 +23,8 @@ bool SettingsDisplayPageCoordinator::IsRoleFocused(page_navigation::NavigationIt
 }
 
 epaper_ui::SettingsDisplayPageState SettingsDisplayPageCoordinator::BuildState(
-    bool lock_screen_photo, uint8_t auto_lock_minutes, bool button_sounds) const
+    app_state_service::LockScreenMode lock_screen, uint8_t auto_lock_minutes,
+    bool button_sounds) const
 {
     epaper_ui::SettingsDisplayPageState state = {};
     state.navigation_focus_index = focus_.index();
@@ -35,11 +36,22 @@ epaper_ui::SettingsDisplayPageState SettingsDisplayPageCoordinator::BuildState(
         }
         return on ? epaper_ui::ToggleVisualState::kOn : epaper_ui::ToggleVisualState::kOff;
     };
-    state.lock_screen_toggle = {
-        .label_text = "Lock screen photo",
-        .toggle_state = toggle(lock_screen_photo,
-                               IsRoleFocused(page_navigation::NavigationItemRole::
-                                                 kSettingsDisplayLockScreenToggle)),
+    const auto lock_screen_text = [](app_state_service::LockScreenMode mode) -> std::string_view {
+        switch (mode) {
+            case app_state_service::LockScreenMode::kClock:
+                return "Clock";
+            case app_state_service::LockScreenMode::kDate:
+                return "Date";
+            case app_state_service::LockScreenMode::kPhoto:
+            default:
+                return "Photo";
+        }
+    };
+    state.lock_screen = {
+        .label_text = "Lock screen",
+        .value_text = lock_screen_text(lock_screen),
+        .focused = IsRoleFocused(
+            page_navigation::NavigationItemRole::kSettingsDisplayLockScreenToggle),
     };
     const auto auto_lock_text = [](uint8_t minutes) -> std::string_view {
         switch (minutes) {

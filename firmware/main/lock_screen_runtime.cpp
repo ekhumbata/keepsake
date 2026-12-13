@@ -9,7 +9,13 @@
 #include <utility>
 #include <vector>
 
+#include "ambient/ambient.h"
 #include "app_state_service.h"
+#include "climate_service.h"
+#include "epaper_ui/book_page.h"
+#include "project_assets.h"
+#include "weather/weather.h"
+#include "weather_service.h"
 #include "cpu_boost.h"
 #include "device_sleep_service.h"
 #include "display_service.h"
@@ -63,6 +69,47 @@ uint32_t BuildMinuteKey(time_t now)
     return static_cast<uint32_t>(now / 60);
 }
 
+// The clock lock screen (#38), from the clock, the cached weather and the indoor sensor. Empty
+// (disabled) unless Settings -> Display & sound -> Lock screen is Clock and the time is known.
+epaper_ui::LockScreenAmbient BuildAmbient(time_t now)
+{
+    epaper_ui::LockScreenAmbient out;
+    if (app_state_service::GetLockScreenMode() != app_state_service::LockScreenMode::kClock ||
+        now < kMinValidEpoch) {
+        return out;
+    }
+    std::tm local = {};
+    localtime_r(&now, &local);
+    out.enabled = true;
+    out.night = ambient::IsNight(lock_screen_runtime::kNightHours, local.tm_hour, local.tm_min);
+    out.mascot = project_assets::GetImage(out.night ? EmbeddedImageId::kMascotSleepy
+                                                    : EmbeddedImageId::kMascotMochiHappy);
+    if (out.night) {
+        return out;  // "Good night", the date, a sleeping Mochi: nothing that goes stale
+    }
+    out.clock_text = ambient::ClockText(local.tm_hour, local.tm_min, /*twelve_hour=*/true);
+    out.year = local.tm_year + 1900;
+    out.month = local.tm_mon + 1;
+    out.today = local.tm_mday;
+
+    const bool fahrenheit = weather_service::Fahrenheit();
+    weather::Report report;
+    if (weather_service::Latest(&report) &&
+        weather::Showable(report.fetched_at, static_cast<int64_t>(now))) {
+        out.weather_text = epaper_ui::ToDisplayText(weather_service::SummaryNow());
+        out.range_text = epaper_ui::ToDisplayText(
+            "High " + weather::Temperature(report.high_c, fahrenheit) + ", low " +
+            weather::Temperature(report.low_c, fahrenheit));
+    }
+    climate_service::Reading inside;
+    if (climate_service::Read(&inside) == ESP_OK || climate_service::LastReading(&inside)) {
+        out.indoor_text = epaper_ui::ToDisplayText(
+            "Inside " + weather::Temperature(inside.temperature_c, fahrenheit) + ", " +
+            std::to_string(static_cast<int>(inside.relative_humidity + 0.5f)) + "%");
+    }
+    return out;
+}
+
 // Rebuilds only the weekday/date fields of s_state, preserving whatever pending-todo
 // summary is already cached there (that's refreshed independently, by RefreshTodoSummary).
 bool RebuildDateStateLocked(bool force)
@@ -89,8 +136,12 @@ bool RebuildDateStateLocked(bool force)
                    std::to_string(local_tm.tm_year + 1900);
     }
 
-    const bool changed =
-        force || weekday_text != s_state.weekday_text || date_text != s_state.date_text;
+    epaper_ui::LockScreenAmbient ambient = BuildAmbient(now);
+    const bool changed = force || weekday_text != s_state.weekday_text ||
+                         date_text != s_state.date_text ||
+                         ambient.enabled != s_state.ambient.enabled ||
+                         ambient.night != s_state.ambient.night ||
+                         ambient.clock_text != s_state.ambient.clock_text;
     if (!changed) {
         s_last_minute_key = minute_key;
         return false;
@@ -99,6 +150,7 @@ bool RebuildDateStateLocked(bool force)
     s_state.weekday_text = std::move(weekday_text);
     s_state.date_text = std::move(date_text);
     s_state.shows_todos = app_state_service::VoiceNotesEnabled();  // #193
+    s_state.ambient = std::move(ambient);
     s_last_minute_key = minute_key;
     return true;
 }
@@ -463,6 +515,54 @@ esp_err_t SyncClockState(bool request_refresh_if_active)
     }
 
     return PushState(state, active, request_refresh_if_active);
+}
+
+bool ClockActive()
+{
+    if (app_state_service::GetLockScreenMode() != app_state_service::LockScreenMode::kClock) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(s_mutex);
+    return s_initialized && s_active;
+}
+
+uint32_t SecondsUntilClockTick()
+{
+    if (!ClockActive()) {
+        return 0;
+    }
+    constexpr uint32_t kTickSeconds = 5 * 60;
+    constexpr uint32_t kMinSeconds = 30;
+    const time_t now = time(nullptr);
+    if (now < kMinValidEpoch) {
+        return kTickSeconds;
+    }
+    std::tm local = {};
+    localtime_r(&now, &local);
+    const uint32_t into_day = static_cast<uint32_t>(local.tm_hour * 3600 + local.tm_min * 60 +
+                                                    local.tm_sec);
+    if (ambient::IsNight(kNightHours, local.tm_hour, local.tm_min)) {
+        const uint32_t end = static_cast<uint32_t>(kNightHours.end_hour) * 3600;
+        const uint32_t until = end > into_day ? end - into_day : end + 86400 - into_day;
+        return std::max(until, kMinSeconds);
+    }
+    const uint32_t until = kTickSeconds - (into_day % kTickSeconds);
+    return std::max(until, kMinSeconds);
+}
+
+esp_err_t ClockTick()
+{
+    epaper_ui::LockScreenState state = {};
+    {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        if (!s_initialized || !s_active) {
+            return ESP_ERR_INVALID_STATE;
+        }
+        (void)RebuildDateStateLocked(true);
+        state = s_state;
+    }
+    ESP_RETURN_ON_ERROR(PushState(state, false, false), kTag, "clock state push failed");
+    return display_service::RepaintWhileAsleep(display_service::ScreenId::kLockScreen);
 }
 
 esp_err_t RefreshTodoSummary()

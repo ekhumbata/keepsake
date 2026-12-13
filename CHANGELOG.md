@@ -10,6 +10,16 @@ via `git log`, not backfilled here.
 
 ### Added
 
+- **A clock lock screen** (#38). Settings → Display & sound → **Lock screen** now steps through
+  Photo (default), **Clock** and Date. The clock shows a big clock, the date, the weather with
+  today's high/low, the temperature and humidity indoors, and this month, and repaints every
+  5 minutes while resting, from display sleep and from light sleep via a timer wake that goes
+  straight back to sleep. From 23:00 to 07:00 it shows "Good night" with a sleeping Mochi and
+  doesn't update. Keepsake doesn't switch itself off after 2 hours while the clock shows. The
+  layout comes from the earlier draft (#135).
+
+### Added
+
 - **Books-first Home** (#23). Once a book has been opened, Home shows a **Continue reading**
   card under the greeting (cover, title, author, % read), selected on arrival: one press opens
   the book where it was left, and Back returns to Home. Read from the library's cached index, so

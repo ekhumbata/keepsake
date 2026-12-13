@@ -13,7 +13,7 @@ namespace epaper_ui {
 
 enum class SettingsDisplayPageItemId : uint8_t {
     kNone = 0,
-    kLockScreenToggle,
+    kLockScreenValue,
     kAutoLockValue,
     kButtonSoundsToggle,
     kBack,
@@ -33,7 +33,8 @@ struct SettingsDisplayPageState {
     std::string_view title_text = "Display & sound";
     // Two on/off switches that flip in place when selected (#179): a random photo on the lock
     // screen instead of the todos (#148), and the button click sounds (#163).
-    MenuToggleState lock_screen_toggle = {};
+    // What the lock screen shows (#148, #38): Photo, Clock or Date, stepped in place.
+    SettingsValueRowState lock_screen = {};
     // How long left alone before it locks itself (#190): 5 / 10 / 30 min / Never.
     SettingsValueRowState auto_lock = {};
     MenuToggleState button_sounds_toggle = {};
