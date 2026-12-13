@@ -10,6 +10,19 @@ via `git log`, not backfilled here.
 
 ### Fixed
 
+- **Tapping PWR to lock no longer restarts Keepsake** (#199). The power key was handled on the
+  power chip's interrupt task, whose 3 KB stack overflowed once locking started picking and
+  decoding a photo (#193) or building the clock screen (#38). It now runs on the input task
+  (8 KB) like every other button, and the sleep task, which also draws the lock screen
+  (auto-lock, clock ticks, waking from light sleep), gets 8 KB instead of 4 KB.
+- **A finished book no longer shows as "Continue reading" on Home** (#23).
+
+### Added
+
+- **`kst press pwr short|long`** (#199): board tests can press PWR too.
+
+### Fixed
+
 - **No blank lock screen before the clock is set** (#45). With no photo and no clock yet (never
   online), the date lock screen now says "Hello!" and that the date appears once Wi-Fi is set up;
   long lines wrap. "WiFi" is spelled "Wi-Fi" on the Wi-Fi page and its empty list, like

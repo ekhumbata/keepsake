@@ -345,7 +345,9 @@ bool CurrentBook(BookEntry* out)
     }
     const library::BookRecord* latest = nullptr;
     for (const library::BookRecord& record : records) {
-        if (record.last_opened > 0 && (latest == nullptr || record.last_opened > latest->last_opened)) {
+        // A finished book (100%) isn't "continue reading" any more.
+        if (record.last_opened > 0 && record.progress_percent < 100 &&
+            (latest == nullptr || record.last_opened > latest->last_opened)) {
             latest = &record;
         }
     }

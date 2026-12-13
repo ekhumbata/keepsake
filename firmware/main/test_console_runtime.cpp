@@ -20,6 +20,7 @@
 #include "axp2101.h"
 #include "board_test/board_test.h"
 #include "button_service.h"
+#include "power_key_runtime.h"
 #include "chroninkle_task_config.h"
 #include "climate_service.h"
 #include "display_service.h"
@@ -455,9 +456,25 @@ bool ParseButton(const std::string& name, button_service::ButtonId* out)
 
 void CommandPress(const std::vector<std::string>& args)
 {
+    if (args.size() >= 2 && args[1] == "pwr") {
+        // PWR is on the PMIC, not a GPIO (#199): short = lock/unlock, long = shut-down prompt.
+        const std::string how = args.size() > 2 ? args[2] : "short";
+        if (how != "short" && how != "long") {
+            ReplyError("press", "usage: press pwr [short|long]");
+            return;
+        }
+        power_key_runtime::InjectPress(how == "long" ? power_key_runtime::Press::kLong
+                                                     : power_key_runtime::Press::kShort);
+        vTaskDelay(pdMS_TO_TICKS(1500));  // the lock paints synchronously on another task
+        Reply(JsonWriter().Add("cmd", "press").Add("ok", true).Add("button", "pwr")
+                  .Add("how", how)
+                  .Add("screen", display_service::ScreenName(display_service::GetCurrentScreen()))
+                  .Finish());
+        return;
+    }
     button_service::ButtonId button = button_service::ButtonId::kAction;
     if (args.size() < 2 || !ParseButton(args[1], &button)) {
-        ReplyError("press", "usage: press <action|fn|up|down> [click|hold|double]");
+        ReplyError("press", "usage: press <action|fn|up|down> [click|hold|double] | press pwr [short|long]");
         return;
     }
     const std::string how = args.size() > 2 ? args[2] : "click";

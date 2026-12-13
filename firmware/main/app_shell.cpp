@@ -36,6 +36,7 @@
 #include "imu_service.h"
 #include "input_focus_runtime.h"
 #include "input_runtime_setup.h"
+#include "input_callback_dispatcher.h"
 #include "lock_screen_runtime.h"
 #include "ota_service.h"
 #include "overlay_runtime.h"
@@ -1959,7 +1960,17 @@ void HandleDispatchedButtonEvent(const button_service::ButtonEventInfo& event)
 
 // Power-key policy: what each press does. power_key_runtime owns the PMIC plumbing and
 // hands us a decoded press.
+void HandlePowerKeyPressNow(power_key_runtime::Press press);
+
+// Runs on the PMIC's IRQ task, whose 3 KB stack is far too small for locking (picking and
+// decoding a photo, building the clock screen): that overflowed and restarted the board (#199).
+// Hand the press to the input-callback task (8 KB), where every other button is handled.
 void HandlePowerKeyPress(power_key_runtime::Press press, void*)
+{
+    InputCallbackDispatcher::GetInstance().Dispatch([press]() { HandlePowerKeyPressNow(press); });
+}
+
+void HandlePowerKeyPressNow(power_key_runtime::Press press)
 {
     if (press == power_key_runtime::Press::kLong) {
         if constexpr (!kEnablePowerButtonShutdown) {

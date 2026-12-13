@@ -35,7 +35,7 @@ esp_err_t Init();
 // the folder is missing or the card isn't mounted.
 std::vector<BookEntry> ListBooks();
 
-// The book read most recently, for Home's Continue reading card (#23). Cheap: reads only the
+// The book read most recently and not finished, for Home's Continue reading card (#23). Cheap: reads only the
 // cached index (no folder walk) and checks that the file is still there. False when nothing
 // has been opened yet, the card isn't mounted, or that book is gone.
 bool CurrentBook(BookEntry* out);
