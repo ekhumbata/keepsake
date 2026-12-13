@@ -78,9 +78,11 @@ The same build renders the **screen gallery** (`tests/gallery/`): every screen a
 golden hashes checked by ctest. A UI change updates `tests/gallery/golden.txt` (see
 `tests/README.md`).
 
-CI (`.github/workflows/`) runs `firmware.yml` (ESP-IDF v5.5 build, fails on any warning,
-uploads the images), `tests.yml` (unit tests under ASan/UBSan + a 60 s fuzz per target) and
-`web.yml` (lint, build, and a check that the embedded portal matches the build) on every PR.
+CI (`.github/workflows/`) runs `firmware.yml` (ESP-IDF v5.5 build with ccache, fails on any
+warning, uploads the images), `tests.yml` (unit tests under ASan/UBSan + every fuzz target at once,
+30 s each on a PR, 60 s on main, 10 min nightly, from a cached corpus) and `web.yml` (lint, build,
+and a check that the embedded portal matches the build) on every PR. A docs-only change
+(`docs/**`, `tools/print/**`, `*.md`) skips the firmware and tests jobs; the PR still shows green.
 
 **Do not automatically run firmware builds** — only build when the user explicitly asks, and reuse the
 existing `firmware/build/` directory rather than creating a new one (see `AGENTS.md`).

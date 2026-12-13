@@ -1,20 +1,40 @@
 name: firmware
 
 # Builds the ESP-IDF firmware from the tracked sdkconfig.defaults only (empty Wi-Fi/Gemini
-# fields), fails on any compiler warning, and uploads the flashable images.
+# fields), fails on any compiler warning, and uploads the flashable images. Docs-only changes skip
+# the build (the `changes` job, #185); a skipped job still counts as passed on the PR.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
 
+# A new push to a PR cancels its older run; every commit on main gets a full run (and saves the
+# compiler cache).
 concurrency:
-  group: firmware-${{ github.ref }}
-  cancel-in-progress: true
+  group: firmware-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: .github/scripts/changes.sh
+
   build:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     container: espressif/idf:v5.5
     defaults:
       run:
@@ -23,14 +43,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The espressif/idf image turns ccache on (IDF_CCACHE_ENABLE=1); keeping its directory
+      # between runs is what makes it useful. Saved from main, restored everywhere. ccache replays
+      # a cached compile's warnings, so the warning check below still sees them.
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: ccache-idf-v5.5-${{ github.run_id }}
+          restore-keys: ccache-idf-v5.5-
+
       - name: Build (esp32s3)
         run: |
           # The checkout is owned by another uid inside the container; the IDF build runs
           # `git describe` for the app version.
           git config --global --add safe.directory '*'
+          export CCACHE_DIR="$GITHUB_WORKSPACE/.ccache" CCACHE_BASEDIR="$GITHUB_WORKSPACE" CCACHE_MAXSIZE=500M
           . "$IDF_PATH/export.sh"
+          ccache --zero-stats
           idf.py set-target esp32s3
           idf.py build 2>&1 | tee build/build.log
+          ccache --show-stats
+
+      - name: Save the compiler cache
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ccache-idf-v5.5-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Fail on warnings (--strict-warnings)
         run: |
