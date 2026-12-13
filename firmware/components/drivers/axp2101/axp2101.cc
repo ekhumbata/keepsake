@@ -80,6 +80,17 @@ int Axp2101::GetBatteryLevel() {
     return getBatteryPercent();
 }
 
+Axp2101::AdcSnapshot Axp2101::ReadAdcSnapshot() {
+    AdcSnapshot snapshot;
+    snapshot.channel_ctrl = readRegister(XPOWERS_AXP2101_ADC_CHANNEL_CTRL);
+    snapshot.status2 = readRegister(XPOWERS_AXP2101_STATUS2);
+    snapshot.vbus_mv =
+        readRegisterH6L8(XPOWERS_AXP2101_ADC_DATA_RELUST4, XPOWERS_AXP2101_ADC_DATA_RELUST5);
+    snapshot.die_raw =
+        readRegisterH6L8(XPOWERS_AXP2101_ADC_DATA_RELUST8, XPOWERS_AXP2101_ADC_DATA_RELUST9);
+    return snapshot;
+}
+
 float Axp2101::GetTemperature() {
     return getTemperature();
 }

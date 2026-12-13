@@ -31,8 +31,19 @@ mkdir -p build/fuzz/corpus
 build/fuzz/fuzz_paginate_book_text -max_total_time=60 build/fuzz/corpus
 ```
 
-CI runs every `fuzz/fuzz_*.cpp` target for 60 s and uploads any crashing input as an
-artifact. To reproduce one locally, pass the file to the fuzzer: `build/fuzz/<target> <crash-file>`.
+To run every target the way CI does (all at once, one per CPU, each from its own
+`build/fuzz/corpus/<target>/`):
+
+```bash
+FUZZ_SECONDS=60 tests/fuzz/run_all.sh build/fuzz   # FUZZ_JOBS=<n> to limit, FUZZ_MINIMIZE=1 to shrink the corpus after
+```
+
+CI (`tests.yml`) runs that for 30 s per target on a PR, 60 s on a push to main, and 10 min
+nightly. The corpus is kept in the Actions cache: main and nightly runs save it and PRs start
+from it, so a short PR run still replays everything found so far. A crash fails the job and the
+crashing input (plus each target's log) is uploaded as the `fuzz-findings-<sha>` artifact. To
+reproduce one locally, pass the file to the fuzzer: `build/fuzz/<target> <crash-file>`. A longer
+run on demand: Actions → tests → Run workflow, with the seconds per target.
 
 ## Layout
 
