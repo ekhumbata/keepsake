@@ -23,7 +23,7 @@ bool SettingsDisplayPageCoordinator::IsRoleFocused(page_navigation::NavigationIt
 }
 
 epaper_ui::SettingsDisplayPageState SettingsDisplayPageCoordinator::BuildState(
-    bool lock_screen_photo, bool button_sounds) const
+    bool lock_screen_photo, uint8_t auto_lock_minutes, bool button_sounds) const
 {
     epaper_ui::SettingsDisplayPageState state = {};
     state.navigation_focus_index = focus_.index();
@@ -40,6 +40,23 @@ epaper_ui::SettingsDisplayPageState SettingsDisplayPageCoordinator::BuildState(
         .toggle_state = toggle(lock_screen_photo,
                                IsRoleFocused(page_navigation::NavigationItemRole::
                                                  kSettingsDisplayLockScreenToggle)),
+    };
+    const auto auto_lock_text = [](uint8_t minutes) -> std::string_view {
+        switch (minutes) {
+            case 5:
+                return "5 min";
+            case 10:
+                return "10 min";
+            case 30:
+                return "30 min";
+            default:
+                return "Never";
+        }
+    };
+    state.auto_lock = {
+        .label_text = "Auto-lock",
+        .value_text = auto_lock_text(auto_lock_minutes),
+        .focused = IsRoleFocused(page_navigation::NavigationItemRole::kSettingsDisplayAutoLockValue),
     };
     state.button_sounds_toggle = {
         .label_text = "Button sounds",

@@ -19,6 +19,9 @@ enum class Action : uint8_t {
     kWakeDisplay,
     kEnterLightSleep,
     kWakeFromLightSleep,
+    // Idle for the auto-lock time (#190): the app should lock. The stage doesn't change; it
+    // fires once per idle stretch, ahead of light sleep when both fall due together.
+    kAutoLock,
 };
 
 enum class TransitionReason : uint8_t {
@@ -93,6 +96,9 @@ void NotifyUserActivity(ActivitySource source = ActivitySource::kInteraction);
 bool NotifyLightSleepWake(TransitionReason reason = TransitionReason::kInteraction);
 void NotifyMotionDetected();
 bool ForceDisplaySleep();
+// Seconds of idleness (no buttons, no motion; the same clock as the sleep stages) before
+// kAutoLock fires. 0 turns auto-lock off.
+void SetAutoLockTimeoutSeconds(uint32_t seconds);
 
 const char* StageName(Stage stage);
 const char* ActionName(Action action);

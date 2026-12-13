@@ -426,7 +426,7 @@ opening its own page:
 - **Saved Wi-Fi** — the networks Keepsake remembers; forget one you no
   longer use.
 - **Time** — timezone and clock.
-- **Display & sound** — what the lock screen shows, and button sounds.
+- **Display & sound** — what the lock screen shows, auto-lock, and button sounds.
 - **Storage** — SD card status and management.
 - **Todos** — todo archiving.
 - **Topics** — create, rename, and delete topics.
@@ -501,12 +501,16 @@ still archive individual items manually). Default is 7 days.
 
 ### Display & sound
 
-Two switches. Select one and it flips on or off right away.
+Select a setting and it changes right away, no extra screen.
 
 **Lock screen photo** — off (the default) shows the date and your pending
 Todos when the screen locks. On shows a different photo from the `photos`
 folder each time it locks, full screen. With no photos (or no SD card) it
 shows the Todos instead.
+
+**Auto-lock** — how long Keepsake waits, left alone, before it locks
+itself: **5 min**, **10 min** (the default), **30 min** or **Never**. Each
+press moves to the next choice.
 
 **Button sounds** — on (the default) or off. Off silences the clicks when
 you move or select with the rocker and the sound when a list of choices
@@ -566,6 +570,12 @@ While locked, **jostling the device does not wake it** — only a real
 button press does. This is deliberate: motion alone (walking, being carried
 in a bag) is ignored so a locked device doesn't keep flashing itself awake.
 
+**Auto-lock**: left alone (no buttons pressed, not moved) for 10 minutes,
+Keepsake locks itself, quietly, just as if you'd pressed PWR. Change the
+time or turn it off in **Settings → Display & sound → Auto-lock**. It
+doesn't lock during the first-time introduction, while it's asking whether
+to shut down, or while it's a USB drive.
+
 **Unlocking**: press PWR again. Unlike locking, it lands you straight back
 on the Home screen in one step rather than needing a second press.
 
@@ -581,7 +591,8 @@ If **Settings → Display & sound → Lock screen photo** is on, the lock
 screen is a random photo instead, with the battery and lock icon on top.
 
 **Auto-sleep** (when you're not locked, but the device has just been left
-alone): after about 3 minutes of no motion, the screen goes to sleep —
+alone): after about 3 minutes of no motion, the screen goes to sleep (and
+at 10 minutes it locks, see Auto-lock above) —
 it freezes on whatever was last shown rather than blanking, so it still
 reads as "resting," not "off" or broken. After about 30 minutes of
 continued inactivity, the device goes into a deeper low-power sleep and

@@ -31,6 +31,25 @@ The device moves through three stages:
 Motion or user interaction wakes the display from `display_sleeping`.
 `ACTION` / `GPIO0` or the PMIC interrupt wakes the ESP32-S3 from `light_sleeping`.
 
+## Auto-Lock (#190)
+
+`device_sleep_service::SetAutoLockTimeoutSeconds()` (from Settings -> Display & sound ->
+Auto-lock, stored by `app_state_service`, default 10 min, 0 = never) adds one more threshold on
+the same inactivity clock as the sleep stages. When it elapses, the monitor tick dispatches
+`Action::kAutoLock` once per idle stretch (it remembers the `s_inactivity_started_us` it fired
+for). The stage doesn't change. The check runs before the light-sleep one, so a lock due at the
+same moment paints first and light sleep follows a tick later; it never fires from
+`light_sleeping`.
+
+`device_sleep_runtime` hands the action to the app's `AutoLockHandler` (`app_shell`'s
+`HandleAutoLock`): skipped while already locked, during onboarding, a shutdown prompt or USB
+drive mode; otherwise it clears any select modal/keyboard and calls
+`lock_screen_runtime::Show()`, with no lock sound. `Show()` paints through
+`WakeDisplayToScreen`, which wakes a resting panel. From `awake`, `Show()`'s own
+`ForceDisplaySleep()` rests it; from `display_sleeping` (the usual case: the screen rests at 3
+min, the lock comes at 10) `ForceDisplaySleep()` is a no-op, so the runtime runs the
+display-sleep sequence (`RestDisplay()`) again itself.
+
 ## Lock Screen Forces Display Sleep
 
 Locking the device (`lock_screen_runtime::Show()`, wired to the `PWR`

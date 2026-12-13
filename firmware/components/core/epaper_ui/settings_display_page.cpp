@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "epaper_ui/font_renderer.h"
 #include "render_utils.h"
 
 namespace epaper_ui {
@@ -13,8 +14,14 @@ constexpr int kTopGap = design::spacing::k24;
 constexpr int kHeadingBottomPadding = design::spacing::k24;
 constexpr int kBackButtonGap = design::spacing::k24;
 
+constexpr auto kValueRole = design::TypographyRole::kLabelLargeBlack;
+constexpr int kValuePillHeight = design::toggle::kHeight;
+constexpr int kValuePillPadding = design::spacing::k16;
+constexpr int kValuePillBorder = design::toggle::kThumbBorderThickness;
+
 struct Layout {
     UiRect lock_screen_toggle = {};
+    UiRect auto_lock = {};
     UiRect button_sounds_toggle = {};
     UiRect back = {};
 };
@@ -32,8 +39,10 @@ Layout BuildLayout(int portrait_width, int portrait_height, const SettingsDispla
     toggle_style.width = page_width;
     const UiRect lock_screen_toggle =
         MenuToggleBounds(page_x, title_bottom + kHeadingBottomPadding, toggle_style);
+    // Same row height as the switches, so the three line up.
+    const UiRect auto_lock = MenuToggleBounds(page_x, lock_screen_toggle.bottom(), toggle_style);
     const UiRect button_sounds_toggle =
-        MenuToggleBounds(page_x, lock_screen_toggle.bottom(), toggle_style);
+        MenuToggleBounds(page_x, auto_lock.bottom(), toggle_style);
 
     ButtonStyle back_style = {};
     back_style.width = page_width;
@@ -43,9 +52,54 @@ Layout BuildLayout(int portrait_width, int portrait_height, const SettingsDispla
 
     return {
         .lock_screen_toggle = lock_screen_toggle,
+        .auto_lock = auto_lock,
         .button_sounds_toggle = button_sounds_toggle,
         .back = back,
     };
+}
+
+void DrawValueRow(uint8_t* framebuffer,
+                  int raw_width,
+                  int raw_height,
+                  int portrait_width,
+                  int portrait_height,
+                  const UiRect& bounds,
+                  const SettingsValueRowState& state)
+{
+    if (bounds.IsEmpty()) {
+        return;
+    }
+    const MenuToggleStyle row_style = {};
+    FillPortraitRect(framebuffer, raw_width, raw_height, portrait_width, portrait_height, bounds,
+                     row_style.background_color);
+    const int border = ClampPositive(row_style.bottom_border_thickness);
+    FillPortraitRect(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                     {bounds.x, bounds.bottom() - border, bounds.width, border},
+                     row_style.border_color);
+
+    const int value_width = MeasureText(kValueRole, state.value_text);
+    const UiRect pill = {bounds.right() - (2 * kValuePillPadding) - value_width,
+                         bounds.y + CenterOffset(bounds.height, kValuePillHeight),
+                         (2 * kValuePillPadding) + value_width, kValuePillHeight};
+    const int radius = kValuePillHeight / 2;
+    if (state.focused) {
+        FillRoundedPortraitRect(framebuffer, raw_width, raw_height, portrait_width,
+                                portrait_height, pill, radius, design::color::kBlack);
+    } else {
+        DrawRoundedPortraitBorder(framebuffer, raw_width, raw_height, portrait_width,
+                                  portrait_height, pill, radius, kValuePillBorder,
+                                  design::color::kBlack);
+    }
+    DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                       pill.x + kValuePillPadding,
+                       pill.y + CenterOffset(pill.height, LineHeight(kValueRole)),
+                       state.value_text, kValueRole,
+                       state.focused ? design::color::kWhite : design::color::kBlack);
+
+    DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                       bounds.x + ClampPositive(row_style.horizontal_padding),
+                       bounds.y + CenterOffset(bounds.height, LineHeight(row_style.role)),
+                       state.label_text, row_style.role, row_style.text_color);
 }
 
 }  // namespace
@@ -59,6 +113,8 @@ UiRect SettingsDisplayPageItemBounds(int portrait_width,
     switch (item) {
         case SettingsDisplayPageItemId::kLockScreenToggle:
             return layout.lock_screen_toggle;
+        case SettingsDisplayPageItemId::kAutoLockValue:
+            return layout.auto_lock;
         case SettingsDisplayPageItemId::kButtonSoundsToggle:
             return layout.button_sounds_toggle;
         case SettingsDisplayPageItemId::kBack:
@@ -82,6 +138,7 @@ bool HitTestSettingsDisplayPageItem(int portrait_width,
 
     constexpr SettingsDisplayPageItemId kItems[] = {
         SettingsDisplayPageItemId::kLockScreenToggle,
+        SettingsDisplayPageItemId::kAutoLockValue,
         SettingsDisplayPageItemId::kButtonSoundsToggle,
         SettingsDisplayPageItemId::kBack,
     };
@@ -127,6 +184,8 @@ void DrawSettingsDisplayPage(uint8_t* framebuffer,
     DrawMenuToggle(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
                    layout.lock_screen_toggle.x, layout.lock_screen_toggle.y,
                    state.lock_screen_toggle, toggle_style);
+    DrawValueRow(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                 layout.auto_lock, state.auto_lock);
     DrawMenuToggle(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
                    layout.button_sounds_toggle.x, layout.button_sounds_toggle.y,
                    state.button_sounds_toggle, toggle_style);

@@ -1,6 +1,8 @@
 #ifndef SETTINGS_DISPLAY_PAGE_COORDINATOR_H_
 #define SETTINGS_DISPLAY_PAGE_COORDINATOR_H_
 
+#include <cstdint>
+
 #include "epaper_ui/settings_display_page.h"
 #include "page_navigation/navigation_model.h"
 #include "page_navigation/roving_focus.h"
@@ -15,7 +17,9 @@ public:
     bool SetFocusIndex(int index);
     bool IsRoleFocused(page_navigation::NavigationItemRole role) const;
 
+    // auto_lock_minutes: 5, 10, 30, or 0 for never (#190).
     epaper_ui::SettingsDisplayPageState BuildState(bool lock_screen_photo,
+                                                   uint8_t auto_lock_minutes,
                                                    bool button_sounds) const;
 
     const page_navigation::NavigationModel& navigation_model() const { return navigation_model_; }

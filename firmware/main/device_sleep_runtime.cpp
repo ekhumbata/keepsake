@@ -71,6 +71,8 @@ std::mutex s_motion_mutex;
 std::mutex s_shutdown_provider_mutex;
 ShutdownPendingProvider s_shutdown_pending_provider = nullptr;
 void* s_shutdown_pending_context = nullptr;
+std::atomic<AutoLockHandler> s_auto_lock_handler = nullptr;
+std::atomic<void*> s_auto_lock_context = nullptr;
 std::atomic<bool> s_wake_gesture_active = false;
 std::atomic<bool> s_wake_gesture_long_press = false;
 std::atomic<int64_t> s_wake_gesture_deadline_us = 0;
@@ -469,6 +471,19 @@ esp_err_t EnterLightSleep()
     return sleep_err == ESP_OK ? restore_err : sleep_err;
 }
 
+// The display-sleep sequence: the status bar's sleep indicator, then the panel's own sleep.
+esp_err_t RestDisplay()
+{
+    status_bar_runtime::SetSleepIndicatorVisible(true);
+    const esp_err_t err =
+        status_bar_runtime::UpdateDisplayStateAndRefreshNow(display_service::RefreshMode::kPartial);
+    if (err != ESP_OK) {
+        status_bar_runtime::SetSleepIndicatorVisible(false);
+        return err;
+    }
+    return display_service::EnterDisplaySleep();
+}
+
 void ProcessAutoSleepEvent(const device_sleep_service::Event& event)
 {
     ESP_LOGI(kTag, "Auto-sleep event: action=%s reason=%s stage=%s inactive=%us",
@@ -480,15 +495,23 @@ void ProcessAutoSleepEvent(const device_sleep_service::Event& event)
     esp_err_t err = ESP_OK;
     switch (event.action) {
         case device_sleep_service::Action::kEnterDisplaySleep:
-            status_bar_runtime::SetSleepIndicatorVisible(true);
-            err = status_bar_runtime::UpdateDisplayStateAndRefreshNow(
-                display_service::RefreshMode::kPartial);
-            if (err != ESP_OK) {
-                status_bar_runtime::SetSleepIndicatorVisible(false);
-                break;
-            }
-            err = display_service::EnterDisplaySleep();
+            err = RestDisplay();
             break;
+        case device_sleep_service::Action::kAutoLock: {
+            const AutoLockHandler handler = s_auto_lock_handler.load();
+            if (handler == nullptr || lock_screen_runtime::IsActive()) {
+                return;
+            }
+            handler(s_auto_lock_context.load());
+            // Showing the lock screen wakes the panel to paint it. If the screen was already
+            // resting, rest it again; from awake, the lock itself forces display sleep.
+            if (lock_screen_runtime::IsActive() &&
+                device_sleep_service::GetSnapshot().runtime.stage ==
+                    device_sleep_service::Stage::kDisplaySleeping) {
+                err = RestDisplay();
+            }
+            break;
+        }
         case device_sleep_service::Action::kWakeDisplay:
             status_bar_runtime::SetSleepIndicatorVisible(false);
             (void)status_bar_runtime::UpdateDisplayState();
@@ -697,6 +720,17 @@ void SetShutdownPendingProvider(ShutdownPendingProvider provider, void* context)
     std::lock_guard<std::mutex> lock(s_shutdown_provider_mutex);
     s_shutdown_pending_provider = provider;
     s_shutdown_pending_context = context;
+}
+
+void SetAutoLockHandler(AutoLockHandler handler, void* context)
+{
+    s_auto_lock_context.store(context);
+    s_auto_lock_handler.store(handler);
+}
+
+void SetAutoLockMinutes(uint8_t minutes)
+{
+    device_sleep_service::SetAutoLockTimeoutSeconds(static_cast<uint32_t>(minutes) * 60U);
 }
 
 esp_err_t StartAutoSleep(const AutoSleepSettings& settings)

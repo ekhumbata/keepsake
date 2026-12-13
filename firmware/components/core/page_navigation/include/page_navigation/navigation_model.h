@@ -92,6 +92,7 @@ enum class NavigationItemRole : uint8_t {
     kSettingsTodosArchiveAfterInput,
     kSettingsTodosBackButton,
     kSettingsDisplayLockScreenToggle,    // what the lock screen shows (#148)
+    kSettingsDisplayAutoLockValue,       // auto-lock time, stepped in place (#190)
     kSettingsDisplayButtonSoundsToggle,  // button clicks on/off (#163)
     kSettingsDisplayBackButton,
     kSettingsTopicsTopicRow,

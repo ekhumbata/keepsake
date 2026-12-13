@@ -8,6 +8,14 @@ via `git log`, not backfilled here.
 
 ## [Unreleased]
 
+### Added
+
+- **Auto-lock** (#190). Left alone for 10 minutes (no buttons, not moved), Keepsake now locks
+  itself, quietly, the way a PWR tap would: the lock screen (or photo), and a PWR tap goes
+  straight back to where you were. Settings → Display & sound → **Auto-lock** sets 5, 10 or 30
+  minutes or Never; each press of the row steps to the next choice. It doesn't lock during the
+  first-time introduction, a shutdown prompt or USB drive mode.
+
 ### Fixed
 
 - **Self-test charging line: no more "USB 0 mV, chip 386 C"** (#187). Both came from the

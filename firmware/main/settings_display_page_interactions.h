@@ -14,6 +14,7 @@ enum class ActivateIntent : uint8_t {
     kShowHome,
     kShowSettings,
     kToggleLockScreenPhoto,
+    kNextAutoLock,
     kToggleButtonSounds,
 };
 
@@ -29,6 +30,7 @@ struct ActivateCallbacks {
     std::function<void()> show_home;
     std::function<void()> show_settings;
     std::function<void()> toggle_lock_screen_photo;
+    std::function<void()> next_auto_lock;
     std::function<void()> toggle_button_sounds;
 };
 

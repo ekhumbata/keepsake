@@ -14,8 +14,18 @@ namespace epaper_ui {
 enum class SettingsDisplayPageItemId : uint8_t {
     kNone = 0,
     kLockScreenToggle,
+    kAutoLockValue,
     kButtonSoundsToggle,
     kBack,
+};
+
+// A row with a value on the right ("Auto-lock   10 min") that steps to the next choice in
+// place when selected. The value sits in a pill, filled black while the row has focus.
+struct SettingsValueRowState {
+    std::string_view label_text = {};
+    std::string_view value_text = {};
+    bool focused = false;
+    bool operator==(const SettingsValueRowState& other) const = default;
 };
 
 struct SettingsDisplayPageState {
@@ -24,6 +34,8 @@ struct SettingsDisplayPageState {
     // Two on/off switches that flip in place when selected (#179): a random photo on the lock
     // screen instead of the todos (#148), and the button click sounds (#163).
     MenuToggleState lock_screen_toggle = {};
+    // How long left alone before it locks itself (#190): 5 / 10 / 30 min / Never.
+    SettingsValueRowState auto_lock = {};
     MenuToggleState button_sounds_toggle = {};
     // Returns to the Settings hub -- this page is reached only from there.
     ButtonState back = {};
