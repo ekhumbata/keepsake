@@ -8,6 +8,14 @@ via `git log`, not backfilled here.
 
 ## [Unreleased]
 
+### Added
+
+- **Bookworm's "oops" card** (#29). A book that can't be opened now shows Bookworm, a short
+  title and plain words, and "Press Back to return to your books", instead of the message
+  flowed in as page text. The reader looks at the file's first bytes before opening an EPUB,
+  so a PDF or Kindle file renamed to `.epub` says what it really is, and an SD read error says
+  so rather than "empty".
+
 ### Changed
 
 - **Voice notes are off by default** (#193). Everything that belongs to them is hidden unless
