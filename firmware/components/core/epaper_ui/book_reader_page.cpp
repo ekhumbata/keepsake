@@ -8,6 +8,7 @@
 #include <cstring>
 #include <vector>
 
+#include "project_assets.h"
 #include "render_utils.h"
 
 namespace epaper_ui {
@@ -263,6 +264,52 @@ void DrawBookReaderPage(uint8_t* framebuffer,
     if (!title.empty()) {
         DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
                            layout.title.x, layout.title.y, title, kTitleRole, design::color::kBlack);
+    }
+
+    if (!state.problem_title.empty()) {
+        // The "oops" card (#29): Bookworm, the title, the words, and the way out.
+        const EmbeddedImageAsset* bookworm =
+            project_assets::GetImage(EmbeddedImageId::kMascotBookwormReading);
+        const auto heading_role = design::TypographyRole::kHeadingH2;
+        const auto hint_role = design::TypographyRole::kLabelSmall;
+        const std::vector<std::string> heading =
+            WrapTextToWidth(heading_role, state.problem_title, layout.content.width);
+        const std::vector<std::string> body =
+            WrapTextToWidth(kBodyRole, state.problem_body, layout.content.width);
+        const std::string hint = "Press Back to return to your books.";
+        const int gap = design::spacing::k16;
+        const int image_height = bookworm != nullptr ? static_cast<int>(bookworm->height) : 0;
+        const int block = image_height + (image_height > 0 ? gap : 0) +
+                          static_cast<int>(heading.size()) * LineHeight(heading_role) + gap +
+                          static_cast<int>(body.size()) * LineHeight(kBodyRole) + gap +
+                          LineHeight(hint_role);
+        int y = layout.content.y + std::max(0, (layout.content.height - block) / 2);
+        const auto centred = [&](const std::string& text, design::TypographyRole role) {
+            const int width = MeasureText(role, text);
+            DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width,
+                               portrait_height,
+                               layout.content.x + std::max(0, (layout.content.width - width) / 2),
+                               y, text, role, design::color::kBlack);
+            y += LineHeight(role);
+        };
+        if (bookworm != nullptr) {
+            DrawPortraitMonoAsset(
+                framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                layout.content.x +
+                    std::max(0, (layout.content.width - static_cast<int>(bookworm->width)) / 2),
+                y, bookworm, design::color::kBlack);
+            y += image_height + gap;
+        }
+        for (const std::string& line : heading) {
+            centred(line, heading_role);
+        }
+        y += gap;
+        for (const std::string& line : body) {
+            centred(line, kBodyRole);
+        }
+        y += gap;
+        centred(hint, hint_role);
+        return;
     }
 
     const int line_height = std::max(1, LineHeight(kBodyRole));

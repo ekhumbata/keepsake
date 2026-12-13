@@ -82,7 +82,8 @@ private:
     bool epub_ = false;
     // .txt only: detected from the file's first bytes when it's opened (#27).
     book_formats::TextEncoding encoding_ = book_formats::TextEncoding::kUtf8;
-    bool epub_failed_ = false;  // couldn't open: page_lines_ holds the friendly message
+    bool epub_failed_ = false;  // couldn't open: problem_ holds the friendly message (#29)
+    book_formats::Message problem_ = {};
     epaper_ui::EpaperTextMeasurer measurer_ = {};
     book_reader::EpubSession epub_session_ = {};
 

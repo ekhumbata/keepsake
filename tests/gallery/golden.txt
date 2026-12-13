@@ -9,6 +9,7 @@ book_reader_bookmarked 501ac2d1
 book_reader_epub 95167366
 book_reader_epub_large 5d09e60c
 book_reader_epub_small 94255fa3
+book_reader_oops f0c1133d
 book_reader_txt 7b41949c
 day_anniversary 5440464a
 day_birthday 1260e9fd
