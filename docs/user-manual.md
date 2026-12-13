@@ -181,6 +181,11 @@ Home is Keepsake's dashboard. Near the top you'll see:
   cloud) wishes you well: your birthday, your anniversary, the day of your first date,
   any days added at setup, and Christmas, New Year's Day, Valentine's Day and Halloween.
 
+Once you've started a book, a **Continue reading** card sits under the
+greeting: its cover, title, author and how far through you are. It's
+selected when you arrive on Home, so pressing the rocker in opens the book
+right where you left off; **Back** from there returns to Home.
+
 Below that is the main menu, in this order:
 
 - **Books** — browse and read EPUB and `.txt` books from the device's [Books

@@ -12,6 +12,7 @@ namespace dashboard_page_interactions {
 enum class ActivateIntent : uint8_t {
     kNone = 0,
     kOpenMenuItem,
+    kContinueReading,  // #23
     kShowHome,
     kShowSettings,
     kShowWifi,
@@ -29,6 +30,7 @@ using FocusMoveResult = page_actions::FocusMoveOutcome;
 
 struct ActivateCallbacks {
     std::function<void(int menu_index)> open_menu_item;
+    std::function<void()> continue_reading;
     std::function<void()> show_home;
     std::function<void()> show_settings;
     std::function<void()> show_wifi;

@@ -39,7 +39,10 @@ bool DeleteConfirmedBook();
 struct PendingBookReader {
     bool valid = false;
     std::string filename = {};
+    bool return_home = false;  // opened from Home's Continue reading card (#23): Back goes Home
 };
+// Asks app_shell to open `filename` in the reader after input dispatch.
+void RequestShowReader(const std::string& filename, bool return_home = false);
 // Consumed by app_shell after input dispatch, same deferred-screen-transition idiom used
 // throughout main/ -- set by HandleItemActionSelection's Continue/Start-over actions.
 PendingBookReader ConsumePendingShowReader();

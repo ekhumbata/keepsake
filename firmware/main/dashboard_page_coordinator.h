@@ -14,8 +14,9 @@ public:
     DashboardPageCoordinator();
 
     void RefreshFromArchive(const recording_archive_service::Snapshot& snapshot);
-    // Called when the page is (re)entered: focuses the first menu item.
-    void PrepareForShow();
+    // Called when the page is (re)entered: focuses the Continue reading card if there's a book
+    // being read (#23), else the first menu item.
+    void PrepareForShow(const epaper_ui::ContinueReadingState& continue_reading = {});
 
     bool MoveFocus(int delta);
     bool SetFocusIndex(int index);
@@ -36,6 +37,7 @@ public:
 
 private:
     bool voice_notes_ = true;
+    epaper_ui::ContinueReadingState continue_reading_ = {};
     page_navigation::NavigationModel navigation_model_ =
         page_navigation::BuildDashboardPageNavigationModel();
     page_navigation::RovingFocus focus_{navigation_model_.item_count, 0};
