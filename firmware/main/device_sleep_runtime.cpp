@@ -25,6 +25,7 @@
 #include "status_bar_runtime.h"
 #include "waveshare_board_config.h"
 #include "playback_service.h"
+#include "power_log_runtime.h"
 #include "axp2101.h"
 #include "waveshare_board.h"
 #include "storage_service.h"
@@ -475,6 +476,8 @@ esp_err_t EnterLightSleep()
     // a single burst, racing the still-held wake press past the long-press threshold
     // and destroying single/double-click classification for the whole gesture.
     (void)button_service::Suspend();
+    power_log_runtime::Log("light_sleep");  // the SD card is still there now (#5)
+    power_log_runtime::EnterStage(2);
     // The codec and speaker amp draw power for nothing while asleep (#57).
     waveshare_board::SetAudioSleeping(true);
     esp_err_t sleep_err = ESP_OK;
@@ -569,6 +572,8 @@ esp_err_t EnterLightSleep()
     }
 
     const esp_err_t restore_err = RestoreAfterLightSleep();
+    power_log_runtime::EnterStage(0);
+    power_log_runtime::Log("wake", WakeupCauseName(wakeup_cause));  // SD remounted by now
     ESP_LOGI(kTag, "Light-sleep exit complete: sleep_err=%s restore_err=%s",
              esp_err_to_name(sleep_err), esp_err_to_name(restore_err));
     return sleep_err == ESP_OK ? restore_err : sleep_err;
@@ -613,6 +618,7 @@ esp_err_t RestDisplay()
         return err;
     }
     const esp_err_t sleep_err = display_service::EnterDisplaySleep();
+    power_log_runtime::EnterStage(1);
     ArmClockTick();  // the clock lock screen keeps time while the screen rests (#38)
     return sleep_err;
 }
@@ -659,6 +665,7 @@ void ProcessAutoSleepEvent(const device_sleep_service::Event& event)
             status_bar_runtime::SetSleepIndicatorVisible(false);
             (void)status_bar_runtime::UpdateDisplayState();
             err = WakeDisplayRespectingLock();
+            power_log_runtime::EnterStage(0);
             break;
         case device_sleep_service::Action::kEnterLightSleep:
             err = EnterLightSleep();

@@ -43,6 +43,7 @@
 #include "photo_service.h"
 #include "page_input_runtime.h"
 #include "power_key_runtime.h"
+#include "power_log_runtime.h"
 #include "power_service.h"
 #include "provisioning_service.h"
 #include "project_assets.h"
@@ -2060,6 +2061,7 @@ void ShutdownTask(void*)
             ESP_LOGW(kTag, "Clearing the screen before shutdown failed: %s",
                      esp_err_to_name(blank_err));
         }
+        power_log_runtime::Log("shutdown");  // #5
         ESP_LOGW(kTag, "Power button release settled; releasing power hold");
         const esp_err_t err = power_service::RequestShutdown();
         if (err != ESP_OK) {
@@ -2541,6 +2543,8 @@ void InitDeviceSleepRuntime()
     if (err != ESP_OK) {
         ESP_LOGW(kTag, "Device auto-sleep init failed: %s", esp_err_to_name(err));
     }
+
+    power_log_runtime::Start();  // battery and sleep-stage rows on the SD card (#5)
 
     const esp_err_t motion_err = device_sleep_runtime::StartMotionPolling();
     if (motion_err != ESP_OK) {
