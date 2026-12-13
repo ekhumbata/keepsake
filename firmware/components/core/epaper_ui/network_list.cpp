@@ -180,7 +180,7 @@ const char* EmptyStateText(const NetworkListState& state)
 {
     switch (state.status) {
         case NetworkListStatus::kNoNetworks:
-            return "No WiFi networks found";
+            return "No Wi-Fi networks found";
         case NetworkListStatus::kIdle:
         case NetworkListStatus::kNetworksFound:
         default:

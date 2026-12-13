@@ -8,6 +8,13 @@ via `git log`, not backfilled here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **No blank lock screen before the clock is set** (#45). With no photo and no clock yet (never
+  online), the date lock screen now says "Hello!" and that the date appears once Wi-Fi is set up;
+  long lines wrap. "WiFi" is spelled "Wi-Fi" on the Wi-Fi page and its empty list, like
+  everywhere else.
+
 ### Added
 
 - **Books-first Home** (#23). Once a book has been opened, Home shows a **Continue reading**
