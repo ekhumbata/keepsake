@@ -14,6 +14,14 @@ via `git log`, not backfilled here.
   **Lock screen photo** (was "Lock screen shows: Todos / A photo") and **Button sounds** are
   on/off switch rows like the Wi-Fi page's; selecting one flips it, with no dialog.
 
+### Added
+
+- **Self-test: charging** (`kst selftest`). Reads the charger straight from the AXP2101: its
+  phase (precharge / constant current / constant voltage / done), the target voltage, current
+  and cut-off actually programmed (4.2 V, 400 mA, 25 mA), the battery and USB voltages and the
+  chip's temperature, so a full charge can be watched ending at 4.2 V. `warn` if the target
+  isn't 4.2 V or the chip is over 70 C.
+
 ### Fixed
 
 - Home's "more above" arrow sat on the edge of the progress bar or banner when the menu
