@@ -20,14 +20,20 @@ It exits non-zero if anything failed.
 | `--destructive` | crashes the board on purpose (checks the crash report, #41) and tries a broken provisioning file (#42); both reboot it |
 | `--port /dev/…` | when there's more than one board, or detection picks the wrong port |
 
+**From Windows** (e.g. WSL, where the board's USB isn't visible): run the same scripts with
+Windows Python (`pip install pyserial`) and `--port COM3` (the port Device Manager shows).
+
 The board must be awake, on a normal screen (not in **USB storage** mode, which takes over the USB
 port), with an SD card in.
 
 ## What's checked
 
 - **version**: the firmware's version, and whether it matches this checkout (`firmware/version.txt`).
-- **selftest** (run on the board): firmware + coredump partition, free memory and PSRAM, NVS
-  write/read, PMIC and battery, RTC (readable, ticking, set), IMU (about 1 g at rest), temperature
+- **selftest** (run on the board): firmware + coredump partition, free internal RAM (now, largest block, lowest since boot) and PSRAM, NVS
+  write/read, PMIC and battery, charging (the phase the PMIC is in, the target voltage /
+  current / cut-off read back from the chip, battery and USB voltages ("input limited" if the PMIC is holding the USB input back), the
+  chip's temperature ("n/a" plus the ADC enable register if the chip gave no reading);
+  `warn` unless the target is 4.2 V and the chip is under 70 C), RTC (readable, ticking, set), IMU (about 1 g at rest), temperature
   and humidity sensor, SD card write/read/free space, display (drawn), Wi-Fi state and saved
   networks, update slots and state (`warn` while a fresh update is still being checked). Each is `pass`, `warn` (works but worth a look, e.g. the clock isn't set yet) or `fail`.
 - **screenshot**: the panel's current image, saved as a PNG; checks it isn't blank.

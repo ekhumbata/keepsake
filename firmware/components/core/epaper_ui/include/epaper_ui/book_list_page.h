@@ -5,29 +5,13 @@
 #include <string>
 #include <string_view>
 
-#include "cover_image/cover_image.h"
+#include "epaper_ui/continue_reading.h"
 
 #include "epaper_ui/global_footer.h"
 #include "epaper_ui/select_list.h"
 #include "epaper_ui/status_bar.h"
 
 namespace epaper_ui {
-
-// "Continue reading" (#27): the book being read, shown above the shelf with its cover.
-struct ContinueReadingState {
-    bool visible = false;
-    std::string title_text = {};
-    std::string author_text = {};
-    int progress_percent = 0;
-    // Dithered cover thumbnail, at most kContinueCoverWidth x kContinueCoverHeight; empty for
-    // books without one (a plain placeholder is drawn).
-    cover_image::Thumbnail cover = {};
-
-    bool operator==(const ContinueReadingState& other) const = default;
-};
-
-inline constexpr int kContinueCoverWidth = 84;
-inline constexpr int kContinueCoverHeight = 126;
 
 struct BookListPageState {
     int navigation_focus_index = -1;

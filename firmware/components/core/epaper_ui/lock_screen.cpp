@@ -5,11 +5,12 @@
 #include <string_view>
 #include <vector>
 
-#include "ambient/ambient.h"
 #include "design_tokens.h"
 #include "epaper_ui/checkbox.h"
 #include "epaper_ui/font_renderer.h"
+#include "epaper_ui/photo_page.h"
 #include "project_assets.h"
+#include "ambient/ambient.h"
 #include "render_utils.h"
 
 namespace epaper_ui {
@@ -355,6 +356,43 @@ int DrawTodoRow(uint8_t* framebuffer,
 
 namespace {
 
+// The lock icon centred at the bottom. Over a photo it gets a white pad so it stays readable.
+void DrawLockScreenBottomIcon(uint8_t* framebuffer,
+                              int raw_width,
+                              int raw_height,
+                              int portrait_width,
+                              int portrait_height,
+                              bool on_photo)
+{
+    const EmbeddedImageAsset* bottom_icon = project_assets::GetIcon(EmbeddedIconId::kLock);
+    if (bottom_icon == nullptr) {
+        return;
+    }
+    const int content_left = design::lock_screen::kSidePadding;
+    const int content_width =
+        std::max(0, portrait_width - (2 * design::lock_screen::kSidePadding));
+    const int icon_size = design::lock_screen::kLockIconSize;
+    const UiRect dest = {
+        content_left + std::max(0, (content_width - icon_size) / 2),
+        portrait_height - design::lock_screen::kLockIconBottomMargin - icon_size,
+        icon_size,
+        icon_size,
+    };
+    if (on_photo) {
+        constexpr int kPad = design::spacing::k8;
+        FillPortraitRect(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                         {dest.x - kPad, dest.y - kPad, dest.width + 2 * kPad,
+                          dest.height + 2 * kPad},
+                         design::color::kWhite);
+    }
+    DrawScaledPortraitMonoAsset(framebuffer, raw_width, raw_height, portrait_width,
+                                portrait_height, dest, bottom_icon, design::color::kBlack);
+}
+
+}  // namespace
+
+namespace {
+
 void DrawCentered(uint8_t* framebuffer,
                   int raw_width,
                   int raw_height,
@@ -535,6 +573,19 @@ void DrawLockScreen(uint8_t* framebuffer,
         return;
     }
 
+    if (state.photo != nullptr && state.photo->width > 0 && state.photo->height > 0) {
+        // A photo instead of the todos (#148): full screen, the status row and icon on top.
+        FillPortraitRect(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                         {0, 0, portrait_width, portrait_height}, design::color::kWhite);
+        DrawPhotoCentered(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                          *state.photo, 0, 0, portrait_width, portrait_height);
+        DrawLockScreenStatusRow(framebuffer, raw_width, raw_height, portrait_width,
+                                portrait_height, status_state);
+        DrawLockScreenBottomIcon(framebuffer, raw_width, raw_height, portrait_width,
+                                 portrait_height, /*on_photo=*/true);
+        return;
+    }
+
     DrawLockScreenStatusRow(framebuffer,
                             raw_width,
                             raw_height,
@@ -542,150 +593,164 @@ void DrawLockScreen(uint8_t* framebuffer,
                             portrait_height,
                             status_state);
 
+    if (state.ambient.enabled) {
+        // The ambient lock screen (#38): clock, date, weather, indoors, this month; or night.
+        DrawAmbient(framebuffer, raw_width, raw_height, portrait_width, portrait_height, state);
+        DrawLockScreenBottomIcon(framebuffer, raw_width, raw_height, portrait_width,
+                                 portrait_height, /*on_photo=*/false);
+        return;
+    }
+
+    if (!state.shows_todos) {
+        // Voice notes off (#193): the day, big, and the date under it, in the middle.
+        const auto day_role = design::TypographyRole::kHeadingH1;
+        const auto date_role = design::TypographyRole::kLabelMediumBlack;
+        const std::string day(SafeText(state.weekday_text, ""));
+        const std::string date(SafeText(state.date_text, ""));
+        const int gap = design::spacing::k8;
+        const int block_height = (day.empty() ? 0 : LineHeight(day_role)) +
+                                 (date.empty() ? 0 : LineHeight(date_role)) +
+                                 (day.empty() || date.empty() ? 0 : gap);
+        int y = std::max(0, (portrait_height - block_height) / 2);
+        if (!day.empty()) {
+            DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width,
+                               portrait_height,
+                               std::max(0, (portrait_width - MeasureText(day_role, day)) / 2), y,
+                               day, day_role, design::color::kBlack);
+            y += LineHeight(day_role) + gap;
+        }
+        if (!date.empty()) {
+            DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width,
+                               portrait_height,
+                               std::max(0, (portrait_width - MeasureText(date_role, date)) / 2),
+                               y, date, date_role, design::color::kBlack);
+        }
+        DrawLockScreenBottomIcon(framebuffer, raw_width, raw_height, portrait_width,
+                                 portrait_height, /*on_photo=*/false);
+        return;
+    }
+
     const int content_left = design::lock_screen::kSidePadding;
     const int content_width =
         std::max(0, portrait_width - (2 * design::lock_screen::kSidePadding));
     int cursor_y = design::lock_screen::kContentTop;
 
-    if (state.ambient.enabled) {
-        DrawAmbient(framebuffer, raw_width, raw_height, portrait_width, portrait_height, state);
-    } else {
-
-        const std::string date_line =
-            BuildDateLine(SafeText(state.weekday_text, ""), SafeText(state.date_text, ""));
-        if (!date_line.empty()) {
-            const auto date_role = design::TypographyRole::kLabelMediumBlack;
-            const int date_width = MeasureText(date_role, date_line);
-            DrawTypographyText(framebuffer,
-                               raw_width,
-                               raw_height,
-                               portrait_width,
-                               portrait_height,
-                               content_left + std::max(0, (content_width - date_width) / 2),
-                               cursor_y,
-                               date_line,
-                               date_role,
-                               design::color::kBlack);
-            cursor_y += LineHeight(date_role);
-        }
-        cursor_y += design::lock_screen::kDateDividerGap;
-
-        FillPortraitRect(framebuffer,
-                         raw_width,
-                         raw_height,
-                         portrait_width,
-                         portrait_height,
-                         {content_left, cursor_y, content_width, design::lock_screen::kDividerHeight},
-                         design::color::kGray3);
-        cursor_y += design::lock_screen::kDividerHeight + design::lock_screen::kDividerSectionGap;
-
-        const int pending_count = std::max(0, state.pending_todo_count);
-        std::string heading = "TO-DO";
-        if (pending_count > 0) {
-            heading += " - " + std::to_string(pending_count) + " PENDING";
-        }
-        const auto heading_role = design::TypographyRole::kLabelMediumBold;
+    const std::string date_line =
+        BuildDateLine(SafeText(state.weekday_text, ""), SafeText(state.date_text, ""));
+    if (!date_line.empty()) {
+        const auto date_role = design::TypographyRole::kLabelMediumBlack;
+        const int date_width = MeasureText(date_role, date_line);
         DrawTypographyText(framebuffer,
                            raw_width,
                            raw_height,
                            portrait_width,
                            portrait_height,
-                           content_left,
+                           content_left + std::max(0, (content_width - date_width) / 2),
                            cursor_y,
-                           heading,
-                           heading_role,
+                           date_line,
+                           date_role,
                            design::color::kBlack);
-        cursor_y += LineHeight(heading_role) + design::lock_screen::kHeadingRowGap;
+        cursor_y += LineHeight(date_role);
+    }
+    cursor_y += design::lock_screen::kDateDividerGap;
 
-        if (pending_count == 0) {
-            const EmbeddedImageAsset* check_icon = project_assets::GetIcon(EmbeddedIconId::kCheck);
-            const auto body_role = design::TypographyRole::kBody;
-            const std::string message = "All caught up";
-            int text_x = content_left;
-            int text_y = cursor_y;
-            if (check_icon != nullptr) {
-                DrawPortraitMonoAsset(framebuffer,
-                                      raw_width,
-                                      raw_height,
-                                      portrait_width,
-                                      portrait_height,
-                                      content_left,
-                                      cursor_y,
-                                      check_icon,
-                                      design::color::kBlack);
-                text_x = content_left + static_cast<int>(check_icon->width) +
-                        design::lock_screen::kCheckboxTextGap;
-                text_y = cursor_y +
-                        std::max(0, (static_cast<int>(check_icon->height) - LineHeight(body_role)) / 2);
+    FillPortraitRect(framebuffer,
+                     raw_width,
+                     raw_height,
+                     portrait_width,
+                     portrait_height,
+                     {content_left, cursor_y, content_width, design::lock_screen::kDividerHeight},
+                     design::color::kGray3);
+    cursor_y += design::lock_screen::kDividerHeight + design::lock_screen::kDividerSectionGap;
+
+    const int pending_count = std::max(0, state.pending_todo_count);
+    std::string heading = "TO-DO";
+    if (pending_count > 0) {
+        heading += " - " + std::to_string(pending_count) + " PENDING";
+    }
+    const auto heading_role = design::TypographyRole::kLabelMediumBold;
+    DrawTypographyText(framebuffer,
+                       raw_width,
+                       raw_height,
+                       portrait_width,
+                       portrait_height,
+                       content_left,
+                       cursor_y,
+                       heading,
+                       heading_role,
+                       design::color::kBlack);
+    cursor_y += LineHeight(heading_role) + design::lock_screen::kHeadingRowGap;
+
+    if (pending_count == 0) {
+        const EmbeddedImageAsset* check_icon = project_assets::GetIcon(EmbeddedIconId::kCheck);
+        const auto body_role = design::TypographyRole::kBody;
+        const std::string message = "All caught up";
+        int text_x = content_left;
+        int text_y = cursor_y;
+        if (check_icon != nullptr) {
+            DrawPortraitMonoAsset(framebuffer,
+                                  raw_width,
+                                  raw_height,
+                                  portrait_width,
+                                  portrait_height,
+                                  content_left,
+                                  cursor_y,
+                                  check_icon,
+                                  design::color::kBlack);
+            text_x = content_left + static_cast<int>(check_icon->width) +
+                    design::lock_screen::kCheckboxTextGap;
+            text_y = cursor_y +
+                    std::max(0, (static_cast<int>(check_icon->height) - LineHeight(body_role)) / 2);
+        }
+        DrawTypographyText(framebuffer,
+                           raw_width,
+                           raw_height,
+                           portrait_width,
+                           portrait_height,
+                           text_x,
+                           text_y,
+                           message,
+                           body_role,
+                           design::color::kBlack);
+    } else {
+        const size_t row_count =
+            std::min<size_t>(state.pending_todo_titles.size(), kMaxDisplayedTodoRows);
+        for (size_t i = 0; i < row_count; ++i) {
+            const int row_height = DrawTodoRow(framebuffer,
+                                               raw_width,
+                                               raw_height,
+                                               portrait_width,
+                                               portrait_height,
+                                               content_left,
+                                               cursor_y,
+                                               content_width,
+                                               state.pending_todo_titles[i]);
+            cursor_y += row_height;
+            if (i + 1 < row_count) {
+                cursor_y += design::lock_screen::kRowGap;
             }
+        }
+
+        if (pending_count > static_cast<int>(row_count)) {
+            cursor_y += design::lock_screen::kRowGap;
+            const int more_count = pending_count - static_cast<int>(row_count);
+            const std::string more_text =
+                "+" + std::to_string(more_count) + " more pending";
             DrawTypographyText(framebuffer,
                                raw_width,
                                raw_height,
                                portrait_width,
                                portrait_height,
-                               text_x,
-                               text_y,
-                               message,
-                               body_role,
-                               design::color::kBlack);
-        } else {
-            const size_t row_count =
-                std::min<size_t>(state.pending_todo_titles.size(), kMaxDisplayedTodoRows);
-            for (size_t i = 0; i < row_count; ++i) {
-                const int row_height = DrawTodoRow(framebuffer,
-                                                   raw_width,
-                                                   raw_height,
-                                                   portrait_width,
-                                                   portrait_height,
-                                                   content_left,
-                                                   cursor_y,
-                                                   content_width,
-                                                   state.pending_todo_titles[i]);
-                cursor_y += row_height;
-                if (i + 1 < row_count) {
-                    cursor_y += design::lock_screen::kRowGap;
-                }
-            }
-
-            if (pending_count > static_cast<int>(row_count)) {
-                cursor_y += design::lock_screen::kRowGap;
-                const int more_count = pending_count - static_cast<int>(row_count);
-                const std::string more_text =
-                    "+" + std::to_string(more_count) + " more pending";
-                DrawTypographyText(framebuffer,
-                                   raw_width,
-                                   raw_height,
-                                   portrait_width,
-                                   portrait_height,
-                                   content_left,
-                                   cursor_y,
-                                   more_text,
-                                   design::TypographyRole::kLabelSmall,
-                                   design::color::kGray2);
-            }
+                               content_left,
+                               cursor_y,
+                               more_text,
+                               design::TypographyRole::kLabelSmall,
+                               design::color::kGray2);
         }
-
     }
 
-    const EmbeddedImageAsset* bottom_icon = project_assets::GetIcon(
-        state.for_shutdown ? EmbeddedIconId::kPower : EmbeddedIconId::kLock);
-    if (bottom_icon != nullptr) {
-        const int icon_size = design::lock_screen::kLockIconSize;
-        const UiRect dest = {
-            content_left + std::max(0, (content_width - icon_size) / 2),
-            portrait_height - design::lock_screen::kLockIconBottomMargin - icon_size,
-            icon_size,
-            icon_size,
-        };
-        DrawScaledPortraitMonoAsset(framebuffer,
-                                    raw_width,
-                                    raw_height,
-                                    portrait_width,
-                                    portrait_height,
-                                    dest,
-                                    bottom_icon,
-                                    design::color::kBlack);
-    }
+    DrawLockScreenBottomIcon(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                             /*on_photo=*/false);
 }
 
 }  // namespace epaper_ui

@@ -17,6 +17,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "axp2101.h"
 #include "board_test/board_test.h"
 #include "button_service.h"
 #include "chroninkle_task_config.h"
@@ -31,6 +32,7 @@
 #include "esp_psram.h"
 #include "esp_system.h"
 #include "esp_timer.h"
+#include "waveshare_board.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "imu_service.h"
@@ -72,9 +74,11 @@ void SendData(const std::vector<uint8_t>& data)
         std::printf("%s%u %s\n", std::string(board_test::kDataPrefix).c_str(),
                     static_cast<unsigned>(index), encoded.c_str());
         std::fflush(stdout);
-        if (index % 16 == 15) {
-            vTaskDelay(pdMS_TO_TICKS(5));  // let the USB FIFO drain
-        }
+        // Yield after every line. Writes to the USB serial console busy-wait while the host
+        // is slow to drain it (Windows is), and a 48 KB screenshot without a break starved
+        // IDLE0 long enough to trip the task watchdog, whose report then landed inside a
+        // data line.
+        vTaskDelay(pdMS_TO_TICKS(10));
     }
 }
 
@@ -154,12 +158,15 @@ Check CheckMemory()
 {
     const size_t internal = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     const size_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    // The least internal RAM there has been since boot (#150), e.g. during a TLS handshake.
+    const size_t lowest = heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     const size_t psram = esp_psram_is_initialized() ? esp_psram_get_size() : 0;
     const size_t psram_free = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
     const bool ok = psram >= 4u * 1024u * 1024u && internal >= 30u * 1024u;
     return {"memory", ok ? "pass" : "fail",
-            Format("internal free %u KB (largest %u KB), PSRAM %u KB (%u KB free)",
+            Format("internal free %u KB (largest %u KB, lowest %u KB), PSRAM %u KB (%u KB free)",
                    static_cast<unsigned>(internal / 1024), static_cast<unsigned>(largest / 1024),
+                   static_cast<unsigned>(lowest / 1024),
                    static_cast<unsigned>(psram / 1024), static_cast<unsigned>(psram_free / 1024))};
 }
 
@@ -194,6 +201,70 @@ Check CheckPower()
         detail += ", no battery reading";
     }
     return {"pmic", battery.available ? "pass" : "warn", detail};
+}
+
+// Charging, read from the AXP2101 itself (not the settings the code means to write): the phase
+// it's in, the target voltage / current / cut-off actually programmed, the battery and USB
+// voltages, and the chip's own temperature. "warn" if the target isn't 4.2 V (a 1-cell Li-ion
+// must never be charged above it) or the chip runs hot.
+Check CheckCharging()
+{
+    Axp2101* pmic = waveshare_board::GetPmic();
+    if (pmic == nullptr) {
+        return {"charging", "fail", "AXP2101 unavailable"};
+    }
+    static const char* const kPhases[] = {"trickle",          "precharge", "constant current",
+                                          "constant voltage", "done",      "not charging"};
+    const int phase = static_cast<int>(pmic->getChargerStatus());
+    const char* phase_name =
+        phase >= 0 && phase < static_cast<int>(std::size(kPhases)) ? kPhases[phase] : "unknown";
+
+    // xpowers_axp2101_chg_vol_t: 1 = 4.0 V, 2 = 4.1 V, 3 = 4.2 V, 4 = 4.35 V, 5 = 4.4 V.
+    static const int kTargetMv[] = {0, 4000, 4100, 4200, 4350, 4400};
+    const int target_code = pmic->getChargeTargetVoltage();
+    const int target_mv = target_code >= 0 && target_code < static_cast<int>(std::size(kTargetMv))
+                              ? kTargetMv[target_code]
+                              : 0;
+    // xpowers_axp2101_chg_curr_t: 0-3 = 0, 4 = 100, 5 = 125, 6 = 150, 7 = 175, 8 = 200,
+    // then 100 mA steps from 9 = 300 to 16 = 1000.
+    const int current_code = pmic->getChargerConstantCurr();
+    int current_ma = 0;
+    if (current_code >= 4 && current_code <= 8) {
+        current_ma = 100 + (current_code - 4) * 25;
+    } else if (current_code >= 9 && current_code <= 16) {
+        current_ma = 300 + (current_code - 9) * 100;
+    }
+    const int cutoff_ma = static_cast<int>(pmic->getChargerTerminationCurr()) * 25;
+
+    (void)pmic->enableVbusVoltageMeasure();
+    (void)pmic->enableTemperatureMeasure();
+    const bool usb_in = pmic->isVbusGood();
+    // Give the ADC up to half a second to take its first sample of the channels just enabled.
+    Axp2101::AdcSnapshot adc = pmic->ReadAdcSnapshot();
+    for (int i = 0; i < 10 && (adc.die_raw == 0 || (usb_in && adc.vbus_mv == 0)); ++i) {
+        vTaskDelay(pdMS_TO_TICKS(50));
+        adc = pmic->ReadAdcSnapshot();
+    }
+    const int battery_mv = pmic->getBattVoltage();
+
+    // Die temperature: 22 C + (7274 - raw) / 20. A raw 0 is "no sample", not 386 C.
+    const bool have_die = adc.die_raw != 0;
+    const float die_c = 22.0f + (7274.0f - static_cast<float>(adc.die_raw)) / 20.0f;
+    std::string die_text = have_die ? Format("chip %.0f C", static_cast<double>(die_c))
+                                    : Format("chip n/a (adc 0x%02X)", static_cast<unsigned>(adc.channel_ctrl & 0xFF));
+    std::string usb_text = !usb_in              ? std::string("USB unplugged")
+                           : adc.vbus_mv != 0 ? Format("USB %d mV", adc.vbus_mv)
+                                              : Format("USB n/a (adc 0x%02X)", static_cast<unsigned>(adc.channel_ctrl & 0xFF));
+    if (usb_in && adc.status2 >= 0 && (adc.status2 & 0x08) != 0) {
+        usb_text += " (input limited)";
+    }
+
+    const bool safe_target = target_mv == 4200;
+    const bool cool = !have_die || die_c < 70.0f;
+    return {"charging", safe_target && cool ? "pass" : "warn",
+            Format("%s; target %d mV, %d mA, cut-off %d mA; battery %d mV, %s; %s", phase_name,
+                   target_mv, current_ma, cutoff_ma, battery_mv, usb_text.c_str(),
+                   die_text.c_str())};
 }
 
 Check CheckRtc()
@@ -313,9 +384,9 @@ Check CheckWifi()
 
 void CommandSelftest()
 {
-    std::vector<Check> checks = {CheckFirmware(), CheckMemory(), CheckNvs(),     CheckPower(),
-                                 CheckRtc(),      CheckImu(),    CheckClimate(), CheckSdCard(),
-                                 CheckDisplay(),  CheckWifi(),   CheckOta()};
+    std::vector<Check> checks = {CheckFirmware(), CheckMemory(),   CheckNvs(),  CheckPower(),
+                                 CheckCharging(), CheckRtc(),      CheckImu(),  CheckClimate(),
+                                 CheckSdCard(),   CheckDisplay(),  CheckWifi(), CheckOta()};
     bool ok = true;
     for (const Check& check : checks) {
         ok = ok && check.status != "fail";

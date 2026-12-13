@@ -22,6 +22,7 @@ enum class NavigationScope : uint8_t {
     kOnboarding,
     kSettingsStorage,
     kSettingsTodos,
+    kSettingsDisplay,  // Display & sound (#164)
     kSettingsTopics,
     kSettingsAbout,
     kBookList,
@@ -33,6 +34,7 @@ enum class NavigationItemSection : uint8_t {
     kSettingsPageMenu,
     kWifiPageControls,
     kTimePageControls,
+    kDashboardPageCard,  // Continue reading (#23)
     kDashboardPageMenu,
     kTopicsBrowsePageControls,
     kTopicEntriesPageTimelineGroups,
@@ -46,6 +48,7 @@ enum class NavigationItemSection : uint8_t {
     kOnboardingPageControls,
     kSettingsStoragePageControls,
     kSettingsTodosPageControls,
+    kSettingsDisplayPageControls,
     kSettingsTopicsPageControls,
     kSettingsAboutPageControls,
     kBookListPageControls,
@@ -61,6 +64,7 @@ enum class NavigationItemRole : uint8_t {
     kSettingsMenuNetwork,
     kSettingsMenuSavedWifi,
     kSettingsMenuTime,
+    kSettingsMenuDisplay,  // Display & sound (#164)
     kSettingsMenuStorage,
     kSettingsMenuTodos,
     kSettingsMenuTopics,
@@ -88,11 +92,17 @@ enum class NavigationItemRole : uint8_t {
     kSettingsStorageBackButton,
     kSettingsTodosArchiveAfterInput,
     kSettingsTodosBackButton,
+    kSettingsDisplayLockScreenToggle,    // what the lock screen shows (#148)
+    kSettingsDisplayAutoLockValue,       // auto-lock time, stepped in place (#190)
+    kSettingsDisplayButtonSoundsToggle,  // button clicks on/off (#163)
+    kSettingsDisplayBackButton,
     kSettingsTopicsTopicRow,
     kSettingsTopicsNewTopicButton,
     kSettingsTopicsBackButton,
     kSettingsAboutUpdateButton,
+    kSettingsAboutIntroButton,  // replay the introduction (#164)
     kSettingsAboutBackButton,
+    kDashboardContinueReading,  // Home's Continue reading card (#23)
     kDashboardMenuItem,
     kTopicsBrowseTopicRow,
     kTopicEntriesTimelineGroup,
@@ -131,14 +141,20 @@ struct NavigationModel {
     bool IsRoleSelected(int selected_index, NavigationItemRole role) const;
 };
 
-NavigationModel BuildSettingsPageNavigationModel();
+// voice_notes false leaves out the Todos and Topics rows (#193).
+NavigationModel BuildSettingsPageNavigationModel(bool voice_notes = true);
 NavigationModel BuildWifiPageNavigationModel();
 NavigationModel BuildTimePageNavigationModel();
 NavigationModel BuildSettingsStoragePageNavigationModel();
 NavigationModel BuildSettingsTodosPageNavigationModel();
+NavigationModel BuildSettingsDisplayPageNavigationModel();
 NavigationModel BuildSettingsTopicsPageNavigationModel(int topic_count);
 NavigationModel BuildSettingsAboutPageNavigationModel();
-NavigationModel BuildDashboardPageNavigationModel();
+// menu_item_count: 6, or 2 (Books, Photos) with voice notes off, which also drops the footer's
+// sticky-note item (#193).
+// continue_reading: a book is being read, so its card comes first (#23).
+NavigationModel BuildDashboardPageNavigationModel(int menu_item_count = 6, bool show_sticky = true,
+                                                  bool continue_reading = false);
 NavigationModel BuildTopicsBrowsePageNavigationModel(int topic_count);
 // with_summarize adds a focusable Summarize button (shown only once the topic has at least one
 // entry), same shape as BuildDetailsPageNavigationModel's with_transcribe.

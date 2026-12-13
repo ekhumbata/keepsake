@@ -1,5 +1,7 @@
 #include "settings_page_coordinator.h"
 
+#include "app_state_service.h"
+
 namespace {
 
 using page_navigation::NavigationItemRole;
@@ -9,6 +11,7 @@ constexpr NavigationItemRole kMenuRoles[epaper_ui::kSettingsMenuItemCount] = {
     NavigationItemRole::kSettingsMenuNetwork,
     NavigationItemRole::kSettingsMenuSavedWifi,
     NavigationItemRole::kSettingsMenuTime,
+    NavigationItemRole::kSettingsMenuDisplay,
     NavigationItemRole::kSettingsMenuStorage,
     NavigationItemRole::kSettingsMenuTodos,
     NavigationItemRole::kSettingsMenuTopics,
@@ -21,6 +24,8 @@ SettingsPageCoordinator::SettingsPageCoordinator() = default;
 
 void SettingsPageCoordinator::Show()
 {
+    voice_notes_ = app_state_service::VoiceNotesEnabled();
+    navigation_model_ = page_navigation::BuildSettingsPageNavigationModel(voice_notes_);
     focus_.Configure(navigation_model_.item_count, 0);
 }
 
@@ -46,6 +51,7 @@ epaper_ui::SettingsPageState SettingsPageCoordinator::BuildState() const
     state.title_text = "Settings";
 
     state.menu.selected_index = -1;
+    state.menu.hides_voice_items = !voice_notes_;
     for (int index = 0; index < epaper_ui::kSettingsMenuItemCount; ++index) {
         if (IsRoleFocused(kMenuRoles[index])) {
             state.menu.selected_index = index;
@@ -53,9 +59,5 @@ epaper_ui::SettingsPageState SettingsPageCoordinator::BuildState() const
         }
     }
 
-    state.manual_button = {
-        .label_text = "Manual",
-        .selected = IsRoleFocused(NavigationItemRole::kSettingsManualOnboardingButton),
-    };
     return state;
 }

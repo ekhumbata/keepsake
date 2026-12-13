@@ -43,6 +43,14 @@ struct Provision {
     };
     std::vector<SpecialDay> special_days;  // at most 12
     std::string welcome_message;     // shown once on the welcome card (#86)
+    std::string about_message;       // a personal note on Settings -> About (#149)
+    // For gifting (#161): show the first-run introduction and welcome note the next time it's
+    // switched on (not on the start that imports the file).
+    bool show_intro = false;
+    // "voice_notes": true shows voice notes (recording, notes, todos, topics); false hides them
+    // again (#193). Absent leaves the device as it is (off on a new device).
+    bool voice_notes_given = false;
+    bool voice_notes = false;
     std::string gemini_key;          // optional (#49)
 
     bool operator==(const Provision& other) const = default;

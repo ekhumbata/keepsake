@@ -8,6 +8,7 @@
 #include <esp_codec_dev.h>
 #include <esp_codec_dev_defaults.h>
 #include <mutex>
+#include <shared_mutex>
 
 class Es8311Codec : public AudioCodec {
 private:
@@ -21,6 +22,12 @@ private:
     bool pa_inverted_ = false;
     bool channels_enabled_ = false;
     std::mutex data_if_mutex_;
+    // Held shared by Read/Write for the whole transfer and exclusively while the codec device
+    // is closed for sleep, so a sound still being written can't hit a deleted device.
+    std::shared_mutex device_use_mutex_;
+    bool sleeping_ = false;
+    bool input_before_sleep_ = false;
+    bool output_before_sleep_ = false;
 
     void CreateDuplexChannels(gpio_num_t mclk, gpio_num_t bclk, gpio_num_t ws, gpio_num_t dout,
                               gpio_num_t din);
@@ -44,6 +51,7 @@ public:
     void EnableInput(bool enable) override;
     void EnableOutput(bool enable) override;
     void Shutdown() override;
+    void SetSleeping(bool sleeping) override;
 };
 
 #endif  // BOARD_DRIVERS_ES8311_CODEC_H_

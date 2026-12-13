@@ -27,6 +27,10 @@ int64_t s_inactivity_started_us = 0;
 int64_t s_last_transition_us = 0;
 bool s_initialized = false;
 bool s_inactivity_armed = false;
+uint32_t s_auto_lock_timeout_seconds = 0;
+// The idle stretch (its s_inactivity_started_us) that kAutoLock already fired for, so it fires
+// once per stretch rather than every tick after the timeout.
+int64_t s_auto_lock_fired_for_us = 0;
 
 uint32_t SecondsFromUs(int64_t duration_us)
 {
@@ -59,6 +63,17 @@ void EnsureActivityTimestampLocked(int64_t now_us)
     }
 }
 
+// Light sleep never comes before a longer auto-lock time (#190): auto-lock doesn't fire from
+// light sleep, so "30 min" would otherwise never lock with a 10-minute light sleep.
+uint32_t EffectiveLightSleepTimeoutLocked()
+{
+    const uint32_t light = s_settings.light_sleep_timeout_seconds;
+    if (light == 0) {
+        return 0;
+    }
+    return std::max(light, s_auto_lock_timeout_seconds);
+}
+
 Snapshot BuildSnapshotLocked(int64_t now_us)
 {
     Snapshot snapshot = {};
@@ -78,11 +93,11 @@ Snapshot BuildSnapshotLocked(int64_t now_us)
         snapshot.runtime.seconds_until_display_sleep =
             SecondsUntilTimeout(inactive_us, s_settings.display_sleep_timeout_seconds);
         snapshot.runtime.seconds_until_light_sleep =
-            SecondsUntilTimeout(inactive_us, s_settings.light_sleep_timeout_seconds);
+            SecondsUntilTimeout(inactive_us, EffectiveLightSleepTimeoutLocked());
     } else {
         snapshot.runtime.seconds_until_display_sleep =
             s_settings.display_sleep_timeout_seconds;
-        snapshot.runtime.seconds_until_light_sleep = s_settings.light_sleep_timeout_seconds;
+        snapshot.runtime.seconds_until_light_sleep = EffectiveLightSleepTimeoutLocked();
     }
 
     return snapshot;
@@ -200,9 +215,17 @@ void HandleMonitorTick()
 
         const int64_t inactive_us =
             std::max<int64_t>(0, now_us - s_inactivity_started_us);
-        if (s_settings.light_sleep_timeout_seconds > 0 &&
+        if (s_auto_lock_timeout_seconds > 0 &&
+            s_auto_lock_fired_for_us != s_inactivity_started_us &&
+            inactive_us >= static_cast<int64_t>(s_auto_lock_timeout_seconds) * 1000000LL &&
+            s_stage != Stage::kLightSleeping) {
+            // Checked first so a lock due at the same time as light sleep paints before the
+            // device sleeps; light sleep follows on a later tick.
+            s_auto_lock_fired_for_us = s_inactivity_started_us;
+            action = Action::kAutoLock;
+        } else if (EffectiveLightSleepTimeoutLocked() > 0 &&
             inactive_us >=
-                static_cast<int64_t>(s_settings.light_sleep_timeout_seconds) * 1000000LL &&
+                static_cast<int64_t>(EffectiveLightSleepTimeoutLocked()) * 1000000LL &&
             s_stage == Stage::kDisplaySleeping) {
             if (TransitionToLocked(Stage::kLightSleeping, Action::kEnterLightSleep,
                                    TransitionReason::kInactivity, now_us)) {
@@ -503,6 +526,13 @@ bool ForceDisplaySleep()
     return true;
 }
 
+void SetAutoLockTimeoutSeconds(uint32_t seconds)
+{
+    std::lock_guard<std::mutex> lock(s_mutex);
+    s_auto_lock_timeout_seconds = seconds;
+    ESP_LOGI(kTag, "Auto-lock timeout: %us (0 = off)", static_cast<unsigned>(seconds));
+}
+
 const char* StageName(Stage stage)
 {
     switch (stage) {
@@ -530,6 +560,8 @@ const char* ActionName(Action action)
             return "enter_light_sleep";
         case Action::kWakeFromLightSleep:
             return "wake_from_light_sleep";
+        case Action::kAutoLock:
+            return "auto_lock";
         default:
             return "unknown";
     }

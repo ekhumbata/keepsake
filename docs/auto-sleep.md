@@ -31,6 +31,48 @@ The device moves through three stages:
 Motion or user interaction wakes the display from `display_sleeping`.
 `ACTION` / `GPIO0` or the PMIC interrupt wakes the ESP32-S3 from `light_sleeping`.
 
+## Auto Power-Off (#81)
+
+On battery, a device left alone for `CONFIG_CHRONINKLE_AUTO_SLEEP_POWER_OFF_MINUTES` (120)
+switches itself off. Nothing runs during light sleep to count that, so `EnterLightSleep()`
+arms `esp_sleep_enable_timer_wakeup()` for the time still to go (the limit minus the
+service's `inactive_seconds`, at least 60 s), only when the PMIC reports no VBUS right then.
+On a timer wake it re-checks VBUS live from the PMIC (power_service's status is a cached poll)
+and the sleep blockers, then calls the app's `AutoPowerOffHandler`, which is
+`power_service::RequestShutdown()` with no screen change: the e-paper keeps the lock screen.
+If it was plugged in meanwhile (or the power-off fails) the runtime goes straight back into
+light sleep without the timer, so it doesn't repaint at night, and wakes normally on a button.
+Any other wake (button, PMIC interrupt such as a USB plug) is an ordinary wake, and the next
+light sleep re-arms from the new idle time.
+
+## Audio Off While Asleep (#57)
+
+Right before `esp_light_sleep_start()` the runtime calls `waveshare_board::SetAudioSleeping
+(true)`: the ES8311 codec device is closed (the chip powers down and the I2S channels, and so
+MCLK, stop) after the NS4150B amp's enable goes low. On the way out it reopens the codec with
+the same input/output state, volume and mute, and enables the amp last. Read/Write hold a shared
+lock for the whole transfer, so the close waits for a sound still being written. Only light
+sleep does this; the per-sound PA toggling rejected earlier (it clipped cues) is not back.
+
+## Auto-Lock (#190)
+
+`device_sleep_service::SetAutoLockTimeoutSeconds()` (from Settings -> Display & sound ->
+Auto-lock, stored by `app_state_service`, default 10 min, 0 = never) adds one more threshold on
+the same inactivity clock as the sleep stages. When it elapses, the monitor tick dispatches
+`Action::kAutoLock` once per idle stretch (it remembers the `s_inactivity_started_us` it fired
+for). The stage doesn't change. The check runs before the light-sleep one, so a lock due at the
+same moment paints first and light sleep follows a tick later; it never fires from
+`light_sleeping`.
+
+`device_sleep_runtime` hands the action to the app's `AutoLockHandler` (`app_shell`'s
+`HandleAutoLock`): skipped while already locked, during onboarding, a shutdown prompt or USB
+drive mode; otherwise it clears any select modal/keyboard and calls
+`lock_screen_runtime::Show()`, with no lock sound. `Show()` paints through
+`WakeDisplayToScreen`, which wakes a resting panel. From `awake`, `Show()`'s own
+`ForceDisplaySleep()` rests it; from `display_sleeping` (the usual case: the screen rests at 3
+min, the lock comes at 10) `ForceDisplaySleep()` is a no-op, so the runtime runs the
+display-sleep sequence (`RestDisplay()`) again itself.
+
 ## Lock Screen Forces Display Sleep
 
 Locking the device (`lock_screen_runtime::Show()`, wired to the `PWR`
@@ -240,7 +282,8 @@ The build-time settings live under `Chroninkle Settings`:
 Current defaults:
 
 - display sleep: `180 s` (3 minutes)
-- light sleep: `1800 s` (30 minutes)
+- light sleep: `600 s` (10 minutes), or the auto-lock time if that's longer
+- auto power-off: `120 min` on battery (`CONFIG_CHRONINKLE_AUTO_SLEEP_POWER_OFF_MINUTES`)
 
 Set either timeout to `0` to disable that stage. When both stages are enabled,
 the light-sleep timeout must be greater than or equal to the display-sleep

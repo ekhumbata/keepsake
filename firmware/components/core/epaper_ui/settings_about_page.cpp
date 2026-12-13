@@ -12,6 +12,8 @@ namespace {
 constexpr auto kTitleRole = design::TypographyRole::kHeadingH1;
 constexpr auto kVersionRole = design::TypographyRole::kLabelLarge;
 constexpr auto kBodyRole = design::TypographyRole::kBody;
+constexpr auto kCreditsRole = design::TypographyRole::kLabelSmall;
+constexpr int kCreditsGap = design::spacing::k16;
 constexpr int kSideInset = design::spacing::k16;
 constexpr int kTopGap = design::spacing::k24;
 constexpr int kHeadingBottomPadding = design::spacing::k24;
@@ -27,6 +29,7 @@ struct Layout {
     int update_text_y = 0;
     UiRect update = {};
     int body_y = 0;
+    UiRect introduction = {};
     UiRect back = {};
 };
 
@@ -64,15 +67,21 @@ Layout BuildLayout(int portrait_width, int portrait_height, const SettingsAboutP
     layout.body_y = cursor + kVersionBodyGap;
 
     const std::vector<std::string> body_lines =
-        WrapTextToWidth(kBodyRole, std::string(state.acknowledgment_text), page_width);
+        state.personal_note.empty() ? std::vector<std::string>{}
+                                    : WrapTextToWidth(kBodyRole, state.personal_note, page_width);
     const int body_height =
         static_cast<int>(body_lines.size()) * (LineHeight(kBodyRole) + kBodyLineGap);
-    const int body_bottom = layout.body_y + body_height;
+    const int body_bottom = body_lines.empty() ? cursor : layout.body_y + body_height;
 
     ButtonStyle back_style = {};
     back_style.width = page_width;
     back_style.center_label = true;
-    layout.back = ButtonBounds(page_x, body_bottom + kBackButtonGap, state.back, back_style);
+    int buttons_y = body_bottom + kBackButtonGap;
+    if (!state.introduction.label_text.empty()) {
+        layout.introduction = ButtonBounds(page_x, buttons_y, state.introduction, back_style);
+        buttons_y = layout.introduction.y + layout.introduction.height + kUpdateGap;
+    }
+    layout.back = ButtonBounds(page_x, buttons_y, state.back, back_style);
 
     return layout;
 }
@@ -88,6 +97,8 @@ UiRect SettingsAboutPageItemBounds(int portrait_width,
     switch (item) {
         case SettingsAboutPageItemId::kUpdate:
             return layout.update;
+        case SettingsAboutPageItemId::kIntroduction:
+            return layout.introduction;
         case SettingsAboutPageItemId::kBack:
             return layout.back;
         case SettingsAboutPageItemId::kNone:
@@ -108,7 +119,8 @@ bool HitTestSettingsAboutPageItem(int portrait_width,
     }
 
     for (const SettingsAboutPageItemId candidate :
-         {SettingsAboutPageItemId::kUpdate, SettingsAboutPageItemId::kBack}) {
+         {SettingsAboutPageItemId::kUpdate, SettingsAboutPageItemId::kIntroduction,
+          SettingsAboutPageItemId::kBack}) {
         const UiRect bounds =
             SettingsAboutPageItemBounds(portrait_width, portrait_height, state, candidate);
         if (!bounds.IsEmpty() && bounds.Contains(x, y)) {
@@ -161,18 +173,33 @@ void DrawSettingsAboutPage(uint8_t* framebuffer,
                    {.width = layout.update.width, .center_label = true});
     }
 
-    const std::vector<std::string> body_lines =
-        WrapTextToWidth(kBodyRole, std::string(state.acknowledgment_text), layout.page_width);
-    int cursor_y = layout.body_y;
-    const int body_line_height = LineHeight(kBodyRole);
-    for (const std::string& line : body_lines) {
-        DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
-                           kSideInset, cursor_y, line, kBodyRole, design::color::kTextPrimary);
-        cursor_y += body_line_height + kBodyLineGap;
+    if (!state.personal_note.empty()) {
+        int cursor_y = layout.body_y;
+        for (const std::string& line :
+             WrapTextToWidth(kBodyRole, state.personal_note, layout.page_width)) {
+            DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width,
+                               portrait_height, kSideInset, cursor_y, line, kBodyRole,
+                               design::color::kTextPrimary);
+            cursor_y += LineHeight(kBodyRole) + kBodyLineGap;
+        }
     }
 
+    if (!state.introduction.label_text.empty()) {
+        DrawButton(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                   layout.introduction.x, layout.introduction.y, state.introduction,
+                   {.width = layout.introduction.width, .center_label = true});
+    }
     DrawButton(framebuffer, raw_width, raw_height, portrait_width, portrait_height, layout.back.x,
               layout.back.y, state.back, {.width = layout.back.width, .center_label = true});
+
+    int credits_y = layout.back.y + layout.back.height + kCreditsGap;
+    for (const std::string& line : WrapTextToWidth(
+             kCreditsRole, std::string(state.acknowledgment_text), layout.page_width)) {
+        DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                           kSideInset, credits_y, line, kCreditsRole,
+                           design::color::kTextSecondary);
+        credits_y += LineHeight(kCreditsRole);
+    }
 
     DrawGlobalFooter(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
                      footer_state);

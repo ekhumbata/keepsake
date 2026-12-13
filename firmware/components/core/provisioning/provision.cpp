@@ -12,6 +12,7 @@ constexpr size_t kMaxTimezoneBytes = 64;
 constexpr size_t kMaxLocationBytes = 64;
 constexpr size_t kMaxNameBytes = 32;
 constexpr size_t kMaxWelcomeBytes = 400;
+constexpr size_t kMaxAboutBytes = 400;
 constexpr size_t kMaxKeyBytes = 128;
 
 std::string Trim(const std::string& text)
@@ -41,6 +42,20 @@ public:
     void Problem(const std::string& field, const std::string& what)
     {
         result_->problems.push_back(field + ": " + what);
+    }
+
+    // A yes/no field: must be true or false; false when absent.
+    bool Flag(const mini_json::Value& root, const char* key)
+    {
+        const mini_json::Value* value = root.Find(key);
+        if (value == nullptr || value->type == mini_json::Value::Type::kNull) {
+            return false;
+        }
+        if (value->type != mini_json::Value::Type::kBool) {
+            Problem(key, "must be true or false (no quotes)");
+            return false;
+        }
+        return value->boolean;
     }
 
     // A text field: must be a string; returns it trimmed (or "" when absent).
@@ -279,7 +294,8 @@ ParseResult ParseProvision(std::string_view json, Provision* out)
     static constexpr const char* kKnown[] = {"anniversary", "first_date", "holidays", "special_days",
                                              "version",      "wifi",          "timezone",
                                              "weather_location", "friend_name", "birthday",
-                                             "welcome_message",  "gemini_key",  "_comment"};
+                                             "welcome_message",  "about_message", "gemini_key",
+                                             "show_intro", "voice_notes", "_comment"};
     for (const auto& member : root.object) {
         bool known = false;
         for (const char* name : kKnown) {
@@ -308,6 +324,13 @@ ParseResult ParseProvision(std::string_view json, Provision* out)
     ReadHolidays(root, &check, &parsed);
     ReadSpecialDays(root, &check, &parsed);
     parsed.welcome_message = check.Text(root, "welcome_message", kMaxWelcomeBytes);
+    parsed.about_message = check.Text(root, "about_message", kMaxAboutBytes);
+    parsed.show_intro = check.Flag(root, "show_intro");
+    if (const mini_json::Value* voice = root.Find("voice_notes");
+        voice != nullptr && voice->type != mini_json::Value::Type::kNull) {
+        parsed.voice_notes_given = true;
+        parsed.voice_notes = check.Flag(root, "voice_notes");
+    }
     parsed.gemini_key = ReadGeminiKey(root, &check);
 
     if (result.problems.empty() && parsed.empty()) {
@@ -340,6 +363,9 @@ std::string DescribeForLog(const Provision& provision)
     if (provision.holidays_given) add("holidays");
     if (!provision.special_days.empty()) add(std::to_string(provision.special_days.size()) + " special days");
     if (!provision.welcome_message.empty()) add("welcome message");
+    if (!provision.about_message.empty()) add("about message");
+    if (provision.show_intro) add("introduction on next start");
+    if (provision.voice_notes_given) add(provision.voice_notes ? "voice notes on" : "voice notes off");
     if (!provision.gemini_key.empty()) add("gemini key");
     return out.empty() ? "nothing" : out;
 }

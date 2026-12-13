@@ -7,6 +7,7 @@
 // Without --update, a missing or changed hash fails (exit 1) and names the screen; the PNGs
 // in DIR show what it looks like now. With --update, the golden file is rewritten. All sample
 // text is original.
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <cstdio>
@@ -34,12 +35,15 @@
 #include "epaper_ui/notes_page.h"
 #include "battery_ux/battery_ux.h"
 #include "epaper_ui/onboarding_page.h"
+#include "epaper_ui/photo_page.h"
+#include "photo/photo.h"
 #include "weather/weather.h"
 #include "epaper_ui/onboarding_slides.h"
 #include "epaper_ui/select_modal.h"
 #include "epaper_ui/settings_about_page.h"
 #include "epaper_ui/settings_page.h"
 #include "epaper_ui/settings_storage_page.h"
+#include "epaper_ui/settings_display_page.h"
 #include "epaper_ui/settings_todos_page.h"
 #include "epaper_ui/settings_topics_page.h"
 #include "epaper_ui/sticky_note.h"
@@ -148,6 +152,27 @@ epaper_ui::StatusBarState StatusBar()
     return status;
 }
 
+// A made-up cover (dark sky, a pale moon, a gradient hill), dithered like a real one.
+cover_image::Thumbnail SampleCover()
+{
+    std::vector<uint8_t> gray(static_cast<size_t>(epaper_ui::kContinueCoverWidth) * epaper_ui::kContinueCoverHeight);
+    for (int y = 0; y < epaper_ui::kContinueCoverHeight; ++y) {
+        for (int x = 0; x < epaper_ui::kContinueCoverWidth; ++x) {
+            const int dx = x - 56;
+            const int dy = y - 34;
+            uint8_t v = static_cast<uint8_t>(40 + y);  // sky lightening downwards
+            if (dx * dx + dy * dy < 14 * 14) {
+                v = 235;  // moon
+            }
+            if (y > 90 - (x / 6)) {
+                v = static_cast<uint8_t>(110 + (x * 100) / epaper_ui::kContinueCoverWidth);  // hill
+            }
+            gray[static_cast<size_t>(y) * epaper_ui::kContinueCoverWidth + static_cast<size_t>(x)] = v;
+        }
+    }
+    return cover_image::Dither(gray, epaper_ui::kContinueCoverWidth, epaper_ui::kContinueCoverHeight);
+}
+
 epaper_ui::GlobalFooterState Footer()
 {
     epaper_ui::GlobalFooterState footer = {};
@@ -197,6 +222,45 @@ std::map<std::string, Renderer> Screens()
         state.welcome_message.current_date = {"Wednesday", "November 11"};
         DrawDashboardPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
     });
+    // Voice notes off (#193): Books and Photos, no task bar, a reading greeting.
+    screens["home_voice_off"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        DashboardPageState state = {};
+        state.menu_item_count = kDashboardReadingItemCount;
+        state.shows_task_bar = false;
+        state.menu.selected_index = 0;
+        state.welcome_message.title_text = "Ready for a chapter?";
+        state.welcome_message.current_date = {"Wednesday", "November 11"};
+        GlobalFooterState footer = Footer();
+        footer.mic.visible = false;
+        DrawDashboardPage(fb, rw, rh, pw, ph, state, StatusBar(), footer);
+    });
+    // Books-first Home (#23): the book being read, focused, above Books and Photos.
+    screens["home_continue"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        DashboardPageState state = {};
+        state.menu_item_count = kDashboardReadingItemCount;
+        state.shows_task_bar = false;
+        state.welcome_message.title_text = "Ready for a chapter?";
+        state.welcome_message.current_date = {"Wednesday", "November 11"};
+        state.continue_reading.visible = true;
+        state.continue_reading.title_text = "A Rainy Day Sampler";
+        state.continue_reading.author_text = "Test Author";
+        state.continue_reading.progress_percent = 42;
+        state.continue_reading.cover = SampleCover();
+        state.continue_reading_selected = true;
+        GlobalFooterState footer = Footer();
+        footer.mic.visible = false;
+        DrawDashboardPage(fb, rw, rh, pw, ph, state, StatusBar(), footer);
+    });
+    // The menu scrolled to its last row (#162): the rows that don't fit above the footer
+    // scroll with the selection, with an arrow for the ones above.
+    screens["home_menu_scrolled"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        DashboardPageState state = {};
+        state.welcome_message.title_text = "Capture that thought!";  // two lines
+        state.welcome_message.current_date = {"Wednesday", "November 11"};
+        state.menu.selected_index = static_cast<int>(DashboardMenuItem::kTopics);
+        state.menu.shows_notes_badge = true;
+        DrawDashboardPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
+    });
     // Weather under the greeting (#37), as weather::Summary words it, through the display filter.
     screens["home_weather"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
         DashboardPageState state = {};
@@ -211,6 +275,69 @@ std::map<std::string, Renderer> Screens()
             ToDisplayText(weather::Summary(report, 1800000000, false));
         DrawDashboardPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
     });
+    // Photos (#136): a generated "photo" (no personal pictures in the repo), portrait and
+    // landscape, plus the empty and can't-open states.
+    {
+        const auto make_photo = [](int width, int height) {
+            photo::Gray image;
+            image.width = width;
+            image.height = height;
+            for (int y = 0; y < height; ++y) {
+                for (int x = 0; x < width; ++x) {
+                    // A sky gradient, a dark hill, and a round "face" in the middle.
+                    int v = 120 + 100 * y / height;
+                    if (y > height * 2 / 3 + (x * 7 % 23)) v = 60;
+                    const int dx = x - width / 2;
+                    const int dy = y - height / 2;
+                    if (dx * dx + dy * dy < (width / 6) * (width / 6)) v = 200 - (dy > 0 ? 40 : 0);
+                    if ((dx + width / 16) * (dx + width / 16) + (dy + height / 30) * (dy + height / 30) < 64 ||
+                        (dx - width / 16) * (dx - width / 16) + (dy + height / 30) * (dy + height / 30) < 64) {
+                        v = 20;
+                    }
+                    image.pixels.push_back(static_cast<uint8_t>(std::clamp(v, 0, 255)));
+                }
+            }
+            return std::make_shared<const cover_image::Thumbnail>(photo::Prepare(image, 1));
+        };
+        const auto portrait = make_photo(600, 800);
+        const auto landscape = make_photo(800, 600);
+        screens["photo_portrait"] = page([portrait](uint8_t* fb, int rw, int rh, int pw, int ph) {
+            PhotoPageState state = {};
+            state.photo = portrait;
+            state.caption_text = photo::CaptionFor("2019-05-20 First date.jpg", "").Text();
+            state.position_text = "3 / 12";
+            DrawPhotoPage(fb, rw, rh, pw, ph, state);
+        });
+        screens["photo_landscape"] = page([landscape](uint8_t* fb, int rw, int rh, int pw, int ph) {
+            PhotoPageState state = {};
+            state.photo = landscape;
+            state.caption_text = photo::CaptionFor("2021-07-04 Beach day.jpg", "").Text();
+            state.position_text = "4 / 12";
+            DrawPhotoPage(fb, rw, rh, pw, ph, state);
+        });
+        screens["photos_empty"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+            PhotoPageState state = {};
+            state.message_title = "No photos yet";
+            state.message_body = "Drop some into the photos folder on the SD card (Settings > "
+                                 "Storage > Enable OTG).";
+            state.message_image = project_assets::GetImage(EmbeddedImageId::kMascotMochiHappy);
+            DrawPhotoPage(fb, rw, rh, pw, ph, state);
+        });
+        screens["photo_cant_open"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+            PhotoPageState state = {};
+            state.message_title = "Mochi can't open this one";
+            state.message_body = "It's a HEIC photo. Save it as JPEG and drop it in again.";
+            state.message_image = project_assets::GetImage(EmbeddedImageId::kMascotSleepy);
+            state.position_text = "5 / 12";
+            DrawPhotoPage(fb, rw, rh, pw, ph, state);
+        });
+        // The lock screen set to show a photo (#148).
+        screens["lock_screen_photo"] = page([portrait](uint8_t* fb, int rw, int rh, int pw, int ph) {
+            LockScreenState state = {};
+            state.photo = portrait;
+            DrawLockScreen(fb, rw, rh, pw, ph, state, StatusBar());
+        });
+    }
     screens["lock_screen"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
         LockScreenState state = {};
         state.weekday_text = "Wednesday";
@@ -218,6 +345,14 @@ std::map<std::string, Renderer> Screens()
         state.pending_todo_titles = {"Water the fern", "Call about the book club",
                                      "Pick up oat milk and a new notebook on the way home"};
         state.pending_todo_count = 3;
+        DrawLockScreen(fb, rw, rh, pw, ph, state, StatusBar());
+    });
+    // Voice notes off, no photos (#193): the day and date, large, no todo list.
+    screens["lock_screen_date"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        LockScreenState state = {};
+        state.weekday_text = "Wednesday";
+        state.date_text = "November 11";
+        state.shows_todos = false;
         DrawLockScreen(fb, rw, rh, pw, ph, state, StatusBar());
     });
     // The ambient lock screen (#38): day, and night.
@@ -242,15 +377,7 @@ std::map<std::string, Renderer> Screens()
         state.date_text = "November 11";
         state.ambient.enabled = true;
         state.ambient.night = true;
-        state.ambient.night_note = "Tomorrow: water the fern";
         state.ambient.mascot = project_assets::GetImage(EmbeddedImageId::kMascotSleepy);
-        DrawLockScreen(fb, rw, rh, pw, ph, state, StatusBar());
-    });
-    screens["lock_screen_shutdown"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
-        LockScreenState state = {};
-        state.weekday_text = "Wednesday";
-        state.date_text = "November 11";
-        state.for_shutdown = true;
         DrawLockScreen(fb, rw, rh, pw, ph, state, StatusBar());
     });
     // Onboarding (#86): every slide, as a first run shows it (with Wi-Fi from a provisioning
@@ -316,6 +443,13 @@ std::map<std::string, Renderer> Screens()
         SettingsPageState state = {};
         DrawSettingsPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
     });
+    // Voice notes off (#193): no Todos or Topics rows; About moves up.
+    screens["settings_voice_off"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        SettingsPageState state = {};
+        state.menu.hides_voice_items = true;
+        state.menu.selected_index = static_cast<int>(SettingsMenuItem::kAbout);
+        DrawSettingsPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
+    });
     screens["settings_storage"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
         SettingsStoragePageState state = {};
         DrawSettingsStoragePage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
@@ -328,6 +462,17 @@ std::map<std::string, Renderer> Screens()
         state.back = {.label_text = "Back"};
         DrawSettingsAboutPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
     });
+    // With a personal note from the provisioning file (#149); sample text, never a real one.
+    screens["settings_about_note"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        SettingsAboutPageState state = {};
+        state.version_text = "Version 1.3.0";
+        state.update_status_text = "You're up to date.";
+        state.update = {.label_text = "Check for updates"};
+        state.personal_note = "For Sam: may every rainy afternoon come with a good book. Love, me.";
+        state.introduction = {.label_text = "Replay the introduction"};
+        state.back = {.label_text = "Back", .selected = true};
+        DrawSettingsAboutPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
+    });
     screens["settings_about_update_ready"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
         SettingsAboutPageState state = {};
         state.version_text = "Version 1.3.0";
@@ -335,6 +480,17 @@ std::map<std::string, Renderer> Screens()
         state.update = {.label_text = "Restart to update", .selected = true};
         state.back = {.label_text = "Back"};
         DrawSettingsAboutPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
+    });
+    // Display & sound (#164): the lock screen and button sounds pickers.
+    screens["settings_display"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        SettingsDisplayPageState state = {};
+        state.lock_screen_toggle = {.label_text = "Lock screen photo",
+                                    .toggle_state = ToggleVisualState::kFocusOn};
+        state.auto_lock = {.label_text = "Auto-lock", .value_text = "10 min"};
+        state.button_sounds_toggle = {.label_text = "Button sounds",
+                                      .toggle_state = ToggleVisualState::kOff};
+        state.back = {.label_text = "Back"};
+        DrawSettingsDisplayPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
     });
     screens["settings_todos"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
         SettingsTodosPageState state = {};
@@ -384,24 +540,7 @@ std::map<std::string, Renderer> Screens()
         state.continue_reading.title_text = "A Rainy Day Sampler";
         state.continue_reading.author_text = "Test Author";
         state.continue_reading.progress_percent = 42;
-        // A made-up cover (dark sky, a pale moon, a gradient hill), dithered like a real one.
-        std::vector<uint8_t> gray(static_cast<size_t>(kContinueCoverWidth) * kContinueCoverHeight);
-        for (int y = 0; y < kContinueCoverHeight; ++y) {
-            for (int x = 0; x < kContinueCoverWidth; ++x) {
-                const int dx = x - 56;
-                const int dy = y - 34;
-                uint8_t v = static_cast<uint8_t>(40 + y);  // sky lightening downwards
-                if (dx * dx + dy * dy < 14 * 14) {
-                    v = 235;  // moon
-                }
-                if (y > 90 - (x / 6)) {
-                    v = static_cast<uint8_t>(110 + (x * 100) / kContinueCoverWidth);  // hill
-                }
-                gray[static_cast<size_t>(y) * kContinueCoverWidth + static_cast<size_t>(x)] = v;
-            }
-        }
-        state.continue_reading.cover =
-            cover_image::Dither(gray, kContinueCoverWidth, kContinueCoverHeight);
+        state.continue_reading.cover = SampleCover();
         for (const char* name : {"A Rainy Day Sampler - 42%", "The Lighthouse Keeper's Cat - 7%",
                                  "Garden notes"}) {
             SelectItemState item = {};

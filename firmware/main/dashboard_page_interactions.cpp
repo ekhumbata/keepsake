@@ -13,6 +13,10 @@ ActivateResult HandlePrimaryActivate(DashboardPageCoordinator& coordinator)
     result.handled = true;
     result.play_activate_cue = true;
 
+    if (coordinator.IsRoleFocused(NavigationItemRole::kDashboardContinueReading)) {
+        result.intent = ActivateIntent::kContinueReading;
+        return result;
+    }
     const int menu_index = coordinator.FocusedMenuIndex();
     if (menu_index >= 0) {
         result.intent = ActivateIntent::kOpenMenuItem;
@@ -47,6 +51,11 @@ void ApplyPrimaryActivateResult(const ActivateResult& result, const ActivateCall
         case ActivateIntent::kOpenMenuItem:
             if (callbacks.open_menu_item) {
                 callbacks.open_menu_item(result.menu_index);
+            }
+            break;
+        case ActivateIntent::kContinueReading:
+            if (callbacks.continue_reading) {
+                callbacks.continue_reading();
             }
             break;
         case ActivateIntent::kShowHome:

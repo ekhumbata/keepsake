@@ -17,6 +17,7 @@
 #include "onboarding_page_runtime.h"
 #include "ota_service.h"
 #include "overlay_runtime.h"
+#include "photo_page_runtime.h"
 #include "saved_networks_runtime.h"
 #include "todos_page_interactions.h"
 #include "todos_page_runtime.h"
@@ -28,6 +29,8 @@
 #include "settings_storage_page_runtime.h"
 #include "settings_todos_page_interactions.h"
 #include "settings_todos_page_runtime.h"
+#include "settings_display_page_interactions.h"
+#include "settings_display_page_runtime.h"
 #include "settings_topics_page_interactions.h"
 #include "settings_topics_page_runtime.h"
 #include "recording_session_service.h"
@@ -463,6 +466,10 @@ ButtonResult ApplySettingsAboutActivateResult(
             ota_service::CheckNow();
         }
     };
+    callbacks.show_introduction = []() {
+        // Deferred like the old Manual button: app_shell polls for it after input dispatch.
+        onboarding_page_runtime::RequestManualLaunch();
+    };
     settings_about_page_interactions::ApplyPrimaryActivateResult(activation, callbacks);
     if (result.footer_item != footer_runtime::FooterFocusItem::kNone) {
         result.interaction_result.play_feedback = false;
@@ -624,6 +631,122 @@ ButtonResult HandleSettingsTodosButtonEvent(const button_service::ButtonEventInf
     }
 }
 
+// --- Settings -> Display & sound (#164) -------------------------------------
+
+void ApplySettingsDisplayPageStateUpdate(const display_service::RefreshRequest& refresh_request)
+{
+    (void)settings_display_page_runtime::UpdateDisplayStateAndRequestRefresh(refresh_request);
+}
+
+esp_err_t ApplySettingsDisplayPageAndFooterDisplayState()
+{
+    const esp_err_t page_err = settings_display_page_runtime::UpdateDisplayState();
+    if (page_err != ESP_OK && page_err != ESP_ERR_INVALID_STATE) {
+        return page_err;
+    }
+    const esp_err_t footer_err = footer_runtime::UpdateDisplayState();
+    if (footer_err != ESP_OK && footer_err != ESP_ERR_INVALID_STATE) {
+        return footer_err;
+    }
+    return page_err != ESP_OK ? page_err : footer_err;
+}
+
+void ApplySettingsDisplayFocusUpdate(const page_actions::FocusUpdateOutcome& outcome)
+{
+    if (!outcome.handled) {
+        return;
+    }
+    if (outcome.sync_footer_projection) {
+        footer_runtime::SetProjectionState(
+            settings_display_page_runtime::BuildFooterProjectionState());
+    }
+    if (outcome.apply_page_state) {
+        const display_service::RefreshRequest refresh_request = {
+            .refresh_mode = display_service::RefreshMode::kPartial,
+            .scope = display_service::RefreshScope::kRegion,
+        };
+        if (outcome.sync_footer_projection) {
+            (void)ui_refresh_runtime::Schedule(ui_refresh_runtime::SurfaceKey::kSettingsDisplayPage,
+                                               &ApplySettingsDisplayPageAndFooterDisplayState,
+                                               refresh_request);
+            return;
+        }
+        ApplySettingsDisplayPageStateUpdate(refresh_request);
+    }
+}
+
+ButtonResult ApplySettingsDisplayActivateResult(
+    const settings_display_page_interactions::ActivateResult& activation)
+{
+    ButtonResult result = {};
+    if (!activation.handled) {
+        return result;
+    }
+
+    result.handled = true;
+    result.interaction_result = MakeConsumedResult(activation.play_activate_cue);
+
+    settings_display_page_interactions::ActivateCallbacks callbacks = {};
+    callbacks.show_home = [&result]() {
+        result.footer_item = footer_runtime::FooterFocusItem::kHome;
+    };
+    callbacks.show_settings = [&result]() {
+        result.footer_item = footer_runtime::FooterFocusItem::kSettings;
+    };
+    callbacks.toggle_lock_screen_photo = []() {
+        settings_display_page_runtime::ToggleLockScreenPhoto();
+    };
+    callbacks.next_auto_lock = []() { settings_display_page_runtime::NextAutoLock(); };
+    callbacks.toggle_button_sounds = []() { settings_display_page_runtime::ToggleButtonSounds(); };
+    settings_display_page_interactions::ApplyPrimaryActivateResult(activation, callbacks);
+    if (result.footer_item != footer_runtime::FooterFocusItem::kNone) {
+        result.interaction_result.play_feedback = false;
+        result.interaction_result.feedback_cue = app_interaction::FeedbackCue::kNone;
+    }
+    return result;
+}
+
+FocusMoveResult ApplySettingsDisplayMoveResult(const page_actions::FocusMoveOutcome& outcome)
+{
+    FocusMoveResult result = {};
+    if (!outcome.handled) {
+        return result;
+    }
+    result.handled = true;
+    result.interaction_result = MakeConsumedResult(outcome.play_navigation_cue);
+    ApplySettingsDisplayFocusUpdate({
+        .handled = outcome.handled,
+        .apply_page_state = outcome.apply_page_state,
+        .sync_footer_projection = outcome.sync_footer_projection,
+    });
+    return result;
+}
+
+ButtonResult HandleSettingsDisplayButtonEvent(const button_service::ButtonEventInfo& event)
+{
+    ButtonResult result = {};
+    if (!button_service::IsSelectButton(event.button)) {
+        return result;
+    }
+
+    switch (event.event) {
+        case button_service::ButtonEvent::kSingleClick:
+            return ApplySettingsDisplayActivateResult(
+                settings_display_page_runtime::ActivateFocusedItem());
+        case button_service::ButtonEvent::kPressDown:
+        case button_service::ButtonEvent::kPressUp:
+        case button_service::ButtonEvent::kPressRepeat:
+        case button_service::ButtonEvent::kLongPressStart:
+        case button_service::ButtonEvent::kLongPressUp:
+            result.handled = true;
+            result.interaction_result.consumed = true;
+            return result;
+        case button_service::ButtonEvent::kDoubleClick:
+        default:
+            return result;
+    }
+}
+
 void ApplySettingsTopicsPageStateUpdate(const display_service::RefreshRequest& refresh_request)
 {
     (void)settings_topics_page_runtime::UpdateDisplayStateAndRequestRefresh(refresh_request);
@@ -764,6 +887,7 @@ ButtonResult ApplySettingsActivateResult(const settings_page_interactions::Activ
         // same pattern as Manual's onboarding_page_runtime::RequestManualLaunch().
         settings_page_runtime::RequestShowStorage();
     };
+    callbacks.show_display = []() { settings_page_runtime::RequestShowDisplay(); };
     callbacks.show_todos = []() { settings_page_runtime::RequestShowTodos(); };
     callbacks.show_topics = []() { settings_page_runtime::RequestShowTopics(); };
     callbacks.show_about = []() {
@@ -947,6 +1071,7 @@ ButtonResult ApplyDashboardActivateResult(
     callbacks.open_menu_item = [](int menu_index) {
         dashboard_page_runtime::OpenMenuItem(menu_index);
     };
+    callbacks.continue_reading = []() { dashboard_page_runtime::ContinueReading(); };
     callbacks.show_home = [&result]() {
         result.footer_item = footer_runtime::FooterFocusItem::kHome;
     };
@@ -1317,6 +1442,63 @@ ButtonResult HandleBookReaderButtonEvent(const button_service::ButtonEventInfo& 
             // The rocker press opens the reader menu (Contents, Back to books).
             result.handled = true;
             result.interaction_result = MakeConsumedResult(book_reader_page_runtime::ShowMenu());
+            return result;
+        case button_service::ButtonEvent::kPressDown:
+        case button_service::ButtonEvent::kPressUp:
+        case button_service::ButtonEvent::kPressRepeat:
+        case button_service::ButtonEvent::kLongPressStart:
+        case button_service::ButtonEvent::kLongPressUp:
+            result.handled = true;
+            result.interaction_result.consumed = true;
+            return result;
+        case button_service::ButtonEvent::kDoubleClick:
+        default:
+            return result;
+    }
+}
+
+// --- Photo viewer (#136) -----------------------------------------------------
+
+FocusMoveResult ApplyPhotoMoveResult(const page_actions::FocusMoveOutcome& outcome)
+{
+    FocusMoveResult result = {};
+    if (!outcome.handled) {
+        return result;
+    }
+    result.handled = true;
+    result.interaction_result = MakeConsumedResult(outcome.play_navigation_cue);
+    if (outcome.apply_page_state) {
+        // A dithered photo ghosts badly with a partial refresh: each new photo is a full one.
+        (void)photo_page_runtime::UpdateDisplayStateAndRequestRefresh({
+            .refresh_mode = display_service::RefreshMode::kFull,
+        });
+    }
+    return result;
+}
+
+ButtonResult HandlePhotoButtonEvent(const button_service::ButtonEventInfo& event)
+{
+    ButtonResult result = {};
+    // A quick Record press goes back to Home.
+    if (button_service::IsBackGesture(event)) {
+        photo_page_runtime::RequestBack();
+        result.handled = true;
+        result.interaction_result = MakeConsumedResult(true);
+        return result;
+    }
+    if (!button_service::IsSelectButton(event.button)) {
+        return result;
+    }
+    switch (event.event) {
+        case button_service::ButtonEvent::kSingleClick:
+            // The rocker press hides or shows the caption line.
+            result.handled = true;
+            result.interaction_result = MakeConsumedResult(photo_page_runtime::ToggleCaption());
+            if (result.interaction_result.play_feedback) {
+                (void)photo_page_runtime::UpdateDisplayStateAndRequestRefresh({
+                    .refresh_mode = display_service::RefreshMode::kPartial,
+                });
+            }
             return result;
         case button_service::ButtonEvent::kPressDown:
         case button_service::ButtonEvent::kPressUp:
@@ -2302,6 +2484,8 @@ footer_runtime::ProjectionState BuildFooterProjectionForScreen(display_service::
             return settings_storage_page_runtime::BuildFooterProjectionState();
         case display_service::ScreenId::kSettingsTodos:
             return settings_todos_page_runtime::BuildFooterProjectionState();
+        case display_service::ScreenId::kSettingsDisplay:
+            return settings_display_page_runtime::BuildFooterProjectionState();
         case display_service::ScreenId::kSettingsTopics:
             return settings_topics_page_runtime::BuildFooterProjectionState();
         case display_service::ScreenId::kSettingsAbout:
@@ -2330,6 +2514,8 @@ footer_runtime::ProjectionState BuildFooterProjectionForScreen(display_service::
             return book_list_page_runtime::BuildFooterProjectionState();
         case display_service::ScreenId::kBookReader:
             return book_reader_page_runtime::BuildFooterProjectionState();
+        case display_service::ScreenId::kPhotos:
+            return photo_page_runtime::BuildFooterProjectionState();
         case display_service::ScreenId::kLockScreen:
         default:
             return {};
@@ -2347,6 +2533,9 @@ void ResetFocusForScreen(display_service::ScreenId screen)
             return;
         case display_service::ScreenId::kSettingsTodos:
             settings_todos_page_runtime::ResetFocus();
+            return;
+        case display_service::ScreenId::kSettingsDisplay:
+            settings_display_page_runtime::ResetFocus();
             return;
         case display_service::ScreenId::kSettingsTopics:
             settings_topics_page_runtime::ResetFocus();
@@ -2393,6 +2582,9 @@ void ResetFocusForScreen(display_service::ScreenId screen)
         case display_service::ScreenId::kBookReader:
             book_reader_page_runtime::ResetFocus();
             return;
+        case display_service::ScreenId::kPhotos:
+            photo_page_runtime::ResetFocus();
+            return;
         case display_service::ScreenId::kLockScreen:
         default:
             return;
@@ -2408,6 +2600,8 @@ FocusMoveResult MoveFocusForCurrentScreen(int delta, bool page_jump)
             return ApplySettingsStorageMoveResult(settings_storage_page_runtime::MoveFocus(delta));
         case display_service::ScreenId::kSettingsTodos:
             return ApplySettingsTodosMoveResult(settings_todos_page_runtime::MoveFocus(delta));
+        case display_service::ScreenId::kSettingsDisplay:
+            return ApplySettingsDisplayMoveResult(settings_display_page_runtime::MoveFocus(delta));
         case display_service::ScreenId::kSettingsTopics:
             return ApplySettingsTopicsMoveResult(settings_topics_page_runtime::MoveFocus(delta));
         case display_service::ScreenId::kSettingsAbout:
@@ -2438,6 +2632,8 @@ FocusMoveResult MoveFocusForCurrentScreen(int delta, bool page_jump)
             return ApplyBookListMoveResult(book_list_page_runtime::MoveFocus(delta));
         case display_service::ScreenId::kBookReader:
             return ApplyBookReaderMoveResult(book_reader_page_runtime::MoveFocus(delta));
+        case display_service::ScreenId::kPhotos:
+            return ApplyPhotoMoveResult(photo_page_runtime::MoveFocus(delta));
         case display_service::ScreenId::kLockScreen:
         default:
             return {};
@@ -2454,6 +2650,8 @@ ButtonResult HandleButtonEventForScreen(display_service::ScreenId screen,
             return HandleSettingsStorageButtonEvent(event);
         case display_service::ScreenId::kSettingsTodos:
             return HandleSettingsTodosButtonEvent(event);
+        case display_service::ScreenId::kSettingsDisplay:
+            return HandleSettingsDisplayButtonEvent(event);
         case display_service::ScreenId::kSettingsTopics:
             return HandleSettingsTopicsButtonEvent(event);
         case display_service::ScreenId::kSettingsAbout:
@@ -2484,6 +2682,8 @@ ButtonResult HandleButtonEventForScreen(display_service::ScreenId screen,
             return HandleBookListButtonEvent(event);
         case display_service::ScreenId::kBookReader:
             return HandleBookReaderButtonEvent(event);
+        case display_service::ScreenId::kPhotos:
+            return HandlePhotoButtonEvent(event);
         case display_service::ScreenId::kLockScreen:
         default:
             return {};

@@ -27,6 +27,7 @@
 #include "epaper_ui/topic_summary_page.h"
 #include "epaper_ui/wifi_page.h"
 #include "epaper_panel.h"
+#include "esp_attr.h"
 #include "esp_check.h"
 #include "esp_log.h"
 #include "chroninkle_task_config.h"
@@ -43,9 +44,6 @@ namespace {
 constexpr const char* kTag = "DisplayService";
 constexpr int kPortraitWidth = WAVESHARE_EPD_HEIGHT;
 constexpr int kPortraitHeight = WAVESHARE_EPD_WIDTH;
-constexpr int kSplashLogoGap = design::spacing::k16;
-constexpr int kSplashAttributionGap = design::spacing::k8;
-constexpr int kSplashBottomMargin = design::spacing::k48;
 constexpr uint32_t kDisplayTaskStackWords = 4096;
 // How long DisplayTask waits for a new command, once EpaperPanel::NeedsGhostingFlush()
 // is true, before treating the gap as "input paused" and running the deferred full
@@ -91,6 +89,7 @@ epaper_ui::GlobalFooterState s_global_footer_state = {};
 epaper_ui::SettingsPageState s_settings_page_state = {};
 epaper_ui::SettingsStoragePageState s_settings_storage_page_state = {};
 epaper_ui::SettingsTodosPageState s_settings_todos_page_state = {};
+epaper_ui::SettingsDisplayPageState s_settings_display_page_state = {};
 epaper_ui::SettingsTopicsPageState s_settings_topics_page_state = {};
 epaper_ui::SettingsAboutPageState s_settings_about_page_state = {};
 epaper_ui::WifiPageState s_wifi_page_state = {};
@@ -106,13 +105,17 @@ epaper_ui::DetailsPageState s_details_page_state = {};
 epaper_ui::OnboardingPageState s_onboarding_page_state = {};
 epaper_ui::BookListPageState s_book_list_page_state = {};
 epaper_ui::BookReaderPageState s_book_reader_page_state = {};
+epaper_ui::PhotoPageState s_photo_page_state = {};
 epaper_ui::LockScreenState s_lock_screen_state = {};
 epaper_ui::KeyboardState s_keyboard_state = {};
 epaper_ui::CardModalState s_card_modal_state = {};
 epaper_ui::SelectModalState s_select_modal_state = {};
 epaper_ui::ToastState s_toast_state = {};
 epaper_ui::StickyNoteState s_sticky_note_state = {};
-std::array<uint8_t, WAVESHARE_EPD_BUFFER_LEN> s_underlay_snapshot = {};
+// PSRAM (#150): 48 KB, the largest static buffer in the firmware, and internal RAM was short
+// of it. It's only memcpy'd to and from the panel framebuffer (already PSRAM) by the display
+// task: no DMA and no interrupt touches it. Zeroed at start-up like any .bss.
+EXT_RAM_BSS_ATTR std::array<uint8_t, WAVESHARE_EPD_BUFFER_LEN> s_underlay_snapshot;
 bool s_underlay_snapshot_valid = false;
 
 struct RenderSnapshot {
@@ -121,6 +124,7 @@ struct RenderSnapshot {
     epaper_ui::SettingsPageState settings_page = {};
     epaper_ui::SettingsStoragePageState settings_storage_page = {};
     epaper_ui::SettingsTodosPageState settings_todos_page = {};
+    epaper_ui::SettingsDisplayPageState settings_display_page = {};
     epaper_ui::SettingsTopicsPageState settings_topics_page = {};
     epaper_ui::SettingsAboutPageState settings_about_page = {};
     epaper_ui::WifiPageState wifi_page = {};
@@ -136,6 +140,7 @@ struct RenderSnapshot {
     epaper_ui::OnboardingPageState onboarding_page = {};
     epaper_ui::BookListPageState book_list_page = {};
     epaper_ui::BookReaderPageState book_reader_page = {};
+    epaper_ui::PhotoPageState photo_page = {};
     epaper_ui::LockScreenState lock_screen = {};
     epaper_ui::KeyboardState keyboard = {};
     epaper_ui::CardModalState card_modal = {};
@@ -203,6 +208,7 @@ const RenderSnapshot& CaptureRenderSnapshot()
     snapshot.settings_page = s_settings_page_state;
     snapshot.settings_storage_page = s_settings_storage_page_state;
     snapshot.settings_todos_page = s_settings_todos_page_state;
+    snapshot.settings_display_page = s_settings_display_page_state;
     snapshot.settings_topics_page = s_settings_topics_page_state;
     snapshot.settings_about_page = s_settings_about_page_state;
     snapshot.wifi_page = s_wifi_page_state;
@@ -218,6 +224,7 @@ const RenderSnapshot& CaptureRenderSnapshot()
     snapshot.onboarding_page = s_onboarding_page_state;
     snapshot.book_list_page = s_book_list_page_state;
     snapshot.book_reader_page = s_book_reader_page_state;
+    snapshot.photo_page = s_photo_page_state;
     snapshot.lock_screen = s_lock_screen_state;
     snapshot.keyboard = s_keyboard_state;
     snapshot.card_modal = s_card_modal_state;
@@ -282,53 +289,19 @@ void DrawPortraitMonoAsset(uint8_t* framebuffer, int x, int y, const EmbeddedIma
     }
 }
 
-void DrawSplashText(uint8_t* framebuffer, int x, int y, std::string_view text, design::TypographyRole role)
-{
-    epaper_ui::DrawText(
-        [&](int px, int py, uint8_t /*color*/) { DrawPortraitPixel(framebuffer, px, py, true); },
-        x,
-        y,
-        text,
-        design::color::kTextPrimary,
-        role);
-}
-
 void DrawSplashScreen(uint8_t* framebuffer)
 {
     const EmbeddedImageAsset* keepsake_logo =
         project_assets::GetLogo(EmbeddedLogoId::kKeepsakeLogo);
-    const EmbeddedImageAsset* followup_logo =
-        project_assets::GetLogo(EmbeddedLogoId::kFollowupLogo);
-    const EmbeddedImageAsset* alxv_logo =
-        project_assets::GetLogo(EmbeddedLogoId::kAlxvLabsLogo);
-    if (framebuffer == nullptr || keepsake_logo == nullptr || followup_logo == nullptr ||
-        alxv_logo == nullptr) {
+    if (framebuffer == nullptr || keepsake_logo == nullptr) {
         return;
     }
 
-    // Keepsake is a fork of Chroninkle (mach1na), itself a fork of Followup (ALXV Labs); the
-    // splash credits both. Followup's own splash logo and the ALXV logo it was shown with
-    // stay in their original stacked layout under the label.
-    constexpr std::string_view kAttributionLabel = "Based on Chroninkle and";
-    const int label_width =
-        epaper_ui::MeasureText(design::TypographyRole::kLabelSmall, kAttributionLabel);
-    const int label_height = epaper_ui::LineHeight(design::TypographyRole::kLabelSmall);
-
-    const int alxv_y = kPortraitHeight - kSplashBottomMargin - static_cast<int>(alxv_logo->height);
-    const int alxv_x = (kPortraitWidth - static_cast<int>(alxv_logo->width)) / 2;
-    const int followup_y = alxv_y - kSplashLogoGap - static_cast<int>(followup_logo->height);
-    const int followup_x = (kPortraitWidth - static_cast<int>(followup_logo->width)) / 2;
-    const int label_y = followup_y - kSplashAttributionGap - label_height;
-    const int label_x = (kPortraitWidth - label_width) / 2;
-
-    // The Keepsake mark gets the rest of the screen, centered above the attribution block.
-    const int hero_y = (label_y - static_cast<int>(keepsake_logo->height)) / 2;
+    // Just the Keepsake mark, centered. The Chroninkle / Followup credits live on the About
+    // page and in the README rather than on the boot screen.
+    const int hero_y = (kPortraitHeight - static_cast<int>(keepsake_logo->height)) / 2;
     const int hero_x = (kPortraitWidth - static_cast<int>(keepsake_logo->width)) / 2;
     DrawPortraitMonoAsset(framebuffer, hero_x, hero_y, keepsake_logo);
-
-    DrawSplashText(framebuffer, label_x, label_y, kAttributionLabel, design::TypographyRole::kLabelSmall);
-    DrawPortraitMonoAsset(framebuffer, followup_x, followup_y, followup_logo);
-    DrawPortraitMonoAsset(framebuffer, alxv_x, alxv_y, alxv_logo);
 }
 
 void DrawCurrentOverlays(uint8_t* framebuffer, const RenderSnapshot& snapshot)
@@ -448,6 +421,20 @@ void DrawSettingsTodosUnderlay(uint8_t* framebuffer, const RenderSnapshot& snaps
                                      snapshot.global_footer);
 }
 
+void DrawSettingsDisplayUnderlay(uint8_t* framebuffer, const RenderSnapshot& snapshot)
+{
+    EpaperPanel& panel = Panel();
+    panel.Clear(true);
+    epaper_ui::DrawSettingsDisplayPage(framebuffer,
+                                     WAVESHARE_EPD_WIDTH,
+                                     WAVESHARE_EPD_HEIGHT,
+                                     kPortraitWidth,
+                                     kPortraitHeight,
+                                     snapshot.settings_display_page,
+                                     snapshot.status_bar,
+                                     snapshot.global_footer);
+}
+
 void DrawSettingsTopicsUnderlay(uint8_t* framebuffer, const RenderSnapshot& snapshot)
 {
     EpaperPanel& panel = Panel();
@@ -544,6 +531,18 @@ void DrawBookReaderUnderlay(uint8_t* framebuffer, const RenderSnapshot& snapshot
                                   snapshot.book_reader_page,
                                   snapshot.status_bar,
                                   snapshot.global_footer);
+}
+
+void DrawPhotoUnderlay(uint8_t* framebuffer, const RenderSnapshot& snapshot)
+{
+    EpaperPanel& panel = Panel();
+    panel.Clear(true);
+    epaper_ui::DrawPhotoPage(framebuffer,
+                             WAVESHARE_EPD_WIDTH,
+                             WAVESHARE_EPD_HEIGHT,
+                             kPortraitWidth,
+                             kPortraitHeight,
+                             snapshot.photo_page);
 }
 
 void DrawTopicEntriesUnderlay(uint8_t* framebuffer, const RenderSnapshot& snapshot)
@@ -824,6 +823,25 @@ esp_err_t ApplySettingsTodos(RefreshMode refresh_mode)
     return ESP_OK;
 }
 
+esp_err_t ApplySettingsDisplay(RefreshMode refresh_mode)
+{
+    const RenderSnapshot& snapshot = CaptureRenderSnapshot();
+    EpaperPanel& panel = Panel();
+    DrawSettingsDisplayUnderlay(panel.framebuffer(), snapshot);
+    CaptureUnderlaySnapshot(panel.framebuffer());
+    DrawCurrentOverlays(panel.framebuffer(), snapshot);
+
+    s_current_screen.store(ScreenId::kSettingsDisplay, std::memory_order_relaxed);
+    RefreshBusyGuard refresh_busy;
+    const esp_err_t err = RefreshForMode(panel, refresh_mode);
+    if (err != ESP_OK) {
+        return err;
+    }
+
+    LogMetrics(panel.metrics());
+    return ESP_OK;
+}
+
 esp_err_t ApplySettingsTopics(RefreshMode refresh_mode)
 {
     const RenderSnapshot& snapshot = CaptureRenderSnapshot();
@@ -962,6 +980,25 @@ esp_err_t ApplyBookReader(RefreshMode refresh_mode)
     DrawCurrentOverlays(panel.framebuffer(), snapshot);
 
     s_current_screen.store(ScreenId::kBookReader, std::memory_order_relaxed);
+    RefreshBusyGuard refresh_busy;
+    const esp_err_t err = RefreshForMode(panel, refresh_mode);
+    if (err != ESP_OK) {
+        return err;
+    }
+
+    LogMetrics(panel.metrics());
+    return ESP_OK;
+}
+
+esp_err_t ApplyPhotos(RefreshMode refresh_mode)
+{
+    const RenderSnapshot& snapshot = CaptureRenderSnapshot();
+    EpaperPanel& panel = Panel();
+    DrawPhotoUnderlay(panel.framebuffer(), snapshot);
+    CaptureUnderlaySnapshot(panel.framebuffer());
+    DrawCurrentOverlays(panel.framebuffer(), snapshot);
+
+    s_current_screen.store(ScreenId::kPhotos, std::memory_order_relaxed);
     RefreshBusyGuard refresh_busy;
     const esp_err_t err = RefreshForMode(panel, refresh_mode);
     if (err != ESP_OK) {
@@ -1248,6 +1285,9 @@ esp_err_t RefreshCurrentScreenRegionLocked()
         case ScreenId::kSettingsTodos:
             DrawSettingsTodosUnderlay(panel.framebuffer(), snapshot);
             break;
+        case ScreenId::kSettingsDisplay:
+            DrawSettingsDisplayUnderlay(panel.framebuffer(), snapshot);
+            break;
         case ScreenId::kSettingsTopics:
             DrawSettingsTopicsUnderlay(panel.framebuffer(), snapshot);
             break;
@@ -1293,6 +1333,9 @@ esp_err_t RefreshCurrentScreenRegionLocked()
         case ScreenId::kBookReader:
             DrawBookReaderUnderlay(panel.framebuffer(), snapshot);
             break;
+        case ScreenId::kPhotos:
+            DrawPhotoUnderlay(panel.framebuffer(), snapshot);
+            break;
         default:
             DrawHomeUnderlay(panel.framebuffer(), snapshot);
             break;
@@ -1337,6 +1380,8 @@ esp_err_t RefreshCurrentScreenLocked(RefreshMode refresh_mode)
             return ApplySettingsStorage(refresh_mode);
         case ScreenId::kSettingsTodos:
             return ApplySettingsTodos(refresh_mode);
+        case ScreenId::kSettingsDisplay:
+            return ApplySettingsDisplay(refresh_mode);
         case ScreenId::kSettingsTopics:
             return ApplySettingsTopics(refresh_mode);
         case ScreenId::kSettingsAbout:
@@ -1367,6 +1412,8 @@ esp_err_t RefreshCurrentScreenLocked(RefreshMode refresh_mode)
             return ApplyBookList(refresh_mode);
         case ScreenId::kBookReader:
             return ApplyBookReader(refresh_mode);
+        case ScreenId::kPhotos:
+            return ApplyPhotos(refresh_mode);
         default:
             return ApplyHomeScreen(refresh_mode);
     }
@@ -1478,6 +1525,8 @@ void DisplayTask(void*)
                 err = ApplySettingsStorage(command.refresh_request.refresh_mode);
             } else if (command.screen == ScreenId::kSettingsTodos) {
                 err = ApplySettingsTodos(command.refresh_request.refresh_mode);
+            } else if (command.screen == ScreenId::kSettingsDisplay) {
+                err = ApplySettingsDisplay(command.refresh_request.refresh_mode);
             } else if (command.screen == ScreenId::kSettingsTopics) {
                 err = ApplySettingsTopics(command.refresh_request.refresh_mode);
             } else if (command.screen == ScreenId::kSettingsAbout) {
@@ -1504,6 +1553,8 @@ void DisplayTask(void*)
                 err = ApplyBookList(command.refresh_request.refresh_mode);
             } else if (command.screen == ScreenId::kBookReader) {
                 err = ApplyBookReader(command.refresh_request.refresh_mode);
+            } else if (command.screen == ScreenId::kPhotos) {
+                err = ApplyPhotos(command.refresh_request.refresh_mode);
             } else {
                 err = ApplyHomeScreen(command.refresh_request.refresh_mode);
             }
@@ -1643,6 +1694,7 @@ const char* ScreenName(ScreenId screen)
         case ScreenId::kTime: return "time";
         case ScreenId::kSettingsStorage: return "settings_storage";
         case ScreenId::kSettingsTodos: return "settings_todos";
+        case ScreenId::kSettingsDisplay: return "settings_display";
         case ScreenId::kSettingsTopics: return "settings_topics";
         case ScreenId::kSettingsAbout: return "settings_about";
         case ScreenId::kTopicsBrowse: return "topics_browse";
@@ -1656,6 +1708,7 @@ const char* ScreenName(ScreenId screen)
         case ScreenId::kLockScreen: return "lock_screen";
         case ScreenId::kBookList: return "book_list";
         case ScreenId::kBookReader: return "book_reader";
+        case ScreenId::kPhotos: return "photos";
     }
     return "unknown";
 }
@@ -1733,6 +1786,17 @@ esp_err_t SetSettingsTodosPageState(const epaper_ui::SettingsTodosPageState& sta
 
     std::lock_guard<std::mutex> lock(s_state_mutex);
     s_settings_todos_page_state = state;
+    return ESP_OK;
+}
+
+esp_err_t SetSettingsDisplayPageState(const epaper_ui::SettingsDisplayPageState& state)
+{
+    if (!s_initialized) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    std::lock_guard<std::mutex> lock(s_state_mutex);
+    s_settings_display_page_state = state;
     return ESP_OK;
 }
 
@@ -1854,6 +1918,17 @@ esp_err_t SetBookReaderPageState(const epaper_ui::BookReaderPageState& state)
 
     std::lock_guard<std::mutex> lock(s_state_mutex);
     s_book_reader_page_state = state;
+    return ESP_OK;
+}
+
+esp_err_t SetPhotoPageState(const epaper_ui::PhotoPageState& state)
+{
+    if (!s_initialized) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    std::lock_guard<std::mutex> lock(s_state_mutex);
+    s_photo_page_state = state;
     return ESP_OK;
 }
 
@@ -2111,6 +2186,26 @@ esp_err_t WakeDisplayToScreen(ScreenId screen)
     s_display_sleeping = false;
     ESP_LOGI(kTag, "Display woke directly to screen=%d with full refresh",
              static_cast<int>(screen));
+    return ESP_OK;
+}
+
+esp_err_t ClearForShutdown()
+{
+    if (!s_initialized) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    std::lock_guard<std::mutex> lock(s_panel_mutex);
+    EpaperPanel& panel = Panel();
+    panel.Clear(true);
+    RefreshBusyGuard refresh_busy;
+    const esp_err_t err = RefreshForMode(panel, RefreshMode::kFull);
+    if (err != ESP_OK) {
+        ESP_LOGW(kTag, "Clearing the screen before shutdown failed: %s", esp_err_to_name(err));
+        return err;
+    }
+    s_display_sleeping = false;
+    ESP_LOGI(kTag, "Screen cleared for shutdown");
     return ESP_OK;
 }
 

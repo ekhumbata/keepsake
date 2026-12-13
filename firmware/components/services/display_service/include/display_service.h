@@ -7,12 +7,14 @@
 #include "epaper_ui/lock_screen.h"
 #include "epaper_ui/book_list_page.h"
 #include "epaper_ui/book_reader_page.h"
+#include "epaper_ui/photo_page.h"
 #include "epaper_ui/global_footer.h"
 #include "epaper_ui/keyboard.h"
 #include "epaper_ui/settings_page.h"
 #include "epaper_ui/settings_about_page.h"
 #include "epaper_ui/settings_storage_page.h"
 #include "epaper_ui/settings_todos_page.h"
+#include "epaper_ui/settings_display_page.h"
 #include "epaper_ui/settings_topics_page.h"
 #include "epaper_ui/topics_browse_page.h"
 #include "epaper_ui/topic_entries_page.h"
@@ -41,6 +43,7 @@ enum class ScreenId {
     kTime,
     kSettingsStorage,
     kSettingsTodos,
+    kSettingsDisplay,
     kSettingsTopics,
     kSettingsAbout,
     kTopicsBrowse,
@@ -54,6 +57,7 @@ enum class ScreenId {
     kLockScreen,
     kBookList,
     kBookReader,
+    kPhotos,  // the photo viewer (#136)
 };
 
 enum class RefreshMode {
@@ -114,6 +118,7 @@ esp_err_t SetGlobalFooterState(const epaper_ui::GlobalFooterState& state);
 esp_err_t SetSettingsPageState(const epaper_ui::SettingsPageState& state);
 esp_err_t SetSettingsStoragePageState(const epaper_ui::SettingsStoragePageState& state);
 esp_err_t SetSettingsTodosPageState(const epaper_ui::SettingsTodosPageState& state);
+esp_err_t SetSettingsDisplayPageState(const epaper_ui::SettingsDisplayPageState& state);
 esp_err_t SetSettingsTopicsPageState(const epaper_ui::SettingsTopicsPageState& state);
 esp_err_t SetSettingsAboutPageState(const epaper_ui::SettingsAboutPageState& state);
 esp_err_t SetWifiPageState(const epaper_ui::WifiPageState& state);
@@ -129,6 +134,7 @@ esp_err_t SetDetailsPageState(const epaper_ui::DetailsPageState& state);
 esp_err_t SetOnboardingPageState(const epaper_ui::OnboardingPageState& state);
 esp_err_t SetBookListPageState(const epaper_ui::BookListPageState& state);
 esp_err_t SetBookReaderPageState(const epaper_ui::BookReaderPageState& state);
+esp_err_t SetPhotoPageState(const epaper_ui::PhotoPageState& state);
 esp_err_t SetLockScreenState(const epaper_ui::LockScreenState& state);
 esp_err_t SetKeyboardState(const epaper_ui::KeyboardState& state);
 esp_err_t SetCardModalState(const epaper_ui::CardModalState& state);
@@ -159,6 +165,9 @@ esp_err_t WakeDisplay();
 // guarantee between "queue a screen change" and "wake and refresh now" -- a losing race
 // draws the pre-sleep screen first and the intended one a moment later as a second,
 // redundant full refresh. This does both atomically under the same lock.
+// Shutdown (#168): a full refresh to white, synchronously, so a switched-off Keepsake shows a
+// blank screen (and the unpowered panel has nothing to ghost). Nothing is drawn after it.
+esp_err_t ClearForShutdown();
 esp_err_t WakeDisplayToScreen(ScreenId screen);
 esp_err_t RecoverAfterLightSleep();
 bool IsRefreshInProgress();

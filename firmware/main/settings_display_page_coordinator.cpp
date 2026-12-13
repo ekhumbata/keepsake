@@ -1,0 +1,73 @@
+#include "settings_display_page_coordinator.h"
+
+SettingsDisplayPageCoordinator::SettingsDisplayPageCoordinator() = default;
+
+void SettingsDisplayPageCoordinator::Show()
+{
+    focus_.Configure(navigation_model_.item_count, 0);
+}
+
+bool SettingsDisplayPageCoordinator::MoveFocus(int delta)
+{
+    return focus_.Move(delta);
+}
+
+bool SettingsDisplayPageCoordinator::SetFocusIndex(int index)
+{
+    return focus_.SetIndex(index);
+}
+
+bool SettingsDisplayPageCoordinator::IsRoleFocused(page_navigation::NavigationItemRole role) const
+{
+    return navigation_model_.IsRoleSelected(focus_.index(), role);
+}
+
+epaper_ui::SettingsDisplayPageState SettingsDisplayPageCoordinator::BuildState(
+    bool lock_screen_photo, uint8_t auto_lock_minutes, bool button_sounds) const
+{
+    epaper_ui::SettingsDisplayPageState state = {};
+    state.navigation_focus_index = focus_.index();
+    // On/off switches that flip in place (#179), drawn like the Wi-Fi page's.
+    const auto toggle = [](bool on, bool focused) {
+        if (focused) {
+            return on ? epaper_ui::ToggleVisualState::kFocusOn
+                      : epaper_ui::ToggleVisualState::kFocusOff;
+        }
+        return on ? epaper_ui::ToggleVisualState::kOn : epaper_ui::ToggleVisualState::kOff;
+    };
+    state.lock_screen_toggle = {
+        .label_text = "Lock screen photo",
+        .toggle_state = toggle(lock_screen_photo,
+                               IsRoleFocused(page_navigation::NavigationItemRole::
+                                                 kSettingsDisplayLockScreenToggle)),
+    };
+    const auto auto_lock_text = [](uint8_t minutes) -> std::string_view {
+        switch (minutes) {
+            case 5:
+                return "5 min";
+            case 10:
+                return "10 min";
+            case 30:
+                return "30 min";
+            default:
+                return "Never";
+        }
+    };
+    state.auto_lock = {
+        .label_text = "Auto-lock",
+        .value_text = auto_lock_text(auto_lock_minutes),
+        .focused = IsRoleFocused(page_navigation::NavigationItemRole::kSettingsDisplayAutoLockValue),
+    };
+    state.button_sounds_toggle = {
+        .label_text = "Button sounds",
+        .toggle_state = toggle(button_sounds,
+                               IsRoleFocused(page_navigation::NavigationItemRole::
+                                                 kSettingsDisplayButtonSoundsToggle)),
+    };
+    state.back = {
+        .label_text = "Back",
+        .selected =
+            IsRoleFocused(page_navigation::NavigationItemRole::kSettingsDisplayBackButton),
+    };
+    return state;
+}

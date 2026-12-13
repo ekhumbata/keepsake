@@ -1,18 +1,20 @@
 #ifndef EPAPER_UI_LOCK_SCREEN_H_
 #define EPAPER_UI_LOCK_SCREEN_H_
 
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "cover_image/cover_image.h"
 #include "epaper_ui/status_bar.h"
 
 struct EmbeddedImageAsset;
 
 namespace epaper_ui {
 
-// The ambient variant (#38): what a resting Keepsake shows instead of the todo list. By day a
-// big clock, the date, the weather, the indoor climate and this month; at night a sleeping
-// Mochi and tomorrow's first todo, without the clock (night is "no updates").
+// The ambient variant (#38): a clock instead of a photo. By day a big clock, the date, the
+// weather, the indoor climate and this month; at night a sleeping Mochi and the date, without
+// the clock (night is "no updates").
 struct LockScreenAmbient {
     bool enabled = false;
     bool night = false;
@@ -36,12 +38,12 @@ struct LockScreenState {
     std::vector<std::string> pending_todo_titles = {};
     // True total count of pending todos, which may be larger than pending_todo_titles.size().
     int pending_todo_count = 0;
-    // True only for the one-shot freeze frame painted immediately before a full
-    // power-off (see lock_screen_runtime::ShowForShutdown): swaps the bottom lock
-    // icon for a power icon at the same size/position, so the frozen screen reads
-    // as "powered down" rather than "locked."
-    bool for_shutdown = false;
+    // False with voice notes off (#193): no todo list, just the day and date, large and centred.
+    bool shows_todos = true;
     LockScreenAmbient ambient = {};
+    // Set when the lock screen shows a photo (#148): the prepared 1-bit photo, full screen,
+    // with the status row and the lock icon on top. Null = todos.
+    std::shared_ptr<const cover_image::Thumbnail> photo = {};
 };
 
 void DrawLockScreen(uint8_t* framebuffer,

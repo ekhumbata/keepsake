@@ -52,8 +52,9 @@ Kconfig namespace, and source comments/log strings all lead with the new name
 now (see `docs/todo-archive.md` for that pass). The **GitHub repo** is the one
 piece still deliberately deferred — it's still `mach1na/folloup`, tracked in
 `docs/todo.md`. The `kFollowupLogo` asset symbol is an intentional exception:
-it's the actual original Followup wordmark, kept for the boot splash's "Based
-on" attribution line, not a stale identifier to rename.
+it's the actual original Followup wordmark, not a stale identifier to rename
+(Keepsake's boot splash shows only the Keepsake logo; the credits live on the
+About page).
 
 Read `docs/app-architecture.md` before changing firmware architecture,
 component boundaries, AXP2101/PMIC integration, board wiring, partition
@@ -77,9 +78,11 @@ The same build renders the **screen gallery** (`tests/gallery/`): every screen a
 golden hashes checked by ctest. A UI change updates `tests/gallery/golden.txt` (see
 `tests/README.md`).
 
-CI (`.github/workflows/`) runs `firmware.yml` (ESP-IDF v5.5 build, fails on any warning,
-uploads the images), `tests.yml` (unit tests under ASan/UBSan + a 60 s fuzz per target) and
-`web.yml` (lint, build, and a check that the embedded portal matches the build) on every PR.
+CI (`.github/workflows/`) runs `firmware.yml` (ESP-IDF v5.5 build with ccache, fails on any
+warning, uploads the images), `tests.yml` (unit tests under ASan/UBSan + every fuzz target at once,
+30 s each on a PR, 60 s on main, 10 min nightly, from a cached corpus) and `web.yml` (lint, build,
+and a check that the embedded portal matches the build) on every PR. A docs-only change
+(`docs/**`, `tools/print/**`, `*.md`) skips the firmware and tests jobs; the PR still shows green.
 
 **Do not automatically run firmware builds** — only build when the user explicitly asks, and reuse the
 existing `firmware/build/` directory rather than creating a new one (see `AGENTS.md`).
@@ -228,8 +231,9 @@ Full detail: "Dependency Direction" in `docs/app-architecture.md`.
 - Input precedence: overlay focus first, then footer, then page targets.
   `UP`/`DOWN` press-down move roving focus; a quick `ACTION`/BOOT press is the
   app-wide "exit entered control"/back gesture (`button_service::
-  IsBackGesture`); the rocker-middle `FN` single-click is the dedicated
-  select/confirm button (`button_service::IsSelectButton`); press-and-hold
+  IsBackGesture`), and when the page has nothing entered `app_shell`'s
+  `NavigateUpFromCurrentScreen` takes it up a level (Home for most pages);
+  the rocker-middle `FN` single-click is the dedicated select/confirm button (`button_service::IsSelectButton`); press-and-hold
   `ACTION` arms/starts/stops a recording. Long-press `DOWN` is deliberately
   *not* part of the back gesture — that hold is reserved for continuous
   scrolling within an entered control. `PWR` is not a GPIO button — it's wired
@@ -268,9 +272,9 @@ AXP2101 PMIC holds every rail (DC1/ALDO1-3), and the e-paper panel owns a
 dedicated `SPI3_HOST` outright (no bus guard needed, unlike the Sticky's shared
 SPI2). `power_service::RequestShutdown()` clears PCF85063 alarm/timer
 interrupts, then calls `Axp2101::PowerOff()`, which cuts every rail. On battery
-the board goes dark immediately; while VBUS (USB) is present the PMIC keeps
-the rail fed and the call can return with the board still powered — unplugging
-USB completes the power-down. Light sleep needs no latch preservation either:
+the board goes dark immediately. It was thought that USB (VBUS) kept the rail fed, but on
+the board (2026-12) a shut-down with USB plugged in switched fully off and needed a ~1 s PWR
+hold to start again (`SetPowerKeyPressOnTime(k512Ms)`), so don't rely on staying powered. Light sleep needs no latch preservation either:
 the AXP2101 holds rails across `esp_light_sleep_start()` on its own.
 
 ### Task/core mapping

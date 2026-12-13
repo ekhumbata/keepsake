@@ -15,6 +15,12 @@ constexpr std::array<const char*, 5> kTitles = {
     "Capture that thought!", "What's the plan?",
 };
 
+// With voice notes off (#193): nothing about capturing ideas.
+constexpr std::array<const char*, 5> kReadingTitles = {
+    "Ready for a chapter?", "Let's jump back in!", "Cozy reading time?",
+    "What are you reading?", "Hello again!",
+};
+
 const EmbeddedImageAsset* TitleIcon(const WelcomeMessageStyle& style)
 {
     return style.show_icon ? project_assets::GetIcon(EmbeddedIconId::kStar) : nullptr;
@@ -31,9 +37,10 @@ int WrapWidthForIcon(const WelcomeMessageStyle& style, const EmbeddedImageAsset*
 
 }  // namespace
 
-std::string WelcomeMessageTitle(uint32_t seed)
+std::string WelcomeMessageTitle(uint32_t seed, bool voice_notes)
 {
-    return kTitles[seed % kTitles.size()];
+    return voice_notes ? kTitles[seed % kTitles.size()]
+                       : kReadingTitles[seed % kReadingTitles.size()];
 }
 
 int WelcomeMessageTitleCount()

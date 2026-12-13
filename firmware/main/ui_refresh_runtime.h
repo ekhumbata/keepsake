@@ -29,6 +29,8 @@ enum class SurfaceKey {
     kOnboardingPage,
     kBookListPage,
     kBookReaderPage,
+    kPhotoPage,
+    kSettingsDisplayPage,  // Display & sound (#164)
 };
 
 using ApplyCallback = esp_err_t (*)();

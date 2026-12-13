@@ -22,6 +22,8 @@ until it's reflashed.
 - [Viewing a recording's details](#viewing-a-recordings-details)
 - [Topics](#topics)
 - [Books](#books)
+- [Photos](#photos)
+- [Copying books and photos from a computer](#copying-books-and-photos-from-a-computer)
 - [Settings](#settings)
 - [Locking, sleep, and battery](#locking-sleep-and-battery)
 - [Shutting down and charging](#shutting-down-and-charging)
@@ -34,9 +36,9 @@ is driven by these.
 
 | Control | Quick action | Press and hold |
 |---|---|---|
-| **Record button** | **Back** — exits whatever you're currently inside (an open list, a scroll view, a switch) | **Record** a thought (see below) |
+| **Record button** (the **Back** button, under PWR) | **Back** — exits whatever you're currently inside (an open list, a scroll view); with nothing open, goes up a level | **Record** a thought, when [voice notes](#recording-a-thought) are on; otherwise nothing |
 | **Rocker** (tilt up / tilt down / press in) | Tilt up or down to move the selection; press the rocker straight in (**Select**) to select/confirm | Hold a tilt to keep moving in that direction |
-| **PWR** | Short press: **lock / unlock** the screen | Hold ~1 second: open a **shut down?** confirmation |
+| **PWR** | Short press: **lock / unlock** the screen | Hold ~1 second: open a **shut down?** confirmation, or switch on when it's off |
 
 A few things worth knowing up front:
 
@@ -44,7 +46,9 @@ A few things worth knowing up front:
   moves your selection; pressing it straight in — referred to as
   **Select** in this manual — selects/confirms.
 - **The Record button does double duty.** A quick tap is **Back** — it
-  backs out of whatever you're currently inside. Press and *hold* it, and
+  backs out of whatever you're currently inside, and with nothing open it
+  goes up a level: from a Settings page (Network, Time, Storage…) to
+  Settings, and from any other page to Home. Press and *hold* it, and
   it starts recording instead. You don't need to reach for a different
   control to back out of a list versus to record.
 - **Holding PWR for a full 6 seconds forces the power off**, no matter what
@@ -65,7 +69,7 @@ walks you through a short introduction:
 - Wi-Fi.
 
 Tilt the **rocker** to move through it and press it in to choose. Close it on
-the last slide. You can replay it any time from **Settings → Manual**.
+the last slide. You can replay it any time from **Settings → About → Replay the introduction**.
 
 If Keepsake already knows a Wi-Fi network (it came with a setup file), the
 last slide says you're all set, and Home opens with your welcome note, if
@@ -85,7 +89,9 @@ To set up Wi-Fi by hand, Keepsake opens its own WiFi hotspot named
 whenever it doesn't have saved WiFi credentials yet. Connect a phone or laptop to
 that hotspot — it's open, no password needed — and your device should
 automatically open a setup page (or visit `http://192.168.4.1` yourself).
-From there you can:
+The hotspot switches itself off after 15 minutes if no phone has joined, so it
+doesn't run the battery down; turn it back on from **Settings → Network →
+Access Point**. From there you can:
 
 - **Connect Keepsake to your WiFi** — scan for networks, pick yours, enter
   the password.
@@ -102,7 +108,14 @@ you want to change your Gemini key.
 
 ## Recording a thought
 
-This is the core interaction:
+> **Voice notes are off unless Keepsake was set up with them** (the setup file's
+> `"voice_notes": true`). Off, there's no recording, and Home, Settings and the lock
+> screen leave out everything below about notes, todos, follow-ups and topics: Home
+> shows Books and Photos, Settings has no Todos or Topics, and the lock screen shows a
+> photo or the date. The rest of this section, and the Notes, Todos, Topics and Details
+> sections, describe Keepsake with voice notes on.
+
+With voice notes on, this is the core interaction:
 
 1. **Press and hold the Record button.** You'll hear a start cue.
    Recording actually begins fractionally before the cue finishes, so
@@ -151,7 +164,7 @@ badge on the status bar shows how many are waiting.
 
 Home is Keepsake's dashboard. Near the top you'll see:
 
-- A **task tracker** — "`done`/`total` completed" with a progress bar, or
+- A **task tracker** (with voice notes on) — "`done`/`total` completed" with a progress bar, or
   "No tasks yet" if you haven't tagged anything as a Task.
 - Today's date and a rotating welcome message. When Keepsake was set up with your
   name, it also greets you ("Good evening, Sam"), and on your birthday it says so all
@@ -168,7 +181,18 @@ Home is Keepsake's dashboard. Near the top you'll see:
   cloud) wishes you well: your birthday, your anniversary, the day of your first date,
   any days added at setup, and Christmas, New Year's Day, Valentine's Day and Halloween.
 
+Once you've started a book, a **Continue reading** card sits under the
+greeting: its cover, title, author and how far through you are. It's
+selected when you arrive on Home, so pressing the rocker in opens the book
+right where you left off; **Back** from there returns to Home.
+
 Below that is the main menu, in this order:
+
+- **Books** — browse and read EPUB and `.txt` books from the device's [Books
+  folder](#books).
+- **Photos** — flip through your [photos](#photos).
+
+With voice notes on, four more:
 
 - **Follow up** — anything you've flagged for later, regardless of what
   it's tagged as (badge shows how many).
@@ -176,10 +200,10 @@ Below that is the main menu, in this order:
 - **Notes** (badge shows how many) — your Note and Idea recordings.
 - **Topics** — browse everything tagged with a given [topic](#topics),
   including Gemini-generated summaries.
-- **Books** — browse and read `.txt` files from the device's [Books
-  folder](#books).
 
-Move between them by tilting the rocker and pressing it in to **Select**.
+Move between them by tilting the rocker and pressing it in to **Select**. When
+they don't all fit above the buttons at the bottom, the list scrolls as you move,
+and a small arrow shows there's more above or below.
 
 ## Notes, Todos, and Follow-up
 
@@ -286,8 +310,8 @@ with this topic yet" and no Summarize button.
 ## Books
 
 The Home screen's **Books** item opens the on-device reader for **EPUB** (`.epub`)
-books and plain `.txt` files. Copy them onto the SD card's `books` folder (over USB
-mass storage, from Settings > Storage) and they'll show up here.
+books and plain `.txt` files. Copy them onto the SD card's `books` folder and they'll
+show up here (see [Copying books and photos from a computer](#copying-books-and-photos-from-a-computer)).
 
 - When you're partway through a book, the top of the Books screen shows it under
   **Continue reading**: its cover (for EPUBs that have one, in black and white),
@@ -309,6 +333,8 @@ mass storage, from Settings > Storage) and they'll show up here.
   start of the next chapter, hold up to go back to the start of this one (or, if
   you're already there, the one before). Each book remembers where you were, so leaving and reopening it picks up
   where you stopped.
+- The reading view has no Home or mic icons at the bottom, so the page gets that room.
+  A quick press of Record goes back to your books; holding it still records a note.
 - **EPUB books** show their title at the top and, at the bottom, the chapter name,
   the page within that chapter, and how far through the whole book you are (for
   example `Chapter Two - 3/12 - 41%`; a long chapter counts for more of the book
@@ -348,22 +374,79 @@ mass storage, from Settings > Storage) and they'll show up here.
   Books. Next to each book there's also a `.pos` file (where you are) and, once you
   add one, a `.bm` file (your bookmarks).
 
+## Photos
+
+**Photos** on the Home screen shows your pictures one at a time, full screen, in black
+and white. It opens at the photo you looked at last.
+
+- **Tilt the rocker** down for the next photo and up for the previous one. After the
+  last photo it starts again from the first. Each new photo redraws the whole screen,
+  so expect a short flash.
+- **Press the rocker in** to hide or show the caption line under the photo (for
+  example "First date, May 20, 2019", and "3 / 12" on the right).
+- **A quick press of Record** goes back to Home.
+
+Photos go oldest first. A photo's date comes from its file name if it starts with one
+("2019-05-20 First date.jpg"), otherwise from when it was taken. The rest of the name is
+the caption; a camera name like `IMG_1234` gives just the date. Sideways photos are shown
+across the screen, the right way up.
+
+**Adding photos:** turn on USB drive mode (Settings → Storage → **Enable OTG**), connect
+Keepsake to a computer, and copy JPEG or PNG files into the **photos** folder on the
+card. Folders inside it are fine. After you leave USB mode they show up the next time
+you open Photos (step by step: [Copying books and photos from a
+computer](#copying-books-and-photos-from-a-computer)). The first time a photo is shown
+Keepsake prepares it, which takes a moment; after that it's quick.
+
+If Keepsake can't open a photo, it says why instead:
+- **iPhone HEIC photos:** save them as JPEG first.
+- **Very large files that aren't plain JPEGs:** use a smaller copy.
+
+## Copying books and photos from a computer
+
+You don't need to take the SD card out: Keepsake can lend it to a computer as a USB
+drive.
+
+1. Connect Keepsake to the computer with a USB-C cable that carries data (some cables
+   only charge; if nothing shows up in step 3, try another).
+2. On Keepsake: **Settings → Storage → Enable OTG**. Keepsake shows that the card is in
+   use by the computer.
+3. On the computer, a new drive appears (on Windows, in File Explorer under **This PC**;
+   on a Mac, on the desktop and in Finder).
+4. Copy files onto it:
+   - books (`.epub` or `.txt`) into the **`books`** folder;
+   - photos (`.jpg` or `.png`) into the **`photos`** folder.
+   Folders inside them are fine.
+5. **Eject the drive on the computer first** (Windows: right-click the drive → **Eject**;
+   Mac: drag it to the Trash or press the eject button in Finder). This makes sure
+   everything has finished copying.
+6. On Keepsake: **Disable OTG mode**. Keepsake has the card back.
+7. Open **Books** or **Photos**: the new files are there.
+
+While the computer has the card, Keepsake can't read books, show photos or save
+recordings, and there's no way out of this mode except **Disable OTG mode**. That's on
+purpose, so Keepsake never touches the card while the computer is using it. If you
+forget step 6, Keepsake will say the card is missing until you do it.
+
+You can also take the card out, copy the files with a card reader, and put it back.
+Keepsake picks up a card put in while it's on the next time you open Books, Photos or
+Storage.
+
 ## Settings
 
-Settings is a hub, like a phone's settings app: seven headings, each
-opening its own page, plus one action below them:
+Settings is a hub, like a phone's settings app: a list of headings, each
+opening its own page (Todos and Topics only with voice notes on):
 
 - **Network** — WiFi and Access Point.
 - **Saved Wi-Fi** — the networks Keepsake remembers; forget one you no
   longer use.
 - **Time** — timezone and clock.
+- **Display & sound** — what the lock screen shows, auto-lock, and button sounds.
 - **Storage** — SD card status and management.
 - **Todos** — todo archiving.
 - **Topics** — create, rename, and delete topics.
-- **About** — firmware version, updates, and acknowledgments.
-- **Manual** — replays the first-time onboarding carousel. This one isn't
-  a heading — it's a direct action, since there's nothing to configure on
-  it.
+- **About** — firmware version, updates, acknowledgments, and replaying
+  the introduction.
 
 Select a heading to open its page. Every one of those pages has its own
 **Back** button at the bottom that returns you to this Settings hub. The
@@ -375,7 +458,8 @@ back to the Home screen, skipping the hub.
 From the top:
 
 1. **WiFi** — toggle WiFi on or off.
-2. **Access Point** — toggle Keepsake's own setup hotspot on or off.
+2. **Access Point** — toggle Keepsake's own setup hotspot on or off. It turns
+   itself off after 15 minutes with no phone joined, to save the battery.
 3. A list of nearby networks — each row indicates whether it's open or
    password-protected, its signal strength, and whether it's the one
    you're currently connected to. Select a network, enter its password if
@@ -412,7 +496,8 @@ clock.
 1. Free space and usage percent on the SD card (only shown when a card is
    inserted and mounted).
 2. **Enable OTG** — mounts the SD card as a USB drive on a computer you've
-   connected via USB-C, so you can pull files off directly. While this is
+   connected via USB-C, so you can copy files on or off directly (step by step:
+   [Copying books and photos from a computer](#copying-books-and-photos-from-a-computer)). While this is
    active, the card is unavailable to Keepsake itself, and you'll need to
    explicitly **Disable OTG mode** to get it back (there's no accidental
    way out of this while the cable's connected — that's intentional, so
@@ -429,14 +514,36 @@ Todos](#archiving-completed-todos)). Choices are 7, 14, 30, 60, or 90
 days, or **Never** to turn off automatic archiving entirely (you can
 still archive individual items manually). Default is 7 days.
 
+### Display & sound
+
+Select a setting and it changes right away, no extra screen.
+
+**Lock screen photo** — on (the default) shows a different photo from the
+`photos` folder each time it locks, full screen. Off, or with no photos (or
+no SD card), it shows the day and date instead, plus your pending Todos when
+voice notes are on.
+
+**Auto-lock** — how long Keepsake waits, left alone, before it locks
+itself: **5 min**, **10 min** (the default), **30 min** or **Never**. Each
+press moves to the next choice.
+
+**Button sounds** — on (the default) or off. Off silences the clicks when
+you move or select with the rocker and the sound when a list of choices
+opens. Recording, lock and unlock, start-up, shut-down and error sounds
+still play.
+
 ### About
 
 Shows the installed firmware version, how updates are going, and an
 acknowledgment: Keepsake is built on Chroninkle by mach1na, which began as
 Followup by ALXV Labs. It's free software under the GNU GPL v3.
 
-**Updates** install by themselves. Once a day, when Wi-Fi is around,
-Keepsake checks for a newer version and downloads it in the background. It
+**Replay the introduction** plays the first-time introduction again; when
+it ends you're back in Settings.
+
+**Updates** install by themselves. About once a month, when Wi-Fi is around,
+Keepsake checks for a newer version and downloads it in the background
+(**Check for updates** looks right away). It
 starts the next time Keepsake goes to sleep. You'll find it on Home when you
 come back, with a card saying what's new. Nothing you've saved is touched.
 
@@ -444,7 +551,7 @@ come back, with a card saying what's new. Nothing you've saved is touched.
   happening: "Checking...", "Downloading 1.22.0... 40%", "You're up to date."
 - When an update is ready, the button becomes **Restart to update** if you'd
   rather not wait.
-- With a low battery (under 30%), the daily check waits until you plug in.
+- With a low battery (under 30%), the monthly check waits until you plug in.
   Asking by hand works down to 15%.
 - If an update doesn't start properly, Keepsake goes back to the version it
   had by itself, and won't try that update again.
@@ -478,10 +585,17 @@ While locked, **jostling the device does not wake it** — only a real
 button press does. This is deliberate: motion alone (walking, being carried
 in a bag) is ignored so a locked device doesn't keep flashing itself awake.
 
+**Auto-lock**: left alone (no buttons pressed, not moved) for 10 minutes,
+Keepsake locks itself, quietly, just as if you'd pressed PWR. Change the
+time or turn it off in **Settings → Display & sound → Auto-lock**. It
+doesn't lock during the first-time introduction, while it's asking whether
+to shut down, or while it's a USB drive.
+
 **Unlocking**: press PWR again. Unlike locking, it lands you straight back
 on the Home screen in one step rather than needing a second press.
 
-**The lock screen itself** shows, at a glance:
+**The lock screen itself** is a photo (see below). Without one it shows
+the day and date, big, in the middle; with voice notes on it shows instead:
 - The current weekday and date.
 - A **"TO-DO"** heading — or **"TO-DO - N PENDING"** if you have pending
   Todos — followed by up to five of them (anything flagged as a
@@ -489,25 +603,42 @@ on the Home screen in one step rather than needing a second press.
   "+N more pending" line instead of a longer list. If you're all caught
   up, it just says so.
 
+With **Settings → Display & sound → Lock screen photo** on (the default), the
+lock screen is a random photo, with the battery and lock icon on top.
+
 **Auto-sleep** (when you're not locked, but the device has just been left
-alone): after about 3 minutes of no motion, the screen goes to sleep —
+alone): after about 3 minutes of no motion, the screen goes to sleep (and
+at 10 minutes it locks, see Auto-lock above) —
 it freezes on whatever was last shown rather than blanking, so it still
-reads as "resting," not "off" or broken. After about 30 minutes of
-continued inactivity, the device goes into a deeper low-power sleep and
-disconnects WiFi; press the Record button or PWR to wake it back up.
+reads as "resting," not "off" or broken. After about 10 minutes of
+continued inactivity (or the Auto-lock time, if that's longer), the device
+goes into a deeper low-power sleep and disconnects WiFi; press the Record
+button or PWR to wake it back up.
+
+**Switching itself off**: on battery, after **2 hours** left alone,
+Keepsake switches itself off completely to save the battery. Nothing
+changes on the screen: the lock screen (or whatever was showing) stays,
+because the paper screen needs no power to keep it. A quick tap of PWR
+won't wake it then; **hold PWR for about a second** to switch it back on.
+Plugged in, it never switches itself off.
 
 ## Shutting down and charging
 
 **Shutting down**: hold PWR for about a second. A confirmation appears —
 "Your device will power off. Do you want to continue?" — with **Cancel**
-and **Shut down** options. Confirming powers the device off. If it's
-plugged into USB power at the time, it'll actually stay on until you
-unplug the cable — shutting down and unplugging together is what fully
-powers it off on external power.
+and **Shut down** options. Confirming clears the screen to white and powers
+the device off, so a switched-off Keepsake looks blank. It switches off even
+while it's plugged in.
+
+**Switching on**: hold PWR for about a second, until the screen flashes. If
+a quick tap doesn't wake it, it has probably switched itself off after being
+left alone (see above), so hold it. A quick tap isn't enough when it's off (that's on purpose, so a bump in a bag
+doesn't start it).
 
 As a last resort, **holding PWR continuously for 6 seconds cuts power
 immediately**, regardless of what the screen is doing — useful if the
-device is ever unresponsive.
+device is ever unresponsive. Then hold PWR for about a second to switch it
+back on.
 
 **Charging**: plug in via USB-C. A **Charging** card with Mochi having a
 snack says how far along it is. It closes by itself after a few seconds, or

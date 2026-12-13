@@ -1,5 +1,7 @@
 #include "app_state_service.h"
 
+#include <atomic>
+
 #include "esp_log.h"
 #include "nvs.h"
 
@@ -11,9 +13,20 @@ constexpr const char* kNvsNamespace = "app_state";
 constexpr const char* kOnboardingKey = "onboarded";
 constexpr const char* kReaderTextSizeKey = "text_size";
 constexpr uint8_t kDefaultReaderTextSize = 1;
+constexpr const char* kLockScreenPhotoKey = "lock_photo";
+constexpr const char* kAutoLockKey = "auto_lock";
+constexpr const char* kVoiceNotesKey = "voice_notes";
+constexpr uint8_t kDefaultAutoLockMinutes = 10;
+
+bool IsAutoLockChoice(uint8_t minutes)
+{
+    return minutes == 0 || minutes == 5 || minutes == 10 || minutes == 30;
+}
+constexpr const char* kButtonSoundsKey = "btn_sounds";
 constexpr const char* kFriendNameKey = "friend_name";
 constexpr const char* kBirthdayKey = "birthday";
 constexpr const char* kWelcomeKey = "welcome";
+constexpr const char* kAboutKey = "about_note";
 constexpr const char* kWeatherLocationKey = "weather_loc";
 constexpr const char* kNoteShownKey = "note_shown";
 constexpr const char* kAnniversaryKey = "anniversary";
@@ -65,6 +78,19 @@ void MarkOnboardingViewed()
     nvs_close(handle);
 }
 
+void ResetOnboardingViewed()
+{
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READWRITE, &handle) != ESP_OK) {
+        ESP_LOGW(kTag, "Onboarding reset: nvs_open failed");
+        return;
+    }
+    if (nvs_set_u8(handle, kOnboardingKey, 0) == ESP_OK) {
+        (void)nvs_commit(handle);
+    }
+    nvs_close(handle);
+}
+
 uint8_t ReaderTextSize()
 {
     nvs_handle_t handle = 0;
@@ -92,6 +118,139 @@ void SetReaderTextSize(uint8_t size)
     nvs_close(handle);
 }
 
+bool LockScreenShowsPhoto()
+{
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READONLY, &handle) != ESP_OK) {
+        return true;
+    }
+    uint8_t value = 1;
+    if (nvs_get_u8(handle, kLockScreenPhotoKey, &value) != ESP_OK) {
+        value = 1;  // a photo by default (#193)
+    }
+    nvs_close(handle);
+    return value == 1;
+}
+
+void SetLockScreenShowsPhoto(bool photo)
+{
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READWRITE, &handle) != ESP_OK) {
+        ESP_LOGW(kTag, "Lock screen setting: nvs_open failed");
+        return;
+    }
+    if (nvs_set_u8(handle, kLockScreenPhotoKey, photo ? 1 : 0) == ESP_OK) {
+        (void)nvs_commit(handle);
+    }
+    nvs_close(handle);
+}
+
+// Read on every footer and Home rebuild, so kept in memory after the first read.
+std::atomic<int> s_voice_notes_cached{-1};
+
+bool VoiceNotesEnabled()
+{
+    const int cached = s_voice_notes_cached.load();
+    if (cached >= 0) {
+        return cached == 1;
+    }
+    uint8_t value = 0;
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READONLY, &handle) == ESP_OK) {
+        if (nvs_get_u8(handle, kVoiceNotesKey, &value) != ESP_OK) {
+            value = 0;
+        }
+        nvs_close(handle);
+    }
+    s_voice_notes_cached.store(value == 1 ? 1 : 0);
+    return value == 1;
+}
+
+void SetVoiceNotesEnabled(bool enabled)
+{
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READWRITE, &handle) != ESP_OK) {
+        ESP_LOGW(kTag, "Voice notes setting: nvs_open failed");
+        return;
+    }
+    if (nvs_set_u8(handle, kVoiceNotesKey, enabled ? 1 : 0) == ESP_OK) {
+        (void)nvs_commit(handle);
+    }
+    s_voice_notes_cached.store(enabled ? 1 : 0);
+    nvs_close(handle);
+}
+
+uint8_t AutoLockMinutes()
+{
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READONLY, &handle) != ESP_OK) {
+        return kDefaultAutoLockMinutes;
+    }
+    uint8_t value = kDefaultAutoLockMinutes;
+    if (nvs_get_u8(handle, kAutoLockKey, &value) != ESP_OK || !IsAutoLockChoice(value)) {
+        value = kDefaultAutoLockMinutes;
+    }
+    nvs_close(handle);
+    return value;
+}
+
+void SetAutoLockMinutes(uint8_t minutes)
+{
+    if (!IsAutoLockChoice(minutes)) {
+        return;
+    }
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READWRITE, &handle) != ESP_OK) {
+        ESP_LOGW(kTag, "Auto-lock setting: nvs_open failed");
+        return;
+    }
+    if (nvs_set_u8(handle, kAutoLockKey, minutes) == ESP_OK) {
+        (void)nvs_commit(handle);
+    }
+    nvs_close(handle);
+}
+
+uint8_t NextAutoLockMinutes(uint8_t minutes)
+{
+    switch (minutes) {
+        case 5:
+            return 10;
+        case 10:
+            return 30;
+        case 30:
+            return 0;
+        default:
+            return 5;
+    }
+}
+
+bool ButtonSoundsEnabled()
+{
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READONLY, &handle) != ESP_OK) {
+        return true;
+    }
+    uint8_t value = 1;
+    if (nvs_get_u8(handle, kButtonSoundsKey, &value) != ESP_OK) {
+        value = 1;
+    }
+    nvs_close(handle);
+    return value != 0;
+}
+
+void SetButtonSoundsEnabled(bool enabled)
+{
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READWRITE, &handle) != ESP_OK) {
+        ESP_LOGW(kTag, "Button sounds setting: nvs_open failed");
+        return;
+    }
+    if (nvs_set_u8(handle, kButtonSoundsKey, enabled ? 1 : 0) == ESP_OK) {
+        (void)nvs_commit(handle);
+    }
+    nvs_close(handle);
+}
+
 PersonalSettings Personal()
 {
     PersonalSettings settings;
@@ -102,6 +261,7 @@ PersonalSettings Personal()
     settings.friend_name = ReadString(handle, kFriendNameKey);
     settings.birthday = ReadString(handle, kBirthdayKey);
     settings.welcome_message = ReadString(handle, kWelcomeKey);
+    settings.about_message = ReadString(handle, kAboutKey);
     settings.weather_location = ReadString(handle, kWeatherLocationKey);
     settings.anniversary = ReadString(handle, kAnniversaryKey);
     settings.first_date = ReadString(handle, kFirstDateKey);
@@ -130,6 +290,7 @@ bool SavePersonal(const PersonalSettings& settings)
     save(kFriendNameKey, settings.friend_name);
     save(kBirthdayKey, settings.birthday);
     save(kWelcomeKey, settings.welcome_message);
+    save(kAboutKey, settings.about_message);
     save(kWeatherLocationKey, settings.weather_location);
     save(kAnniversaryKey, settings.anniversary);
     save(kFirstDateKey, settings.first_date);

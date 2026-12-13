@@ -14,12 +14,13 @@ namespace epaper_ui {
 
 // Settings is a hub: 7 headings, each navigating to a dedicated sub-page, in this fixed slot
 // order (must match kSettingsMenuLabels in settings_page.cpp).
-inline constexpr int kSettingsMenuItemCount = 7;
+inline constexpr int kSettingsMenuItemCount = 8;
 
 enum class SettingsMenuItem : int {
     kNetwork = 0,
     kSavedWifi,  // the saved networks (#43): pick one to forget
     kTime,
+    kDisplay,  // Display & sound (#164)
     kStorage,
     kTodos,
     kTopics,
@@ -27,7 +28,9 @@ enum class SettingsMenuItem : int {
 };
 
 struct SettingsPageMenuState {
-    int selected_index = -1;
+    int selected_index = -1;  // a SettingsMenuItem, not a row
+    // Voice notes off (#193): no Todos or Topics rows; the rows below them move up.
+    bool hides_voice_items = false;
 
     bool operator==(const SettingsPageMenuState& other) const = default;
 };

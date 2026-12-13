@@ -10,11 +10,35 @@ namespace app_state_service {
 // survives an SD format; a future Settings action can clear it to replay onboarding.
 bool OnboardingViewed();
 void MarkOnboardingViewed();
+// Forget it (#161): the introduction shows again on the next start.
+void ResetOnboardingViewed();
 
 // Reader text size (#28): 0 small, 1 medium (the default), 2 large. Kept on the device rather
 // than the SD card, like the onboarding flag.
 uint8_t ReaderTextSize();
 void SetReaderTextSize(uint8_t size);
+
+// What the lock screen shows (#148): true = a random photo from /photos (the default since
+// #193), falling back to the date (plus pending todos with voice notes on) when there are none;
+// false = that date screen.
+bool LockScreenShowsPhoto();
+void SetLockScreenShowsPhoto(bool photo);
+
+// Button sounds (#163): the clicks on menu presses. On by default.
+bool ButtonSoundsEnabled();
+void SetButtonSoundsEnabled(bool enabled);
+
+// Voice notes (#193): recording, notes, todos, follow-ups and topics. Off by default (the
+// person this is for won't use them); the setup file's "voice_notes" turns them on or off.
+bool VoiceNotesEnabled();
+void SetVoiceNotesEnabled(bool enabled);
+
+// Auto-lock (#190): minutes with no buttons and no motion before Keepsake locks itself.
+// 5, 10 (the default), 30, or 0 for never. NextAutoLockMinutes() is the next choice in that
+// order (5 -> 10 -> 30 -> never -> 5), for the Settings row that changes it in place.
+uint8_t AutoLockMinutes();
+void SetAutoLockMinutes(uint8_t minutes);
+uint8_t NextAutoLockMinutes(uint8_t minutes);
 
 // Personal touches (#42, #85, #86), from the provisioning file. On the device only (NVS), never
 // in the repo. Empty when not set.
@@ -22,6 +46,7 @@ struct PersonalSettings {
     std::string friend_name;
     std::string birthday;          // "MM-DD"
     std::string welcome_message;
+    std::string about_message;     // the note on Settings -> About (#149)
     std::string weather_location;
     std::string anniversary;   // "MM-DD" or "YYYY-MM-DD"
     std::string first_date;    // "MM-DD" or "YYYY-MM-DD"

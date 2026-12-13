@@ -159,6 +159,13 @@ AudioCodec* GetAudioCodec()
     return s_audio_codec.get();
 }
 
+void SetAudioSleeping(bool sleeping)
+{
+    if (s_audio_codec != nullptr) {
+        s_audio_codec->SetSleeping(sleeping);
+    }
+}
+
 esp_err_t EnsureSensorI2cBus(i2c_master_bus_handle_t* out_bus)
 {
     if (out_bus == nullptr) {

@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <string>
 
+#include "epaper_ui/continue_reading.h"
 #include "epaper_ui/completion_banner.h"
 #include "epaper_ui/global_footer.h"
 #include "epaper_ui/menu_item.h"
@@ -13,16 +14,22 @@
 
 namespace epaper_ui {
 
-// The dashboard's main menu has five fixed items; Follow up / Notes / Todos can show a badge.
-inline constexpr int kDashboardMenuItemCount = 5;
+// The dashboard's main menu has six fixed items; Follow up / Notes / Todos can show a badge.
+// When they don't all fit above the footer, the menu shows the rows around the selection
+// (#162).
+inline constexpr int kDashboardMenuItemCount = 6;
+// Books and Photos: the menu with voice notes off (#193).
+inline constexpr int kDashboardReadingItemCount = 2;
 
-// Fixed slot order of the dashboard menu (must match kMenuLabels in dashboard_page.cpp).
+// Fixed slot order of the dashboard menu (must match kMenuLabels in dashboard_page.cpp):
+// reading first (#162).
 enum class DashboardMenuItem : int {
-    kFollowUp = 0,
+    kBooks = 0,
+    kPhotos,  // the photo viewer (#136)
+    kFollowUp,
     kTodos,
     kNotes,
     kTopics,
-    kBooks,
 };
 
 struct DashboardPageMenuState {
@@ -39,7 +46,14 @@ struct DashboardPageMenuState {
 
 struct DashboardPageState {
     int navigation_focus_index = -1;
+    // How many of the menu slots show, from the top: all six, or just Books and Photos when
+    // voice notes are off (#193), which also hides the task bar / first-note banner.
+    int menu_item_count = kDashboardMenuItemCount;
+    bool shows_task_bar = true;
     WelcomeMessageState welcome_message = {};
+    // The book being read (#23), above the menu; picking it opens the book where it was left.
+    ContinueReadingState continue_reading = {};
+    bool continue_reading_selected = false;
     bool shows_completion_banner = false;
     CompletionBannerState completion_banner = {};
     ProgressBarState current_progress = {};

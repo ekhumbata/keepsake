@@ -824,6 +824,17 @@ The mapping intentionally keeps long-running SD work below input and audio
 capture. Future tasks should be added to `task_config` first, with a short
 ownership rationale, rather than using local priority/core literals.
 
+**Task stacks and internal RAM (#150).** `xTaskCreate` stacks come out of internal RAM,
+which is the scarce kind on this board (under 200 KB of heap at boot, against 7+ MB of
+PSRAM). A task that never touches flash can have its stack in PSRAM instead, with
+`xTaskCreatePinnedToCoreWithCaps(..., MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)`:
+`photo_prep` (12 KB) and `system_sound_service` (8 KB) do. "Touches flash" means any NVS
+read or write, OTA, `esp_partition_*` or the core dump: a flash operation turns the cache
+off, and from a PSRAM stack it asserts. A task that runs settings callbacks, network jobs
+(OTA) or the self-test (NVS) keeps an internal stack. Large static buffers that only the
+CPU touches go in PSRAM with `EXT_RAM_BSS_ATTR` (the display's 48 KB underlay snapshot);
+DMA buffers (the panel's SPI staging buffer) and anything an interrupt reads stay internal.
+
 Driver-specific wiring should stay out of `firmware/main/`; app startup should call
 service-level APIs instead. Add product-specific sequencing in `app_shell`, not
 inside reusable components.
@@ -1033,9 +1044,9 @@ and have no counterpart here.
 reached from the shutdown confirmation modal that a long `PWR` press opens. It
 first clears and disables PCF85063 alarm/timer interrupt sources, then calls
 `Axp2101::PowerOff()`, which cuts every rail. On battery the board goes dark
-there and never returns; while VBUS is present the PMIC keeps the rail fed, so
-the call can return with the board still powered -- the log says as much, and
-unplugging USB completes the power-down.
+there and never returns. On USB power it was expected to stay up until unplugged, but on the
+board (2026-12) it switched fully off while plugged in; power-on then needs PWR held at least
+0.5 s (`SetPowerKeyPressOnTime(k512Ms)`).
 ### `firmware/components/services/button_service`
 
 This C++ component owns app-facing button initialization and logging. It uses

@@ -15,7 +15,7 @@ constexpr int kTitleBottomGap = design::spacing::k24;
 constexpr int kMenuManualGap = design::spacing::k24;
 
 constexpr std::array<const char*, kSettingsMenuItemCount> kSettingsMenuLabels = {
-    "Network", "Saved Wi-Fi", "Time", "Storage", "Todos", "Topics", "About",
+    "Network", "Saved Wi-Fi", "Time", "Display & sound", "Storage", "Todos", "Topics", "About",
 };
 
 int PageWidth(int portrait_width)
@@ -23,9 +23,38 @@ int PageWidth(int portrait_width)
     return std::max(0, portrait_width - (2 * kSideInset));
 }
 
+bool ItemHidden(const SettingsPageState& state, int item)
+{
+    return state.menu.hides_voice_items &&
+           (item == static_cast<int>(SettingsMenuItem::kTodos) ||
+            item == static_cast<int>(SettingsMenuItem::kTopics));
+}
+
+int VisibleCount(const SettingsPageState& state)
+{
+    int count = 0;
+    for (int item = 0; item < kSettingsMenuItemCount; ++item) {
+        count += ItemHidden(state, item) ? 0 : 1;
+    }
+    return count;
+}
+
+// The row an item is drawn on, or -1 when it's hidden.
+int RowOf(const SettingsPageState& state, int item)
+{
+    if (item < 0 || item >= kSettingsMenuItemCount || ItemHidden(state, item)) {
+        return -1;
+    }
+    int row = 0;
+    for (int before = 0; before < item; ++before) {
+        row += ItemHidden(state, before) ? 0 : 1;
+    }
+    return row;
+}
+
 MenuContainerState MenuState(const SettingsPageState& state)
 {
-    return {state.menu.selected_index, kSettingsMenuItemCount};
+    return {RowOf(state, state.menu.selected_index), VisibleCount(state)};
 }
 
 MenuContainerStyle MenuStyle(int width)
@@ -80,12 +109,13 @@ UiRect SettingsMenuItemBounds(int portrait_width,
                               const SettingsPageState& state,
                               int index)
 {
-    if (index < 0 || index >= kSettingsMenuItemCount) {
+    const int row = RowOf(state, index);
+    if (row < 0) {
         return {};
     }
     const Layout layout = BuildLayout(portrait_width, portrait_height, state);
     return MenuContainerItemBounds(kSideInset, layout.menu_y, MenuState(state),
-                                   MenuStyle(PageWidth(portrait_width)), index);
+                                   MenuStyle(PageWidth(portrait_width)), row);
 }
 
 bool HitTestSettingsMenuItem(int portrait_width,
@@ -153,9 +183,14 @@ void DrawSettingsPage(uint8_t* framebuffer,
     DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
                        title_x, title_y, state.title_text, kTitleRole, design::color::kBlack);
 
+    const int last_row = VisibleCount(state) - 1;
     for (int index = 0; index < kSettingsMenuItemCount; ++index) {
+        const int row = RowOf(state, index);
+        if (row < 0) {
+            continue;
+        }
         const UiRect bounds = MenuContainerItemBounds(kSideInset, layout.menu_y, MenuState(state),
-                                                       MenuStyle(page_width), index);
+                                                       MenuStyle(page_width), row);
         MenuItemState item = {};
         item.label_text = SettingsMenuItemLabel(index);
         item.selected = index == state.menu.selected_index;
@@ -163,7 +198,7 @@ void DrawSettingsPage(uint8_t* framebuffer,
         MenuItemStyle item_style = {};
         item_style.width = bounds.width;
         item_style.height = bounds.height;
-        if (index == kSettingsMenuItemCount - 1) {
+        if (row == last_row) {
             item_style.bottom_border_thickness = 0;  // no separator under the last row
         }
         DrawMenuItem(framebuffer, raw_width, raw_height, portrait_width, portrait_height, bounds.x,
@@ -173,8 +208,11 @@ void DrawSettingsPage(uint8_t* framebuffer,
     ButtonStyle manual_style = {};
     manual_style.width = layout.manual_button.width;
     manual_style.center_label = true;
-    DrawButton(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
-              layout.manual_button.x, layout.manual_button.y, state.manual_button, manual_style);
+    if (!state.manual_button.label_text.empty()) {  // gone from the hub since #164
+        DrawButton(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                   layout.manual_button.x, layout.manual_button.y, state.manual_button,
+                   manual_style);
+    }
 
     DrawGlobalFooter(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
                      footer_state);

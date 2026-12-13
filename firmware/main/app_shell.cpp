@@ -39,6 +39,8 @@
 #include "lock_screen_runtime.h"
 #include "ota_service.h"
 #include "overlay_runtime.h"
+#include "photo_page_runtime.h"
+#include "photo_service.h"
 #include "page_input_runtime.h"
 #include "power_key_runtime.h"
 #include "power_service.h"
@@ -50,6 +52,7 @@
 #include "settings_page_runtime.h"
 #include "settings_about_page_runtime.h"
 #include "settings_storage_page_runtime.h"
+#include "settings_display_page_runtime.h"
 #include "settings_todos_page_runtime.h"
 #include "settings_topics_page_runtime.h"
 #include "details_page_runtime.h"
@@ -94,6 +97,8 @@ constexpr uint32_t kAutoSleepDisplaySleepTimeoutSeconds =
     CONFIG_CHRONINKLE_AUTO_SLEEP_DISPLAY_SLEEP_TIMEOUT_SECONDS;
 constexpr uint32_t kAutoSleepLightSleepTimeoutSeconds =
     CONFIG_CHRONINKLE_AUTO_SLEEP_LIGHT_SLEEP_TIMEOUT_SECONDS;
+constexpr uint32_t kAutoPowerOffSeconds =
+    static_cast<uint32_t>(CONFIG_CHRONINKLE_AUTO_SLEEP_POWER_OFF_MINUTES) * 60U;
 constexpr uint32_t kShutdownTaskStackWords = 3072;
 constexpr TickType_t kPowerButtonReleaseSettleDelay = pdMS_TO_TICKS(500);
 
@@ -206,9 +211,11 @@ footer_runtime::LayoutState FooterLayoutForScreen(display_service::ScreenId scre
     layout.show_settings = is_home;
     layout.show_wifi = false;
     layout.show_time = false;
-    layout.show_sticky = is_home;
+    // Voice notes off (#193): no mic, and no sticky-note (follow-ups) button on Home.
+    const bool voice_notes = app_state_service::VoiceNotesEnabled();
+    layout.show_sticky = is_home && voice_notes;
     layout.show_home = !is_home;
-    layout.show_mic = true;
+    layout.show_mic = voice_notes;
     return layout;
 }
 
@@ -294,6 +301,7 @@ esp_err_t ShowSettingsScreen(display_service::RefreshMode refresh_mode)
 
 esp_err_t ShowSettingsStorageScreen(display_service::RefreshMode refresh_mode)
 {
+    (void)storage_service::MountIfNeeded();  // a card put in while running (#146)
     SyncStatusBarState("show_settings_storage_screen");
     page_input_runtime::ResetFocusForScreen(display_service::ScreenId::kSettingsStorage);
     footer_runtime::SetLayoutState(
@@ -334,6 +342,28 @@ esp_err_t ShowSettingsTodosScreen(display_service::RefreshMode refresh_mode)
     }
     return display_service::SetCurrentScreen(display_service::ScreenId::kSettingsTodos,
                                              refresh_mode, "show_settings_todos_screen");
+}
+
+esp_err_t ShowSettingsDisplayScreen(display_service::RefreshMode refresh_mode)
+{
+    SyncStatusBarState("show_settings_display_screen");
+    page_input_runtime::ResetFocusForScreen(display_service::ScreenId::kSettingsDisplay);
+    footer_runtime::SetLayoutState(
+        FooterLayoutForScreen(display_service::ScreenId::kSettingsDisplay));
+    footer_runtime::SetProjectionState(page_input_runtime::BuildFooterProjectionForScreen(
+        display_service::ScreenId::kSettingsDisplay));
+    const esp_err_t footer_err = footer_runtime::UpdateDisplayState();
+    if (footer_err != ESP_OK && footer_err != ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(kTag, "Footer sync before display & sound screen failed: %s",
+                 esp_err_to_name(footer_err));
+    }
+    const esp_err_t page_err = settings_display_page_runtime::UpdateDisplayState();
+    if (page_err != ESP_OK && page_err != ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(kTag, "Display & sound page sync before show failed: %s",
+                 esp_err_to_name(page_err));
+    }
+    return display_service::SetCurrentScreen(display_service::ScreenId::kSettingsDisplay,
+                                             refresh_mode, "show_settings_display_screen");
 }
 
 esp_err_t ShowSettingsTopicsScreen(display_service::RefreshMode refresh_mode)
@@ -390,6 +420,13 @@ void ShowSettingsSubPageIfRequested()
         const esp_err_t err = ShowSettingsStorageScreen(display_service::RefreshMode::kPartial);
         if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
             ESP_LOGW(kTag, "Show settings storage screen failed: %s", esp_err_to_name(err));
+        }
+        return;
+    }
+    if (settings_page_runtime::ConsumePendingShowDisplay()) {
+        const esp_err_t err = ShowSettingsDisplayScreen(display_service::RefreshMode::kPartial);
+        if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+            ESP_LOGW(kTag, "Show display & sound screen failed: %s", esp_err_to_name(err));
         }
         return;
     }
@@ -612,6 +649,7 @@ esp_err_t ShowFollowUpScreen(display_service::RefreshMode refresh_mode)
 
 esp_err_t ShowBookListScreen(display_service::RefreshMode refresh_mode)
 {
+    (void)storage_service::MountIfNeeded();  // a card put in while running (#146)
     SyncStatusBarState("show_book_list_screen");
     page_input_runtime::ResetFocusForScreen(display_service::ScreenId::kBookList);
     footer_runtime::SetLayoutState(FooterLayoutForScreen(display_service::ScreenId::kBookList));
@@ -635,7 +673,13 @@ esp_err_t ShowBookReaderScreen(display_service::RefreshMode refresh_mode)
 {
     SyncStatusBarState("show_book_reader_screen");
     page_input_runtime::ResetFocusForScreen(display_service::ScreenId::kBookReader);
-    footer_runtime::SetLayoutState(FooterLayoutForScreen(display_service::ScreenId::kBookReader));
+    // No footer while reading (#147): the rocker turns pages, a Record tap goes back and the
+    // menu has "Back to books", so Home and the mic icon only took room from the text.
+    // Holding Record still records.
+    footer_runtime::LayoutState hidden_footer = {};
+    hidden_footer.visible = false;
+    hidden_footer.show_mic = false;
+    footer_runtime::SetLayoutState(hidden_footer);
     footer_runtime::SetProjectionState(page_input_runtime::BuildFooterProjectionForScreen(
         display_service::ScreenId::kBookReader));
     const esp_err_t footer_err = footer_runtime::UpdateDisplayState();
@@ -648,6 +692,9 @@ esp_err_t ShowBookReaderScreen(display_service::RefreshMode refresh_mode)
 }
 
 // Open the reader for the book selected on the Book list screen.
+// A book opened from Home's Continue reading card goes back to Home, not the shelf (#23).
+bool s_reader_returns_home = false;
+
 void ShowBookReaderScreenIfRequested()
 {
     const book_list_page_runtime::PendingBookReader pending =
@@ -655,6 +702,7 @@ void ShowBookReaderScreenIfRequested()
     if (!pending.valid) {
         return;
     }
+    s_reader_returns_home = pending.return_home;  // opened from Home's card (#23)
     const esp_err_t open_err = book_reader_page_runtime::OpenBook(pending.filename);
     if (open_err != ESP_OK && open_err != ESP_ERR_INVALID_STATE) {
         ESP_LOGW(kTag, "Open book failed: %s", esp_err_to_name(open_err));
@@ -671,9 +719,39 @@ void HandleBookReaderBackIfRequested()
     if (!book_reader_page_runtime::ConsumePendingBack()) {
         return;
     }
-    const esp_err_t err = ShowBookListScreen(display_service::RefreshMode::kPartial);
+    const bool to_home = s_reader_returns_home;
+    s_reader_returns_home = false;
+    const esp_err_t err = to_home ? ShowHomeScreen(display_service::RefreshMode::kPartial)
+                                  : ShowBookListScreen(display_service::RefreshMode::kPartial);
     if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
         ESP_LOGW(kTag, "Book reader back navigation failed: %s", esp_err_to_name(err));
+    }
+}
+
+// The photo viewer (#136): full screen, no footer.
+esp_err_t ShowPhotosScreen(display_service::RefreshMode refresh_mode)
+{
+    (void)storage_service::MountIfNeeded();  // a card put in while running (#146)
+    footer_runtime::LayoutState hidden_footer = {};
+    hidden_footer.visible = false;
+    footer_runtime::SetLayoutState(hidden_footer);
+    page_input_runtime::ResetFocusForScreen(display_service::ScreenId::kPhotos);
+    const esp_err_t open_err = photo_page_runtime::Open();
+    if (open_err != ESP_OK && open_err != ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(kTag, "Photo viewer state failed: %s", esp_err_to_name(open_err));
+    }
+    return display_service::SetCurrentScreen(display_service::ScreenId::kPhotos, refresh_mode,
+                                             "show_photos_screen");
+}
+
+void HandlePhotosBackIfRequested()
+{
+    if (!photo_page_runtime::ConsumePendingBack()) {
+        return;
+    }
+    const esp_err_t err = ShowHomeScreen(display_service::RefreshMode::kFull);
+    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(kTag, "Photo viewer back navigation failed: %s", esp_err_to_name(err));
     }
 }
 
@@ -1000,6 +1078,14 @@ bool HandleDashboardMenuItem(int menu_index, void*)
         const esp_err_t err = ShowBookListScreen(display_service::RefreshMode::kPartial);
         if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
             ESP_LOGW(kTag, "Show book list screen failed: %s", esp_err_to_name(err));
+        }
+        return true;
+    }
+    if (menu_index == static_cast<int>(epaper_ui::DashboardMenuItem::kPhotos)) {
+        // A photo wants a full refresh (a partial one ghosts the dithering).
+        const esp_err_t err = ShowPhotosScreen(display_service::RefreshMode::kFull);
+        if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+            ESP_LOGW(kTag, "Show photos screen failed: %s", esp_err_to_name(err));
         }
         return true;
     }
@@ -1618,6 +1704,60 @@ void HandleWifiEvent(const wifi_service::Event& event, void*)
     (void)SyncWifiPageState(true);
 }
 
+// A back tap the page didn't use itself (nothing entered to back out of) goes up one level:
+// a Settings sub-page (Network and Time included) to Settings, a topic's pages to the one
+// before, and any other page to Home. Home, the lock screen and the first-run introduction have nowhere to go back to.
+bool NavigateUpFromCurrentScreen()
+{
+    esp_err_t err = ESP_OK;
+    switch (display_service::GetCurrentScreen()) {
+        case display_service::ScreenId::kSettingsStorage:
+        case display_service::ScreenId::kSettingsTodos:
+        case display_service::ScreenId::kSettingsDisplay:
+        case display_service::ScreenId::kSettingsTopics:
+        case display_service::ScreenId::kSettingsAbout:
+        case display_service::ScreenId::kWifi:
+        case display_service::ScreenId::kTime:
+            err = ShowSettingsScreen(display_service::RefreshMode::kPartial);
+            break;
+        case display_service::ScreenId::kTopicEntries:
+            err = ShowTopicsBrowseScreen(display_service::RefreshMode::kPartial);
+            break;
+        case display_service::ScreenId::kTopicSummary:
+            err = ShowTopicEntriesScreen(display_service::RefreshMode::kPartial);
+            break;
+        case display_service::ScreenId::kDetails:
+            details_page_runtime::RequestBack();
+            HandleDetailsBackIfRequested();
+            return true;
+        case display_service::ScreenId::kBookReader: {
+            const bool to_home = s_reader_returns_home;  // opened from Home's card (#23)
+            s_reader_returns_home = false;
+            err = to_home ? ShowHomeScreen(display_service::RefreshMode::kPartial)
+                          : ShowBookListScreen(display_service::RefreshMode::kPartial);
+            break;
+        }
+        case display_service::ScreenId::kSettings:
+        case display_service::ScreenId::kNotes:
+        case display_service::ScreenId::kTodos:
+        case display_service::ScreenId::kFollowUp:
+        case display_service::ScreenId::kTopicsBrowse:
+        case display_service::ScreenId::kBookList:
+        case display_service::ScreenId::kPhotos:
+            err = ShowHomeScreen(display_service::RefreshMode::kFull);
+            break;
+        case display_service::ScreenId::kHome:
+        case display_service::ScreenId::kOnboarding:
+        case display_service::ScreenId::kLockScreen:
+        default:
+            return false;
+    }
+    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(kTag, "Back navigation failed: %s", esp_err_to_name(err));
+    }
+    return true;
+}
+
 void HandleDispatchedButtonEvent(const button_service::ButtonEventInfo& event)
 {
     ESP_LOGI(kTag, "Button intent: button=%s event=%s pressed_ms=%lu",
@@ -1653,6 +1793,7 @@ void HandleDispatchedButtonEvent(const button_service::ButtonEventInfo& event)
         ShowDetailsScreenIfRequested();
         ShowBookReaderScreenIfRequested();
         HandleBookReaderBackIfRequested();
+        HandlePhotosBackIfRequested();
     }
     if (overlay_result.request_delete_topic) {
         (void)settings_topics_page_runtime::DeleteConfirmedTopic();
@@ -1730,7 +1871,9 @@ void HandleDispatchedButtonEvent(const button_service::ButtonEventInfo& event)
     // stop/cancel on release) is a global recording control, so it must be
     // evaluated before per-screen page input. Taps (single/double click) fall
     // through the switch's default below and are routed to the page handlers.
-    if (event.button == button_service::ButtonId::kAction) {
+    // With voice notes off (#193) a hold does nothing; a quick press still goes back.
+    if (event.button == button_service::ButtonId::kAction &&
+        app_state_service::VoiceNotesEnabled()) {
         const recording_session_service::Context recording_context =
             BuildRecordingSessionContext();
         bool handled = false;
@@ -1773,7 +1916,13 @@ void HandleDispatchedButtonEvent(const button_service::ButtonEventInfo& event)
         HandleTopicSummaryBackIfRequested();
         ShowBookReaderScreenIfRequested();
         HandleBookReaderBackIfRequested();
+        HandlePhotosBackIfRequested();
         FlushOverlayFeedback();
+        return;
+    }
+
+    if (button_service::IsBackGesture(event) && NavigateUpFromCurrentScreen()) {
+        PlayFeedback(feedback_service::FeedbackEvent::kButtonClick);
         return;
     }
 
@@ -1849,6 +1998,38 @@ void HandlePowerKeyPress(power_key_runtime::Press press, void*)
                             : feedback_service::FeedbackEvent::kLock);
 }
 
+// Auto-lock (#190): left idle for the Settings -> Display & sound time, Keepsake locks itself
+// the way a PWR tap would, but silently, and not while it'd get in the way: during onboarding,
+// a shutdown prompt, or USB drive mode (the computer has the SD card, so no photo or todos).
+void HandleAutoLock(void*)
+{
+    if (lock_screen_runtime::IsActive() || overlay_runtime::IsShutdownModalVisible() ||
+        overlay_runtime::IsShutdownPending() || storage_service::IsUsbModeActive() ||
+        display_service::GetCurrentScreen() == display_service::ScreenId::kOnboarding) {
+        return;
+    }
+    (void)overlay_runtime::DismissSelectModal();
+    (void)overlay_runtime::DismissKeyboard();
+    const esp_err_t err = lock_screen_runtime::Show();
+    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(kTag, "Auto-lock failed: %s", esp_err_to_name(err));
+        return;
+    }
+    ESP_LOGI(kTag, "Auto-locked after being left alone");
+}
+
+// Auto power-off (#81): the sleep runtime calls this from a timer wake when Keepsake has been
+// left alone on battery for kAutoPowerOffSeconds. It switches off without touching the screen,
+// so the lock screen (or whatever was showing) stays on the glass; a 1 s PWR hold starts it
+// again. Doesn't return when the power goes.
+void HandleAutoPowerOff(void*)
+{
+    const esp_err_t err = power_service::RequestShutdown();
+    if (err != ESP_OK) {
+        ESP_LOGW(kTag, "Auto power-off failed: %s", esp_err_to_name(err));
+    }
+}
+
 void HandleButtonEvent(const button_service::ButtonEventInfo& event, void*)
 {
     button_input_runtime::HandleHardwareEvent(
@@ -1872,13 +2053,12 @@ void ShutdownTask(void*)
             ESP_LOGW(kTag, "Shutdown indicator refresh failed: %s",
                      esp_err_to_name(status_bar_err));
         }
-        // Freeze the panel on the lock screen's todo summary rather than whatever page
-        // happened to be active -- a failed paint here shouldn't block the actual
-        // power-off, so just log and fall through either way.
-        const esp_err_t lock_screen_err = lock_screen_runtime::ShowForShutdown();
-        if (lock_screen_err != ESP_OK && lock_screen_err != ESP_ERR_INVALID_STATE) {
-            ESP_LOGW(kTag, "Freeze to lock screen before shutdown failed: %s",
-                     esp_err_to_name(lock_screen_err));
+        // Switched off means a blank screen (#168): clear it to white before the power goes.
+        // A failed paint shouldn't block the power-off, so just log and fall through.
+        const esp_err_t blank_err = display_service::ClearForShutdown();
+        if (blank_err != ESP_OK && blank_err != ESP_ERR_INVALID_STATE) {
+            ESP_LOGW(kTag, "Clearing the screen before shutdown failed: %s",
+                     esp_err_to_name(blank_err));
         }
         ESP_LOGW(kTag, "Power button release settled; releasing power hold");
         const esp_err_t err = power_service::RequestShutdown();
@@ -1935,6 +2115,7 @@ void InitFeedbackService()
         ESP_LOGW(kTag, "Feedback service init failed: %s", esp_err_to_name(err));
         return;
     }
+    feedback_service::SetButtonSoundsEnabled(app_state_service::ButtonSoundsEnabled());  // #163
 }
 
 void InitDisplayService()
@@ -2199,7 +2380,7 @@ void InitWifiService()
     if (const esp_err_t jobs_err = net_jobs_service::Init(); jobs_err != ESP_OK) {
         ESP_LOGW(kTag, "Network jobs init failed: %s", esp_err_to_name(jobs_err));
     }
-    // Updates (#40): Settings -> About shows how it's going; the daily check runs as a job.
+    // Updates (#40): Settings -> About shows how it's going; the monthly check runs as a job.
     ota_service::SetStatusListener([] {
         if (ScreenActiveForRefresh(display_service::ScreenId::kSettingsAbout)) {
             (void)settings_about_page_runtime::UpdateDisplayStateAndRequestRefresh();
@@ -2345,6 +2526,9 @@ void InitImuService()
 void InitDeviceSleepRuntime()
 {
     device_sleep_runtime::SetShutdownPendingProvider(IsShutdownPending, nullptr);
+    device_sleep_runtime::SetAutoLockHandler(HandleAutoLock, nullptr);
+    device_sleep_runtime::SetAutoLockMinutes(app_state_service::AutoLockMinutes());
+    device_sleep_runtime::SetAutoPowerOff(kAutoPowerOffSeconds, HandleAutoPowerOff, nullptr);
 
     device_sleep_runtime::AutoSleepSettings settings = {};
     settings.enabled = true;
@@ -2421,6 +2605,10 @@ void Run()
     // delayed by SD detect/mount latency.
     InitDisplayService();
     InitStorageService();
+    // Photos (#136): the background preparer; the folder is listed when the viewer opens.
+    if (const esp_err_t photo_err = photo_service::Init(); photo_err != ESP_OK) {
+        ESP_LOGW(kTag, "Photo service init failed: %s", esp_err_to_name(photo_err));
+    }
     if (storage_service::IsMounted()) {
         ota_service::ReportHealth(firmware_update::kHealthStorageOk);
     }
@@ -2464,7 +2652,9 @@ void Run()
         ESP_LOGW(kTag, "Initial footer update failed: %s", esp_err_to_name(footer_err));
     }
     // First-run users see the onboarding carousel; returning users go straight to the dashboard.
-    const bool show_onboarding = !app_state_service::OnboardingViewed();
+    // A setup file with "show_intro" (#161) saves the introduction for the next start.
+    const bool show_onboarding = !app_state_service::OnboardingViewed() &&
+                                 !s_provisioning_outcome.intro_on_next_start;
     const esp_err_t initial_err =
         show_onboarding ? ShowOnboardingScreen(display_service::RefreshMode::kFull)
                         : ShowHomeScreen(display_service::RefreshMode::kFull);

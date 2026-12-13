@@ -9,16 +9,21 @@
 #include <utility>
 #include <vector>
 
+#include "app_state_service.h"
+#include "cpu_boost.h"
 #include "device_sleep_service.h"
 #include "display_service.h"
 #include "esp_check.h"
 #include "esp_log.h"
+#include "esp_random.h"
 #include "esp_timer.h"
 #include "chroninkle_task_config.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "photo_service.h"
 #include "recording_archive_service.h"
 #include "status_bar_runtime.h"
+#include "storage_service.h"
 #include "timeline_format.h"
 #include "ui_refresh_runtime.h"
 
@@ -93,6 +98,7 @@ bool RebuildDateStateLocked(bool force)
 
     s_state.weekday_text = std::move(weekday_text);
     s_state.date_text = std::move(date_text);
+    s_state.shows_todos = app_state_service::VoiceNotesEnabled();  // #193
     s_last_minute_key = minute_key;
     return true;
 }
@@ -210,7 +216,51 @@ void OnClockTimer(void*)
     (void)SyncClockState(false);
 }
 
-esp_err_t ShowImpl(bool for_shutdown)
+// The lock screen's photo (#148): the one picked for next time when there is one (it was
+// prepared in the background after the last lock, so it's usually cached), otherwise random.
+std::atomic<int> s_next_photo_index{-1};
+
+int RandomPhotoIndex(int count, int avoid)
+{
+    if (count <= 1) {
+        return 0;
+    }
+    int index = static_cast<int>(esp_random() % static_cast<uint32_t>(count - 1));
+    if (index >= avoid && avoid >= 0) {
+        ++index;  // any photo but the one just shown
+    }
+    return index;
+}
+
+// Null when the setting is Todos, or there's no card or no photo that opens: then the lock
+// screen shows the todos as before. Blocks while a photo is prepared, so call it unlocked.
+std::shared_ptr<const cover_image::Thumbnail> PickLockScreenPhoto()
+{
+    if (!app_state_service::LockScreenShowsPhoto() || !storage_service::IsMounted()) {
+        return nullptr;
+    }
+    const int count = photo_service::Rescan();
+    if (count <= 0) {
+        return nullptr;
+    }
+    const cpu_boost::ScopedBoost boost("lock photo");
+    const int next = s_next_photo_index.load(std::memory_order_relaxed);
+    int index = next >= 0 && next < count ? next : RandomPhotoIndex(count, -1);
+    for (int attempt = 0; attempt < 3; ++attempt) {
+        photo_service::Loaded loaded = photo_service::Load(index);
+        if (loaded.bitmap != nullptr) {
+            const int upcoming = RandomPhotoIndex(count, index);
+            s_next_photo_index.store(upcoming, std::memory_order_relaxed);
+            photo_service::Prefetch(upcoming);
+            return loaded.bitmap;
+        }
+        index = RandomPhotoIndex(count, index);  // that one can't be opened: try another
+    }
+    ESP_LOGW(kTag, "No lock screen photo opened; showing the todos");
+    return nullptr;
+}
+
+esp_err_t ShowImpl()
 {
     // If a todo-summary scan is already in flight (e.g. the user just recorded something and
     // immediately locked), give it a short bounded window to finish so the very first paint
@@ -228,6 +278,15 @@ esp_err_t ShowImpl(bool for_shutdown)
         ESP_LOGI(kTag, "Waited %dms for in-flight todo summary scan before showing", waited_ms);
     }
 
+    // Already locked: keep the photo it shows.
+    bool locked_now = false;
+    {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        locked_now = s_active;
+    }
+    std::shared_ptr<const cover_image::Thumbnail> photo =
+        locked_now ? nullptr : PickLockScreenPhoto();
+
     epaper_ui::LockScreenState state = {};
     bool already_active = false;
     {
@@ -236,6 +295,9 @@ esp_err_t ShowImpl(bool for_shutdown)
             return ESP_ERR_INVALID_STATE;
         }
         already_active = s_active;
+        if (!already_active) {
+            s_state.photo = std::move(photo);
+        }
         if (!s_active) {
             const display_service::ScreenId current_screen = display_service::GetCurrentScreen();
             if (current_screen != display_service::ScreenId::kLockScreen) {
@@ -246,11 +308,6 @@ esp_err_t ShowImpl(bool for_shutdown)
         s_active = true;
         state = s_state;
     }
-    // Set on the local copy only, never persisted into s_state -- this is a one-shot
-    // terminal paint (the device is about to lose power), not lock-screen state that
-    // should survive into a later, normal repaint.
-    state.for_shutdown = for_shutdown;
-
     ESP_RETURN_ON_ERROR(PushState(state, false, false), kTag, "push lock state failed");
     const esp_err_t status_bar_err = status_bar_runtime::UpdateDisplayState();
     if (status_bar_err != ESP_OK && status_bar_err != ESP_ERR_INVALID_STATE) {
@@ -260,8 +317,7 @@ esp_err_t ShowImpl(bool for_shutdown)
 
     // Always paint synchronously via WakeDisplayToScreen -- it blocks until the panel hardware
     // is actually done and repaints unconditionally, even if the panel is currently asleep.
-    // Shutdown needs this so power never cuts mid-refresh; the normal lock path needs it just as
-    // much so ForceDisplaySleep() below can never fire before the paint it's supposed to follow
+    // Locking needs this so ForceDisplaySleep() below can never fire before the paint it's supposed to follow
     // has genuinely landed (the previous async SetCurrentScreen path raced ForceDisplaySleep's
     // own async dispatch through a completely separate queue/task, with no ordering guarantee
     // between the two).
@@ -272,15 +328,13 @@ esp_err_t ShowImpl(bool for_shutdown)
         return err;
     }
 
-    if (!for_shutdown) {
-        // Locking is meant to put the display to sleep immediately rather than sit lit
-        // until the normal inactivity timer elapses on its own. Light sleep (which is what
-        // actually drops Wi-Fi) still follows its usual configured timeout from this point
-        // -- it isn't forced -- since it costs a real Wi-Fi reassociation and a forced SD
-        // remount on wake, which a quick lock/unlock cycle shouldn't have to pay every time.
-        // No-op if already asleep or auto-sleep is disabled/misconfigured.
-        (void)device_sleep_service::ForceDisplaySleep();
-    }
+    // Locking is meant to put the display to sleep immediately rather than sit lit until the
+    // normal inactivity timer elapses on its own. Light sleep (which is what actually drops
+    // Wi-Fi) still follows its usual configured timeout from this point -- it isn't forced --
+    // since it costs a real Wi-Fi reassociation and a forced SD remount on wake, which a quick
+    // lock/unlock cycle shouldn't have to pay every time. No-op if already asleep or
+    // auto-sleep is disabled/misconfigured.
+    (void)device_sleep_service::ForceDisplaySleep();
     return err;
 }
 
@@ -299,6 +353,7 @@ esp_err_t HideImpl(bool waking)
         was_active = s_active;
         s_active = false;
         restore_screen = s_restore_screen;
+        s_state.photo.reset();  // the next lock picks another (#148)
     }
 
     const esp_err_t status_bar_err = status_bar_runtime::UpdateDisplayState();
@@ -362,12 +417,7 @@ bool IsActive()
 
 esp_err_t Show()
 {
-    return ShowImpl(false);
-}
-
-esp_err_t ShowForShutdown()
-{
-    return ShowImpl(true);
+    return ShowImpl();
 }
 
 esp_err_t Hide()
@@ -417,6 +467,9 @@ esp_err_t SyncClockState(bool request_refresh_if_active)
 
 esp_err_t RefreshTodoSummary()
 {
+    if (!app_state_service::VoiceNotesEnabled()) {
+        return ESP_OK;  // no todo list to show (#193): skip the SD scan
+    }
     if (!s_todo_summary_refresh_in_flight.exchange(true, std::memory_order_relaxed)) {
         const BaseType_t created = xTaskCreatePinnedToCore(TodoSummaryWorkerTask,
                                                            "lockscr_todos",

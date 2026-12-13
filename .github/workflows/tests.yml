@@ -1,20 +1,50 @@
 name: tests
 
-# Host unit tests (doctest, ASan + UBSan) and a short libFuzzer run for the portable
+# Host unit tests (doctest, ASan + UBSan) and libFuzzer runs for the portable
 # firmware/components/core/ code. See tests/README.md.
+#
+# Fuzzing (#185): every target runs at once (one per vCPU) from a corpus kept in the Actions
+# cache, so each run builds on what the earlier ones found. A PR gets 30 s per target, a push to
+# main 60 s, and the nightly run 10 min per target plus a corpus minimize. Main and nightly save
+# the corpus; PRs only read it. Docs-only changes skip everything here (the `changes` job).
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "23 9 * * *"   # nightly long fuzz, 09:23 UTC
   workflow_dispatch:
+    inputs:
+      fuzz_seconds:
+        description: Seconds of fuzzing per target
+        default: "60"
 
+# A new push to a PR cancels its older run; every commit on main gets a full run. The nightly
+# run has its own group so it never holds up (or is cancelled by) a push to main.
 concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
+  group: tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  unit:
+  changes:
     runs-on: ubuntu-24.04
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: .github/scripts/changes.sh
+
+  unit:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Install build tools
@@ -40,6 +70,10 @@ jobs:
         run: python3 -m unittest discover -s tools/board/tests -v
       - name: Release tools (the update manifest, #40)
         run: python3 -m unittest discover -s tools/release/tests -v
+      - name: Photo prepare tool (#136)
+        run: |
+          python3 -m pip install --quiet "pillow>=10"
+          python3 -m unittest discover -s tools/photos/tests -v
 
       - name: Upload screen gallery
         if: always()
@@ -51,7 +85,10 @@ jobs:
           retention-days: 30
 
   fuzz:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: Install clang + sanitizer runtimes
@@ -77,25 +114,28 @@ jobs:
           cmake -S tests -B build/fuzz -G Ninja -DKEEPSAKE_FUZZ=ON \
             -DCMAKE_CXX_COMPILER=clang++-18
           cmake --build build/fuzz
-      - name: Fuzz (60 s per target)
-        run: |
-          mkdir -p build/fuzz/findings build/fuzz/corpus/fuzz_epub_book
-          # Start the whole-book fuzzer from the generated test shelf (valid EPUB structure).
-          cp build/fuzz/fixtures/*.epub build/fuzz/corpus/fuzz_epub_book/
-          status=0
-          for target in build/fuzz/fuzz_*; do
-            [ -x "$target" ] || continue
-            name=$(basename "$target")
-            echo "::group::$name"
-            mkdir -p "build/fuzz/corpus/$name"
-            "$target" -max_total_time=60 -max_len=4096 \
-              -artifact_prefix="build/fuzz/findings/$name-" "build/fuzz/corpus/$name" || status=1
-            echo "::endgroup::"
-          done
-          exit $status
+      - name: Restore the fuzz corpus
+        uses: actions/cache/restore@v4
+        with:
+          path: build/fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+      - name: Fuzz (all targets at once)
+        env:
+          FUZZ_SECONDS: ${{ inputs.fuzz_seconds || (github.event_name == 'schedule' && '600') || (github.event_name == 'pull_request' && '30') || '60' }}
+          FUZZ_MINIMIZE: ${{ github.event_name == 'schedule' && '1' || '0' }}
+        run: tests/fuzz/run_all.sh build/fuzz
+      - name: Save the fuzz corpus
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: build/fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload fuzz findings
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: fuzz-findings-${{ github.sha }}
-          path: build/fuzz/findings/
+          path: |
+            build/fuzz/findings/
+            build/fuzz/logs/
