@@ -29,7 +29,7 @@ port), with an SD card in.
 ## What's checked
 
 - **version**: the firmware's version, and whether it matches this checkout (`firmware/version.txt`).
-- **selftest** (run on the board): firmware + coredump partition, free memory and PSRAM, NVS
+- **selftest** (run on the board): firmware + coredump partition, free internal RAM (now, largest block, lowest since boot) and PSRAM, NVS
   write/read, PMIC and battery, charging (the phase the PMIC is in, the target voltage /
   current / cut-off read back from the chip, battery and USB voltages, the chip's temperature;
   `warn` unless the target is 4.2 V and the chip is under 70 C), RTC (readable, ticking, set), IMU (about 1 g at rest), temperature

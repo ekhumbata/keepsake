@@ -8,6 +8,15 @@ via `git log`, not backfilled here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Internal RAM back above the self-test floor** (#150). It was down to 24-27 KB free with
+  a 7-8 KB largest block, too little for Wi-Fi + TLS. About 68 KB moves to PSRAM: the
+  display's 48 KB underlay snapshot (`EXT_RAM_BSS_ATTR`; only the CPU copies it), and the
+  stacks of the photo preparer (12 KB) and the sound task (8 KB), neither of which touches
+  flash. The self-test's memory line also shows the lowest internal RAM since boot, and the
+  firmware CI build keeps the map file, ELF and a per-component size report.
+
 ### Changed
 
 - **Display & sound: switches, not pickers** (#179). Two-choice settings flip in place:

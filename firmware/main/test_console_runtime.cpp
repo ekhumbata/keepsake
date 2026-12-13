@@ -158,12 +158,15 @@ Check CheckMemory()
 {
     const size_t internal = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     const size_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    // The least internal RAM there has been since boot (#150), e.g. during a TLS handshake.
+    const size_t lowest = heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     const size_t psram = esp_psram_is_initialized() ? esp_psram_get_size() : 0;
     const size_t psram_free = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
     const bool ok = psram >= 4u * 1024u * 1024u && internal >= 30u * 1024u;
     return {"memory", ok ? "pass" : "fail",
-            Format("internal free %u KB (largest %u KB), PSRAM %u KB (%u KB free)",
+            Format("internal free %u KB (largest %u KB, lowest %u KB), PSRAM %u KB (%u KB free)",
                    static_cast<unsigned>(internal / 1024), static_cast<unsigned>(largest / 1024),
+                   static_cast<unsigned>(lowest / 1024),
                    static_cast<unsigned>(psram / 1024), static_cast<unsigned>(psram_free / 1024))};
 }
 
