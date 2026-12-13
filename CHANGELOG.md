@@ -8,6 +8,20 @@ via `git log`, not backfilled here.
 
 ## [Unreleased]
 
+### Changed
+
+- **Display & sound: switches, not pickers** (#179). Two-choice settings flip in place:
+  **Lock screen photo** (was "Lock screen shows: Todos / A photo") and **Button sounds** are
+  on/off switch rows like the Wi-Fi page's; selecting one flips it, with no dialog.
+
+### Added
+
+- **Self-test: charging** (`kst selftest`). Reads the charger straight from the AXP2101: its
+  phase (precharge / constant current / constant voltage / done), the target voltage, current
+  and cut-off actually programmed (4.2 V, 400 mA, 25 mA), the battery and USB voltages and the
+  chip's temperature, so a full charge can be watched ending at 4.2 V. `warn` if the target
+  isn't 4.2 V or the chip is over 70 C.
+
 ### Fixed
 
 - **The USB serial port comes back after USB drive mode** (#181). Leaving drive mode

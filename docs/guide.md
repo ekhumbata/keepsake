@@ -32,7 +32,7 @@ update) · 💤 later
 | Feature | Status | What it is |
 |---|---|---|
 | Lock screen with todos | ✅ | Date + your top pending todos while locked |
-| Lock screen photo | 🚧 [#148](https://github.com/ekhumbata/keepsake/issues/148) | Settings → Display & sound → Lock screen shows: **A photo** shows a random photo from `photos` each time it locks; falls back to the todos (to be checked on the device) |
+| Lock screen photo | 🚧 [#148](https://github.com/ekhumbata/keepsake/issues/148) | Settings → Display & sound → **Lock screen photo** (a switch) shows a random photo from `photos` each time it locks; falls back to the todos (to be checked on the device) |
 | Photos | 🚧 [#136](https://github.com/ekhumbata/keepsake/issues/136) | Photos of the two of you, preloaded on the SD card (see "Preload photos") and added later by dropping them into `photos` over USB (unedited phone photos work too, #143). A Photos row on Home opens them full screen: the rocker flips through, oldest first; a press hides or shows the caption from the file name (to be checked on the device) |
 | Books-first Home screen | 📋 [#23](https://github.com/ekhumbata/keepsake/issues/23) | Continue reading, Library, Add books, Reminders, Settings; notes fold into one entry |
 | Weather | 🚧 [#37](https://github.com/ekhumbata/keepsake/issues/37) | From Open-Meteo (no key), hourly, for the provisioning file's `weather_location` (a town, or "lat, lon"). Shows under Home's greeting ("8C, light rain"); offline it says "updated 2 h ago" and hides after 6 h (to be checked on the device) |
@@ -157,12 +157,13 @@ The user manual has the same steps for the person using it:
 ### Charge and power off
 - Charge with USB-C: a Charging card with Mochi appears, and the status bar shows the battery and a charging mark.
 - Keepsake nudges at 20%, 10% and 5% battery, once each.
-- Hold PWR ~1 s → **Shut down**: the screen clears to white, then it powers off (#168). On USB power it stays on until unplugged.
+- Hold PWR ~1 s → **Shut down**: the screen clears to white, then it powers off (#168), even while plugged in.
+- To switch on, hold PWR about 1 s (a tap isn't enough when it's off: the PMIC wants a 0.5 s press).
 
 ### Fix common problems
 | Problem | Try this |
 |---|---|
-| Frozen or not responding | Hold PWR for 6 s, then press PWR to start it again |
+| Frozen or not responding | Hold PWR for 6 s, then hold PWR about 1 s to switch it back on |
 | The SD card is missing on Keepsake | Settings → Storage → **Disable OTG mode** (USB drive mode keeps the card for the computer). A card put in while Keepsake is on is picked up when you open Books, Photos or Storage |
 | Wi-Fi won't connect | Make sure the network is 2.4 GHz. In Settings → Network, pick it again and re-enter the password, or turn on **Access Point** and use the setup page |
 | A book doesn't show up | It must be an `.epub` or `.txt` file inside `books` (subfolders up to 4 deep are fine), and its name mustn't start with a dot |

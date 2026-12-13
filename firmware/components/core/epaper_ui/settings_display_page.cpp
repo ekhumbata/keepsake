@@ -12,11 +12,10 @@ constexpr int kSideInset = design::spacing::k16;
 constexpr int kTopGap = design::spacing::k24;
 constexpr int kHeadingBottomPadding = design::spacing::k24;
 constexpr int kBackButtonGap = design::spacing::k24;
-constexpr int kInputGap = design::spacing::k16;
 
 struct Layout {
-    UiRect lock_screen_input = {};
-    UiRect button_sounds_input = {};
+    UiRect lock_screen_toggle = {};
+    UiRect button_sounds_toggle = {};
     UiRect back = {};
 };
 
@@ -28,25 +27,23 @@ Layout BuildLayout(int portrait_width, int portrait_height, const SettingsDispla
     const int title_y = StatusBarHeight() + kTopGap;
     const int title_bottom = title_y + LineHeight(kTitleRole);
 
-    TextInputStyle input_style = {};
-    input_style.width = page_width;
-    const UiRect lock_screen_input = SelectInputBounds(
-        page_x, title_bottom + kHeadingBottomPadding, state.lock_screen_input,
-        input_style);
-
-    const UiRect button_sounds_input = SelectInputBounds(
-        page_x, lock_screen_input.bottom() + kInputGap, state.button_sounds_input,
-        input_style);
+    (void)state;
+    MenuToggleStyle toggle_style = {};
+    toggle_style.width = page_width;
+    const UiRect lock_screen_toggle =
+        MenuToggleBounds(page_x, title_bottom + kHeadingBottomPadding, toggle_style);
+    const UiRect button_sounds_toggle =
+        MenuToggleBounds(page_x, lock_screen_toggle.bottom(), toggle_style);
 
     ButtonStyle back_style = {};
     back_style.width = page_width;
     back_style.center_label = true;
     const UiRect back =
-        ButtonBounds(page_x, button_sounds_input.bottom() + kBackButtonGap, state.back, back_style);
+        ButtonBounds(page_x, button_sounds_toggle.bottom() + kBackButtonGap, state.back, back_style);
 
     return {
-        .lock_screen_input = lock_screen_input,
-        .button_sounds_input = button_sounds_input,
+        .lock_screen_toggle = lock_screen_toggle,
+        .button_sounds_toggle = button_sounds_toggle,
         .back = back,
     };
 }
@@ -60,10 +57,10 @@ UiRect SettingsDisplayPageItemBounds(int portrait_width,
 {
     const Layout layout = BuildLayout(portrait_width, portrait_height, state);
     switch (item) {
-        case SettingsDisplayPageItemId::kLockScreenInput:
-            return layout.lock_screen_input;
-        case SettingsDisplayPageItemId::kButtonSoundsInput:
-            return layout.button_sounds_input;
+        case SettingsDisplayPageItemId::kLockScreenToggle:
+            return layout.lock_screen_toggle;
+        case SettingsDisplayPageItemId::kButtonSoundsToggle:
+            return layout.button_sounds_toggle;
         case SettingsDisplayPageItemId::kBack:
             return layout.back;
         case SettingsDisplayPageItemId::kNone:
@@ -84,8 +81,8 @@ bool HitTestSettingsDisplayPageItem(int portrait_width,
     }
 
     constexpr SettingsDisplayPageItemId kItems[] = {
-        SettingsDisplayPageItemId::kLockScreenInput,
-        SettingsDisplayPageItemId::kButtonSoundsInput,
+        SettingsDisplayPageItemId::kLockScreenToggle,
+        SettingsDisplayPageItemId::kButtonSoundsToggle,
         SettingsDisplayPageItemId::kBack,
     };
     for (SettingsDisplayPageItemId candidate : kItems) {
@@ -125,14 +122,14 @@ void DrawSettingsDisplayPage(uint8_t* framebuffer,
     DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
                        title_x, title_y, state.title_text, kTitleRole, design::color::kBlack);
 
-    TextInputStyle input_style = {};
-    input_style.width = layout.lock_screen_input.width;
-    DrawSelectInput(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
-                    layout.lock_screen_input.x, layout.lock_screen_input.y,
-                    state.lock_screen_input, input_style);
-    DrawSelectInput(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
-                    layout.button_sounds_input.x, layout.button_sounds_input.y,
-                    state.button_sounds_input, input_style);
+    MenuToggleStyle toggle_style = {};
+    toggle_style.width = layout.lock_screen_toggle.width;
+    DrawMenuToggle(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                   layout.lock_screen_toggle.x, layout.lock_screen_toggle.y,
+                   state.lock_screen_toggle, toggle_style);
+    DrawMenuToggle(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                   layout.button_sounds_toggle.x, layout.button_sounds_toggle.y,
+                   state.button_sounds_toggle, toggle_style);
 
     DrawButton(framebuffer, raw_width, raw_height, portrait_width, portrait_height, layout.back.x,
               layout.back.y, state.back,

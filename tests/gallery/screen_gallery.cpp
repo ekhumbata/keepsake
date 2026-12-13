@@ -394,9 +394,10 @@ std::map<std::string, Renderer> Screens()
     // Display & sound (#164): the lock screen and button sounds pickers.
     screens["settings_display"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
         SettingsDisplayPageState state = {};
-        state.lock_screen_input = {.label_text = "Lock screen shows", .value_text = "A photo",
-                                   .focused = true};
-        state.button_sounds_input = {.label_text = "Button sounds", .value_text = "Off"};
+        state.lock_screen_toggle = {.label_text = "Lock screen photo",
+                                    .toggle_state = ToggleVisualState::kFocusOn};
+        state.button_sounds_toggle = {.label_text = "Button sounds",
+                                      .toggle_state = ToggleVisualState::kOff};
         state.back = {.label_text = "Back"};
         DrawSettingsDisplayPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
     });

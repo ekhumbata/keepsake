@@ -27,17 +27,25 @@ epaper_ui::SettingsDisplayPageState SettingsDisplayPageCoordinator::BuildState(
 {
     epaper_ui::SettingsDisplayPageState state = {};
     state.navigation_focus_index = focus_.index();
-    state.lock_screen_input = {
-        .label_text = "Lock screen shows",
-        .value_text = lock_screen_photo ? "A photo" : "Todos",
-        .focused = IsRoleFocused(
-            page_navigation::NavigationItemRole::kSettingsDisplayLockScreenInput),
+    // On/off switches that flip in place (#179), drawn like the Wi-Fi page's.
+    const auto toggle = [](bool on, bool focused) {
+        if (focused) {
+            return on ? epaper_ui::ToggleVisualState::kFocusOn
+                      : epaper_ui::ToggleVisualState::kFocusOff;
+        }
+        return on ? epaper_ui::ToggleVisualState::kOn : epaper_ui::ToggleVisualState::kOff;
     };
-    state.button_sounds_input = {
+    state.lock_screen_toggle = {
+        .label_text = "Lock screen photo",
+        .toggle_state = toggle(lock_screen_photo,
+                               IsRoleFocused(page_navigation::NavigationItemRole::
+                                                 kSettingsDisplayLockScreenToggle)),
+    };
+    state.button_sounds_toggle = {
         .label_text = "Button sounds",
-        .value_text = button_sounds ? "On" : "Off",
-        .focused = IsRoleFocused(
-            page_navigation::NavigationItemRole::kSettingsDisplayButtonSoundsInput),
+        .toggle_state = toggle(button_sounds,
+                               IsRoleFocused(page_navigation::NavigationItemRole::
+                                                 kSettingsDisplayButtonSoundsToggle)),
     };
     state.back = {
         .label_text = "Back",

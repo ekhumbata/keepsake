@@ -13,8 +13,8 @@ enum class ActivateIntent : uint8_t {
     kNone = 0,
     kShowHome,
     kShowSettings,
-    kShowLockScreenModal,
-    kShowButtonSoundsModal,
+    kToggleLockScreenPhoto,
+    kToggleButtonSounds,
 };
 
 struct ActivateResult {
@@ -28,8 +28,8 @@ using FocusMoveResult = page_actions::FocusMoveOutcome;
 struct ActivateCallbacks {
     std::function<void()> show_home;
     std::function<void()> show_settings;
-    std::function<void()> show_lock_screen_modal;
-    std::function<void()> show_button_sounds_modal;
+    std::function<void()> toggle_lock_screen_photo;
+    std::function<void()> toggle_button_sounds;
 };
 
 ActivateResult HandlePrimaryActivate(const SettingsDisplayPageCoordinator& coordinator);

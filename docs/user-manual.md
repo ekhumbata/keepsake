@@ -38,7 +38,7 @@ is driven by these.
 |---|---|---|
 | **Record button** | **Back** — exits whatever you're currently inside (an open list, a scroll view); with nothing open, goes up a level | **Record** a thought (see below) |
 | **Rocker** (tilt up / tilt down / press in) | Tilt up or down to move the selection; press the rocker straight in (**Select**) to select/confirm | Hold a tilt to keep moving in that direction |
-| **PWR** | Short press: **lock / unlock** the screen | Hold ~1 second: open a **shut down?** confirmation |
+| **PWR** | Short press: **lock / unlock** the screen | Hold ~1 second: open a **shut down?** confirmation, or switch on when it's off |
 
 A few things worth knowing up front:
 
@@ -498,15 +498,17 @@ still archive individual items manually). Default is 7 days.
 
 ### Display & sound
 
-**Lock screen shows** — **Todos** (the date and your pending Todos, the
-default) or **A photo**: a different photo from the `photos` folder each
-time the screen locks, full screen. With no photos (or no SD card) it
+Two switches. Select one and it flips on or off right away.
+
+**Lock screen photo** — off (the default) shows the date and your pending
+Todos when the screen locks. On shows a different photo from the `photos`
+folder each time it locks, full screen. With no photos (or no SD card) it
 shows the Todos instead.
 
-**Button sounds** — **On** (the default) or **Off**. Off silences the
-clicks when you move or select with the rocker and the sound when a list
-of choices opens. Recording, lock and unlock, start-up, shut-down and
-error sounds still play.
+**Button sounds** — on (the default) or off. Off silences the clicks when
+you move or select with the rocker and the sound when a list of choices
+opens. Recording, lock and unlock, start-up, shut-down and error sounds
+still play.
 
 ### About
 
@@ -572,7 +574,7 @@ on the Home screen in one step rather than needing a second press.
   "+N more pending" line instead of a longer list. If you're all caught
   up, it just says so.
 
-If **Settings → Display & sound → Lock screen shows** is set to **A photo**, the lock
+If **Settings → Display & sound → Lock screen photo** is on, the lock
 screen is a random photo instead, with the battery and lock icon on top.
 
 **Auto-sleep** (when you're not locked, but the device has just been left
@@ -587,14 +589,17 @@ disconnects WiFi; press the Record button or PWR to wake it back up.
 **Shutting down**: hold PWR for about a second. A confirmation appears —
 "Your device will power off. Do you want to continue?" — with **Cancel**
 and **Shut down** options. Confirming clears the screen to white and powers
-the device off, so a switched-off Keepsake looks blank. If it's
-plugged into USB power at the time, it'll actually stay on until you
-unplug the cable — shutting down and unplugging together is what fully
-powers it off on external power.
+the device off, so a switched-off Keepsake looks blank. It switches off even
+while it's plugged in.
+
+**Switching on**: hold PWR for about a second, until the screen flashes. A
+quick tap isn't enough when it's off (that's on purpose, so a bump in a bag
+doesn't start it).
 
 As a last resort, **holding PWR continuously for 6 seconds cuts power
 immediately**, regardless of what the screen is doing — useful if the
-device is ever unresponsive.
+device is ever unresponsive. Then hold PWR for about a second to switch it
+back on.
 
 **Charging**: plug in via USB-C. A **Charging** card with Mochi having a
 snack says how far along it is. It closes by itself after a few seconds, or

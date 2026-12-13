@@ -1296,7 +1296,6 @@ void HandleRecordingSessionEvent(const recording_session_service::Event& event, 
         case recording_session_service::Phase::kAwaitingTagSelection: {
             time_page_runtime::ClearPendingSelectModal();
             settings_todos_page_runtime::ClearPendingSelectModal();
-            settings_display_page_runtime::ClearPendingSelectModal();
             const esp_err_t err =
                 overlay_runtime::ShowSelectModal(BuildRecordingTagSelectModalState());
             FlushOverlayFeedback();
@@ -1763,8 +1762,6 @@ void HandleDispatchedButtonEvent(const button_service::ButtonEventInfo& event)
             !time_page_runtime::HandleSelectModalSubmit(
                 overlay_result.select_modal_selected_index) &&
             !settings_todos_page_runtime::HandleSelectModalSubmit(
-                overlay_result.select_modal_selected_index) &&
-            !settings_display_page_runtime::HandleSelectModalSubmit(
                 overlay_result.select_modal_selected_index) &&
             !settings_topics_page_runtime::HandleItemActionSelection(
                 overlay_result.select_modal_selected_index) &&

@@ -165,7 +165,7 @@ caption. Rename a file to change either.
 
 HEIC and WebP can't be shown directly: Keepsake says so (save them as JPEG, or use the tool).
 
-With **Settings → Display & sound → Lock screen shows: A photo**, the lock screen is a random
+With **Settings → Display & sound → Lock screen photo** on, the lock screen is a random
 photo from the same folder.
 
 ## Books
@@ -276,7 +276,8 @@ down (white screen) rather than leaving it on a page.
 | The board's port is gone after USB drive mode | Firmware before 1.38.1 didn't give USB back to the serial port when you choose Disable OTG mode: restart it (shut down, then hold PWR 1 s). Fixed in #181 |
 | The screen shows Chinese menus | That's the Waveshare factory demo: flash Keepsake |
 | Flashing works but nothing changes on screen | Unplug and plug back in (the reset after flashing doesn't always take over USB) |
-| Frozen, buttons do nothing | Hold PWR 6 seconds (cuts power in hardware), then press PWR |
+| Frozen, buttons do nothing | Hold PWR 6 seconds (cuts power in hardware), then hold PWR about 1 second to switch on |
+| It won't switch on after a shut-down | Hold PWR about 1 second: the power chip ignores presses shorter than 0.5 s when off. Plugged in or not makes no difference |
 | The card isn't seen | It's read at start: restart, or open Books / Photos / Storage. If USB drive mode was on, **Disable OTG mode** |
 | "The setup file has a problem" | Read `.keepsake/provision-problems.txt`, fix the file, restart |
 | A photo says "can't open" | HEIC/WebP: save as JPEG or use the photo tool. "Too big": a smaller copy |

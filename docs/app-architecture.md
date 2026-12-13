@@ -1033,9 +1033,9 @@ and have no counterpart here.
 reached from the shutdown confirmation modal that a long `PWR` press opens. It
 first clears and disables PCF85063 alarm/timer interrupt sources, then calls
 `Axp2101::PowerOff()`, which cuts every rail. On battery the board goes dark
-there and never returns; while VBUS is present the PMIC keeps the rail fed, so
-the call can return with the board still powered -- the log says as much, and
-unplugging USB completes the power-down.
+there and never returns. On USB power it was expected to stay up until unplugged, but on the
+board (2026-12) it switched fully off while plugged in; power-on then needs PWR held at least
+0.5 s (`SetPowerKeyPressOnTime(k512Ms)`).
 ### `firmware/components/services/button_service`
 
 This C++ component owns app-facing button initialization and logging. It uses
