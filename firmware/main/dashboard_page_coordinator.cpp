@@ -95,6 +95,11 @@ void DashboardPageCoordinator::PrepareForShow()
                  static_cast<unsigned>(WelcomePeriodsSinceEpoch()));
     }
     personal_ = app_state_service::Personal();
+    // Voice notes off (#193): Books and Photos only, and no sticky-note icon in the footer.
+    voice_notes_ = app_state_service::VoiceNotesEnabled();
+    navigation_model_ = page_navigation::BuildDashboardPageNavigationModel(
+        voice_notes_ ? epaper_ui::kDashboardMenuItemCount : epaper_ui::kDashboardReadingItemCount,
+        voice_notes_);
     focus_.Configure(navigation_model_.item_count, 0);
 }
 
@@ -146,7 +151,8 @@ epaper_ui::DashboardPageState DashboardPageCoordinator::BuildState() const
     // birthday takes over the whole day.
     const uint32_t rotation = welcome_seed_ + WelcomePeriodsSinceEpoch();
     const bool named = !personal_.friend_name.empty();
-    const std::string prompt = epaper_ui::WelcomeMessageTitle(named ? rotation / 2 : rotation);
+    const std::string prompt =
+        epaper_ui::WelcomeMessageTitle(named ? rotation / 2 : rotation, voice_notes_);
     greeting::Today today;
     bool leap_year = false;
     const time_t now = time(nullptr);
@@ -165,8 +171,13 @@ epaper_ui::DashboardPageState DashboardPageCoordinator::BuildState() const
             : greeting::HomeTitle(personal_.friend_name, personal_.birthday, today, leap_year,
                                   rotation, prompt));
 
+    state.menu_item_count =
+        voice_notes_ ? epaper_ui::kDashboardMenuItemCount : epaper_ui::kDashboardReadingItemCount;
+    state.shows_task_bar = voice_notes_;
     // Empty archive: invite the first capture. Otherwise show the task tracker.
-    if (archive_.recording_count == 0) {
+    if (!voice_notes_) {
+        state.shows_completion_banner = false;
+    } else if (archive_.recording_count == 0) {
         state.shows_completion_banner = true;
         state.completion_banner.icon = EmbeddedIconId::kTaskStart;
         state.completion_banner.message_text = "Capture your first note with the mic";

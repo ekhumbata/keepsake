@@ -139,7 +139,8 @@ struct NavigationModel {
     bool IsRoleSelected(int selected_index, NavigationItemRole role) const;
 };
 
-NavigationModel BuildSettingsPageNavigationModel();
+// voice_notes false leaves out the Todos and Topics rows (#193).
+NavigationModel BuildSettingsPageNavigationModel(bool voice_notes = true);
 NavigationModel BuildWifiPageNavigationModel();
 NavigationModel BuildTimePageNavigationModel();
 NavigationModel BuildSettingsStoragePageNavigationModel();
@@ -147,7 +148,9 @@ NavigationModel BuildSettingsTodosPageNavigationModel();
 NavigationModel BuildSettingsDisplayPageNavigationModel();
 NavigationModel BuildSettingsTopicsPageNavigationModel(int topic_count);
 NavigationModel BuildSettingsAboutPageNavigationModel();
-NavigationModel BuildDashboardPageNavigationModel();
+// menu_item_count: 6, or 2 (Books, Photos) with voice notes off, which also drops the footer's
+// sticky-note item (#193).
+NavigationModel BuildDashboardPageNavigationModel(int menu_item_count = 6, bool show_sticky = true);
 NavigationModel BuildTopicsBrowsePageNavigationModel(int topic_count);
 // with_summarize adds a focusable Summarize button (shown only once the topic has at least one
 // entry), same shape as BuildDetailsPageNavigationModel's with_transcribe.

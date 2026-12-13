@@ -23,7 +23,7 @@ void AddItem(NavigationModel& model,
 // to begin with -- see footer_runtime). Omitting a role here, rather than merely hiding it in the
 // footer's visual LayoutState, keeps UP/DOWN roving focus from landing on an icon the user can't
 // see: IndexOfRole/FooterSelectedIndexForFocus/FocusFooterItem all already tolerate an absent role.
-void AddFooterItems(NavigationModel& model, bool is_home_screen)
+void AddFooterItems(NavigationModel& model, bool is_home_screen, bool show_sticky = true)
 {
     if (is_home_screen) {
         // WiFi and Time no longer have footer icons of their own (reached from the Settings hub
@@ -32,7 +32,9 @@ void AddFooterItems(NavigationModel& model, bool is_home_screen)
         // in would have been exactly the bug this function's own comment above warns about:
         // roving focus landing on an icon the user can't see.
         AddItem(model, NavigationItemSection::kFooter, NavigationItemRole::kFooterSettings, 1);
-        AddItem(model, NavigationItemSection::kFooter, NavigationItemRole::kFooterSticky, 4);
+        if (show_sticky) {
+            AddItem(model, NavigationItemSection::kFooter, NavigationItemRole::kFooterSticky, 4);
+        }
     } else {
         AddItem(model, NavigationItemSection::kFooter, NavigationItemRole::kFooterHome, 0);
     }
@@ -64,7 +66,7 @@ bool NavigationModel::IsRoleSelected(int selected_index, NavigationItemRole role
     return item != nullptr && item->role == role;
 }
 
-NavigationModel BuildSettingsPageNavigationModel()
+NavigationModel BuildSettingsPageNavigationModel(bool voice_notes)
 {
     NavigationModel model = {};
     model.scope = NavigationScope::kSettings;
@@ -81,10 +83,12 @@ NavigationModel BuildSettingsPageNavigationModel()
             NavigationItemRole::kSettingsMenuDisplay, 3);
     AddItem(model, NavigationItemSection::kSettingsPageMenu,
             NavigationItemRole::kSettingsMenuStorage, 4);
-    AddItem(model, NavigationItemSection::kSettingsPageMenu,
-            NavigationItemRole::kSettingsMenuTodos, 5);
-    AddItem(model, NavigationItemSection::kSettingsPageMenu,
-            NavigationItemRole::kSettingsMenuTopics, 6);
+    if (voice_notes) {
+        AddItem(model, NavigationItemSection::kSettingsPageMenu,
+                NavigationItemRole::kSettingsMenuTodos, 5);
+        AddItem(model, NavigationItemSection::kSettingsPageMenu,
+                NavigationItemRole::kSettingsMenuTopics, 6);
+    }
     AddItem(model, NavigationItemSection::kSettingsPageMenu,
             NavigationItemRole::kSettingsMenuAbout, 7);
     AddFooterItems(model, /*is_home_screen=*/false);
@@ -237,17 +241,18 @@ NavigationModel BuildSettingsTopicsPageNavigationModel(int topic_count)
     return model;
 }
 
-NavigationModel BuildDashboardPageNavigationModel()
+NavigationModel BuildDashboardPageNavigationModel(int menu_item_count, bool show_sticky)
 {
     NavigationModel model = {};
     model.scope = NavigationScope::kDashboard;
 
     // Must match epaper_ui::kDashboardMenuItemCount (dashboard_page.h).
-    for (int index = 0; index < 6; ++index) {
+    const int count = menu_item_count < 0 ? 0 : (menu_item_count > 6 ? 6 : menu_item_count);
+    for (int index = 0; index < count; ++index) {
         AddItem(model, NavigationItemSection::kDashboardPageMenu,
                 NavigationItemRole::kDashboardMenuItem, index);
     }
-    AddFooterItems(model, /*is_home_screen=*/true);
+    AddFooterItems(model, /*is_home_screen=*/true, show_sticky);
     return model;
 }
 

@@ -18,14 +18,20 @@ void ResetOnboardingViewed();
 uint8_t ReaderTextSize();
 void SetReaderTextSize(uint8_t size);
 
-// What the lock screen shows (#148): false = the date and pending todos (the default), true =
-// a random photo from /photos (falling back to the todos when there are none).
+// What the lock screen shows (#148): true = a random photo from /photos (the default since
+// #193), falling back to the date (plus pending todos with voice notes on) when there are none;
+// false = that date screen.
 bool LockScreenShowsPhoto();
 void SetLockScreenShowsPhoto(bool photo);
 
 // Button sounds (#163): the clicks on menu presses. On by default.
 bool ButtonSoundsEnabled();
 void SetButtonSoundsEnabled(bool enabled);
+
+// Voice notes (#193): recording, notes, todos, follow-ups and topics. Off by default (the
+// person this is for won't use them); the setup file's "voice_notes" turns them on or off.
+bool VoiceNotesEnabled();
+void SetVoiceNotesEnabled(bool enabled);
 
 // Auto-lock (#190): minutes with no buttons and no motion before Keepsake locks itself.
 // 5, 10 (the default), 30, or 0 for never. NextAutoLockMinutes() is the next choice in that

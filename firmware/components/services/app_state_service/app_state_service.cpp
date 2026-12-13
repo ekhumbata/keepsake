@@ -1,5 +1,7 @@
 #include "app_state_service.h"
 
+#include <atomic>
+
 #include "esp_log.h"
 #include "nvs.h"
 
@@ -13,6 +15,7 @@ constexpr const char* kReaderTextSizeKey = "text_size";
 constexpr uint8_t kDefaultReaderTextSize = 1;
 constexpr const char* kLockScreenPhotoKey = "lock_photo";
 constexpr const char* kAutoLockKey = "auto_lock";
+constexpr const char* kVoiceNotesKey = "voice_notes";
 constexpr uint8_t kDefaultAutoLockMinutes = 10;
 
 bool IsAutoLockChoice(uint8_t minutes)
@@ -119,11 +122,11 @@ bool LockScreenShowsPhoto()
 {
     nvs_handle_t handle = 0;
     if (nvs_open(kNvsNamespace, NVS_READONLY, &handle) != ESP_OK) {
-        return false;
+        return true;
     }
-    uint8_t value = 0;
+    uint8_t value = 1;
     if (nvs_get_u8(handle, kLockScreenPhotoKey, &value) != ESP_OK) {
-        value = 0;
+        value = 1;  // a photo by default (#193)
     }
     nvs_close(handle);
     return value == 1;
@@ -139,6 +142,41 @@ void SetLockScreenShowsPhoto(bool photo)
     if (nvs_set_u8(handle, kLockScreenPhotoKey, photo ? 1 : 0) == ESP_OK) {
         (void)nvs_commit(handle);
     }
+    nvs_close(handle);
+}
+
+// Read on every footer and Home rebuild, so kept in memory after the first read.
+std::atomic<int> s_voice_notes_cached{-1};
+
+bool VoiceNotesEnabled()
+{
+    const int cached = s_voice_notes_cached.load();
+    if (cached >= 0) {
+        return cached == 1;
+    }
+    uint8_t value = 0;
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READONLY, &handle) == ESP_OK) {
+        if (nvs_get_u8(handle, kVoiceNotesKey, &value) != ESP_OK) {
+            value = 0;
+        }
+        nvs_close(handle);
+    }
+    s_voice_notes_cached.store(value == 1 ? 1 : 0);
+    return value == 1;
+}
+
+void SetVoiceNotesEnabled(bool enabled)
+{
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READWRITE, &handle) != ESP_OK) {
+        ESP_LOGW(kTag, "Voice notes setting: nvs_open failed");
+        return;
+    }
+    if (nvs_set_u8(handle, kVoiceNotesKey, enabled ? 1 : 0) == ESP_OK) {
+        (void)nvs_commit(handle);
+    }
+    s_voice_notes_cached.store(enabled ? 1 : 0);
     nvs_close(handle);
 }
 

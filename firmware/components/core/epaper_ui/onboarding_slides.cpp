@@ -28,13 +28,22 @@ std::vector<OnboardingSlide> OnboardingSlides(const OnboardingContext& context)
     slides.push_back({"Find your way",
                       "Tilt the rocker up or down to move, and press it in to choose.",
                       GetImage(EmbeddedImageId::kSlide3)});
-    slides.push_back({"Back, and voice notes",
-                      std::string("A quick press of the Record button goes back. Hold it to "
-                                  "leave yourself a voice note.") +
-                          (context.ai_enabled ? " Keepsake writes it down for you." : ""),
-                      GetImage(EmbeddedImageId::kSlide2)});
+    if (context.voice_notes) {
+        slides.push_back({"Back, and voice notes",
+                          std::string("A quick press of the Record button goes back. Hold it to "
+                                      "leave yourself a voice note.") +
+                              (context.ai_enabled ? " Keepsake writes it down for you." : ""),
+                          GetImage(EmbeddedImageId::kSlide2)});
+    } else {
+        slides.push_back({"Going back",
+                          "The button under the power button is Back: a quick press takes you "
+                          "back a step.",
+                          GetImage(EmbeddedImageId::kSlide2)});
+    }
     slides.push_back({"Rest and power",
-                      "Keepsake rests when you leave it be; press Record to wake it. To turn it "
+                      std::string("Keepsake rests when you leave it be; press ") +
+                          (context.voice_notes ? "Record" : "Back") +
+                          " to wake it. To turn it "
                       "off, hold the power button for about a second.",
                       GetImage(EmbeddedImageId::kSlide4)});
     if (context.wifi_ready) {

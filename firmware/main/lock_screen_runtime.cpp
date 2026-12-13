@@ -98,6 +98,7 @@ bool RebuildDateStateLocked(bool force)
 
     s_state.weekday_text = std::move(weekday_text);
     s_state.date_text = std::move(date_text);
+    s_state.shows_todos = app_state_service::VoiceNotesEnabled();  // #193
     s_last_minute_key = minute_key;
     return true;
 }
@@ -466,6 +467,9 @@ esp_err_t SyncClockState(bool request_refresh_if_active)
 
 esp_err_t RefreshTodoSummary()
 {
+    if (!app_state_service::VoiceNotesEnabled()) {
+        return ESP_OK;  // no todo list to show (#193): skip the SD scan
+    }
     if (!s_todo_summary_refresh_in_flight.exchange(true, std::memory_order_relaxed)) {
         const BaseType_t created = xTaskCreatePinnedToCore(TodoSummaryWorkerTask,
                                                            "lockscr_todos",

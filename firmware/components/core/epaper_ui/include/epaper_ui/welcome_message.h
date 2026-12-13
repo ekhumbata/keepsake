@@ -36,7 +36,8 @@ struct WelcomeMessageStyle {
 };
 
 // Returns the title variant text for a rotating greeting, indexed by seed.
-std::string WelcomeMessageTitle(uint32_t seed);
+// The rotating Home prompt; reading ones only when voice notes are off (#193).
+std::string WelcomeMessageTitle(uint32_t seed, bool voice_notes = true);
 int WelcomeMessageTitleCount();
 
 UiRect WelcomeMessageBounds(int origin_x,

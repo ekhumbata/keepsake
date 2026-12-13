@@ -46,9 +46,14 @@ ProgressBarStyle ProgressStyle(int width)
     return style;
 }
 
+int ItemCount(const DashboardPageState& state)
+{
+    return std::clamp(state.menu_item_count, 0, kDashboardMenuItemCount);
+}
+
 MenuContainerState MenuState(const DashboardPageState& state)
 {
-    return {state.menu.selected_index, kDashboardMenuItemCount};
+    return {state.menu.selected_index, ItemCount(state)};
 }
 
 MenuContainerStyle MenuStyle(int width)
@@ -72,6 +77,7 @@ constexpr int kMoreArrowGap = 4;  // between the "more above" arrow and the firs
 struct Layout {
     UiRect welcome = {};
     bool shows_banner = false;
+    bool shows_task_bar = true;
     UiRect middle = {};
     int menu_y = 0;
     // The rows drawn: [first_row, first_row + visible_rows), the rest scrolled away.
@@ -88,8 +94,11 @@ Layout BuildLayout(int portrait_width, int portrait_height, const DashboardPageS
     layout.welcome =
         WelcomeMessageBounds(kMargin, content_top, state.welcome_message, WelcomeStyle(page_width));
     const int middle_y = layout.welcome.bottom() + kWelcomeMiddleGap;
-    layout.shows_banner = state.shows_completion_banner;
-    if (layout.shows_banner) {
+    layout.shows_banner = state.shows_task_bar && state.shows_completion_banner;
+    layout.shows_task_bar = state.shows_task_bar;
+    if (!state.shows_task_bar) {
+        layout.middle = {kMargin, middle_y, page_width, 0};
+    } else if (layout.shows_banner) {
         layout.middle = CompletionBannerBounds(kMargin, middle_y, state.completion_banner,
                                                BannerStyle(page_width));
     } else {
@@ -101,18 +110,19 @@ Layout BuildLayout(int portrait_width, int portrait_height, const DashboardPageS
     // As many rows as fit above the footer; the window follows the selection (#162).
     const int footer_top = portrait_height - design::global_footer::kBottomPadding -
                            design::global_footer::kButtonSize - kMenuFooterGap;
+    const int count = ItemCount(state);
     int fit = std::max(1, (footer_top - layout.menu_y) / design::menu_item::kHeight);
-    if (fit < kDashboardMenuItemCount) {
+    if (fit < count) {
         // Scrolling: leave room above the rows for the "more above" arrow, clear of the
         // progress bar or banner.
         layout.menu_y += kMoreArrowHeight + kMoreArrowGap;
         fit = std::max(1, (footer_top - layout.menu_y) / design::menu_item::kHeight);
     }
-    layout.visible_rows = std::min(fit, kDashboardMenuItemCount);
+    layout.visible_rows = std::min(fit, count);
     const int selected = state.menu.selected_index;
     if (selected >= layout.visible_rows) {
         layout.first_row = std::min(selected - layout.visible_rows + 1,
-                                    kDashboardMenuItemCount - layout.visible_rows);
+                                    count - layout.visible_rows);
     }
     return layout;
 }
@@ -177,7 +187,7 @@ UiRect DashboardMenuItemBounds(int portrait_width,
                                const DashboardPageState& state,
                                int index)
 {
-    if (index < 0 || index >= kDashboardMenuItemCount) {
+    if (index < 0 || index >= ItemCount(state)) {
         return {};
     }
     const Layout layout = BuildLayout(portrait_width, portrait_height, state);
@@ -198,7 +208,7 @@ bool HitTestDashboardMenuItem(int portrait_width,
     if (index != nullptr) {
         *index = -1;
     }
-    for (int candidate = 0; candidate < kDashboardMenuItemCount; ++candidate) {
+    for (int candidate = 0; candidate < ItemCount(state); ++candidate) {
         const UiRect bounds =
             DashboardMenuItemBounds(portrait_width, portrait_height, state, candidate);
         if (!bounds.IsEmpty() && bounds.Contains(x, y)) {
@@ -236,7 +246,9 @@ void DrawDashboardPage(uint8_t* framebuffer,
                        layout.welcome.x, layout.welcome.y, state.welcome_message,
                        WelcomeStyle(page_width));
 
-    if (layout.shows_banner) {
+    if (!layout.shows_task_bar) {
+        // Voice notes off (#193): no task bar, the menu sits under the greeting.
+    } else if (layout.shows_banner) {
         DrawCompletionBanner(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
                              layout.middle.x, layout.middle.y, state.completion_banner,
                              BannerStyle(page_width));
@@ -273,7 +285,7 @@ void DrawDashboardPage(uint8_t* framebuffer,
         DrawMoreArrow(framebuffer, raw_width, raw_height, portrait_width, portrait_height, arrow_x,
                       layout.menu_y - kMoreArrowHeight - kMoreArrowGap, /*up=*/true);
     }
-    if (last_row < kDashboardMenuItemCount - 1) {
+    if (last_row < ItemCount(state) - 1) {
         DrawMoreArrow(framebuffer, raw_width, raw_height, portrait_width, portrait_height, arrow_x,
                       layout.menu_y + layout.visible_rows * design::menu_item::kHeight + 1,
                       /*up=*/false);

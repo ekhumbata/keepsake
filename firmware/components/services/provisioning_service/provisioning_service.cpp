@@ -188,6 +188,9 @@ bool Apply(const provisioning::Provision& provision)
     } else if (!provision.welcome_message.empty()) {
         app_state_service::MarkWelcomeNoteShown(false);  // a new note: show it once (#85)
     }
+    if (provision.voice_notes_given) {
+        app_state_service::SetVoiceNotesEnabled(provision.voice_notes);
+    }
     if (provision.show_intro) {
         // Set up now, given later (#161): the introduction and welcome note wait for the next
         // start, as if it were new.

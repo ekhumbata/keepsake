@@ -22,8 +22,10 @@ details 2fceeb80
 follow_up 598654cd
 home b70e1915
 home_menu_scrolled 14b688e6
+home_voice_off 5c0393f8
 home_weather c7b09dfb
 lock_screen 72ee2da4
+lock_screen_date 319491f2
 lock_screen_photo fb7ed0e4
 notes f3037bb7
 notes_empty eac3007f
@@ -54,6 +56,7 @@ settings_display 8c788d41
 settings_storage 638d3036
 settings_todos de0ba4f1
 settings_topics f8b07ede
+settings_voice_off 5c1a5e2d
 time 252ccbc2
 todos f30676f8
 topic_entries 2ce9a1a2
