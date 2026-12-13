@@ -24,6 +24,14 @@ via `git log`, not backfilled here.
 
 ### Fixed
 
+- **The USB serial port comes back after USB drive mode** (#181). Leaving drive mode
+  uninstalled TinyUSB but left the S3's internal USB PHY routed to the OTG controller, so
+  the console port (and flashing without download mode) was gone until a restart. Leaving
+  drive mode now claims the PHY for USB-Serial-JTAG again (`usb_new_phy`), and releases it
+  just before drive mode needs it.
+
+### Fixed
+
 - Home's "more above" arrow sat on the edge of the progress bar or banner when the menu
   scrolled (#162): the menu now leaves a little room above its rows for it.
 

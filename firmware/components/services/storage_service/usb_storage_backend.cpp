@@ -5,6 +5,7 @@
 
 #include "driver/sdmmc_host.h"
 #include "esp_log.h"
+#include "esp_private/usb_phy.h"
 #include "sdmmc_cmd.h"
 #include "tinyusb.h"
 #include "tinyusb_default_config.h"
@@ -80,6 +81,42 @@ esp_err_t InitializeCardLocked()
     return ESP_OK;
 }
 
+// The S3 has one internal USB PHY. TinyUSB (USB drive mode) takes it for the OTG controller,
+// and uninstalling TinyUSB doesn't give it back, so the USB-Serial-JTAG port (the console,
+// flashing without download mode) stayed gone until a restart (#181). Claiming the PHY for
+// USB-Serial-JTAG routes it back; the handle is released again just before drive mode needs
+// the PHY.
+usb_phy_handle_t s_serial_jtag_phy = nullptr;
+
+void ReturnPhyToSerialJtag()
+{
+    if (s_serial_jtag_phy != nullptr) {
+        return;
+    }
+    usb_phy_config_t config = {};
+    config.controller = USB_PHY_CTRL_SERIAL_JTAG;
+    config.target = USB_PHY_TARGET_INT;
+    const esp_err_t err = usb_new_phy(&config, &s_serial_jtag_phy);
+    if (err != ESP_OK) {
+        s_serial_jtag_phy = nullptr;
+        ESP_LOGW(kTag, "Giving USB back to the serial port failed: %s", esp_err_to_name(err));
+        return;
+    }
+    ESP_LOGI(kTag, "USB handed back to the serial port");
+}
+
+void ReleaseSerialJtagPhy()
+{
+    if (s_serial_jtag_phy == nullptr) {
+        return;
+    }
+    const esp_err_t err = usb_del_phy(s_serial_jtag_phy);
+    if (err != ESP_OK) {
+        ESP_LOGW(kTag, "Releasing the serial port's USB PHY failed: %s", esp_err_to_name(err));
+    }
+    s_serial_jtag_phy = nullptr;
+}
+
 // Idempotent teardown, also used as the failure unwind for a partial enter.
 void CleanupLocked()
 {
@@ -97,6 +134,7 @@ void CleanupLocked()
             ESP_LOGW(kTag, "Uninstall TinyUSB driver failed: %s", esp_err_to_name(err));
         }
         s_driver_installed = false;
+        ReturnPhyToSerialJtag();
     }
 
     if (s_card != nullptr) {
@@ -146,6 +184,7 @@ esp_err_t EnterUsbMode()
         return err;
     }
 
+    ReleaseSerialJtagPhy();  // a previous drive-mode exit claimed the PHY for the console
     tinyusb_config_t tusb_cfg = TINYUSB_DEFAULT_CONFIG();
     err = tinyusb_driver_install(&tusb_cfg);
     if (err != ESP_OK) {
