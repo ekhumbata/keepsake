@@ -2,8 +2,10 @@
 
 #include <esp_audio_dec_default.h>
 #include <esp_audio_simple_dec_default.h>
+#include <esp_heap_caps.h>
 #include <esp_log.h>
 #include <esp_timer.h>
+#include <freertos/idf_additions.h>
 
 #include "cpu_boost.h"
 
@@ -24,12 +26,15 @@ void SystemSoundServiceImpl::Initialize(AudioCodec* codec) {
     if (!task_started_) {
         esp_audio_dec_register_default();
         esp_audio_simple_dec_register_default();
-        xTaskCreatePinnedToCore(
+        // Stack in PSRAM (#150): 8 KB that internal RAM can't spare. The task only copies
+        // decoded PCM (already PSRAM) to the codec and never touches flash; a flash
+        // operation (NVS, OTA) from a PSRAM stack asserts, so keep it that way.
+        xTaskCreatePinnedToCoreWithCaps(
             [](void* arg) {
                 static_cast<SystemSoundServiceImpl*>(arg)->PlaybackTask();
             },
             "system_sound_service", 8192, this, kPlaybackTaskPriority, &task_handle_,
-            kPlaybackTaskCore);
+            kPlaybackTaskCore, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
         task_started_ = task_handle_ != nullptr;
     }
 

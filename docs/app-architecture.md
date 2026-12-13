@@ -824,6 +824,17 @@ The mapping intentionally keeps long-running SD work below input and audio
 capture. Future tasks should be added to `task_config` first, with a short
 ownership rationale, rather than using local priority/core literals.
 
+**Task stacks and internal RAM (#150).** `xTaskCreate` stacks come out of internal RAM,
+which is the scarce kind on this board (under 200 KB of heap at boot, against 7+ MB of
+PSRAM). A task that never touches flash can have its stack in PSRAM instead, with
+`xTaskCreatePinnedToCoreWithCaps(..., MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)`:
+`photo_prep` (12 KB) and `system_sound_service` (8 KB) do. "Touches flash" means any NVS
+read or write, OTA, `esp_partition_*` or the core dump: a flash operation turns the cache
+off, and from a PSRAM stack it asserts. A task that runs settings callbacks, network jobs
+(OTA) or the self-test (NVS) keeps an internal stack. Large static buffers that only the
+CPU touches go in PSRAM with `EXT_RAM_BSS_ATTR` (the display's 48 KB underlay snapshot);
+DMA buffers (the panel's SPI staging buffer) and anything an interrupt reads stay internal.
+
 Driver-specific wiring should stay out of `firmware/main/`; app startup should call
 service-level APIs instead. Add product-specific sequencing in `app_shell`, not
 inside reusable components.
