@@ -83,6 +83,8 @@ jobs:
         run: |
           . "$IDF_PATH/export.sh"
           idf.py size | tee build/size.txt
+          # Per-component and per-symbol RAM use, for chasing internal DRAM (#150).
+          idf.py size-components > build/size-components.txt
           {
             echo '### Firmware size'
             echo '```'
@@ -101,5 +103,9 @@ jobs:
             firmware/build/flash_args
             firmware/build/flasher_args.json
             firmware/build/build.log
+            firmware/build/size.txt
+            firmware/build/size-components.txt
+            firmware/build/chroninkle.map
+            firmware/build/chroninkle.elf
           if-no-files-found: error
           retention-days: 30

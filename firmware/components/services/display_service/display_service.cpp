@@ -27,6 +27,7 @@
 #include "epaper_ui/topic_summary_page.h"
 #include "epaper_ui/wifi_page.h"
 #include "epaper_panel.h"
+#include "esp_attr.h"
 #include "esp_check.h"
 #include "esp_log.h"
 #include "chroninkle_task_config.h"
@@ -111,7 +112,10 @@ epaper_ui::CardModalState s_card_modal_state = {};
 epaper_ui::SelectModalState s_select_modal_state = {};
 epaper_ui::ToastState s_toast_state = {};
 epaper_ui::StickyNoteState s_sticky_note_state = {};
-std::array<uint8_t, WAVESHARE_EPD_BUFFER_LEN> s_underlay_snapshot = {};
+// PSRAM (#150): 48 KB, the largest static buffer in the firmware, and internal RAM was short
+// of it. It's only memcpy'd to and from the panel framebuffer (already PSRAM) by the display
+// task: no DMA and no interrupt touches it. Zeroed at start-up like any .bss.
+EXT_RAM_BSS_ATTR std::array<uint8_t, WAVESHARE_EPD_BUFFER_LEN> s_underlay_snapshot;
 bool s_underlay_snapshot_valid = false;
 
 struct RenderSnapshot {

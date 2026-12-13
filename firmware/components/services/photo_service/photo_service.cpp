@@ -11,7 +11,9 @@
 
 #include "chroninkle_task_config.h"
 #include "esp_log.h"
+#include "esp_heap_caps.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/idf_additions.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "nvs.h"
@@ -290,9 +292,13 @@ esp_err_t Init()
     if (s_queue == nullptr) {
         return ESP_ERR_NO_MEM;
     }
-    if (xTaskCreatePinnedToCore(Worker, "photo_prep", kWorkerStackBytes, nullptr,
-                                chroninkle_task_config::kPriorityPhotoPrepare, nullptr,
-                                chroninkle_task_config::kAppCore) != pdPASS) {
+    // Stack in PSRAM (#150): 12 KB that internal RAM can't spare. The worker only reads and
+    // writes the SD card and decodes; it never touches flash (NVS is written by
+    // RememberIndex, on the caller's task), and a flash operation from a PSRAM stack asserts.
+    if (xTaskCreatePinnedToCoreWithCaps(Worker, "photo_prep", kWorkerStackBytes, nullptr,
+                                        chroninkle_task_config::kPriorityPhotoPrepare, nullptr,
+                                        chroninkle_task_config::kAppCore,
+                                        MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;
