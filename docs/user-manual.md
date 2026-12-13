@@ -341,9 +341,10 @@ show up here (see [Copying books and photos from a computer](#copying-books-and-
   than a short one). Pages turn straight from one chapter into the
   next. Headings, bold and italic text, lists and scene breaks are shown, and
   pictures appear as a framed caption.
-- If a book can't be opened, the reader says why in plain words instead: it's
-  locked by the store or library it came from (DRM), it's damaged (try copying it
-  again), or it isn't a book Keepsake can read.
+- If a book can't be opened, Bookworm shows a card that says why in plain
+  words: it's locked by the store or library it came from (DRM), it's a PDF or a
+  Kindle file (even if it's been renamed to `.epub`), it's damaged (try copying it
+  again), or it isn't a book Keepsake can read. **Back** returns to your books.
 - **Press the rocker in** while reading to open the reader menu:
   - **Contents** (EPUB books) lists the chapters, with the one you're in
     highlighted; pick one to jump straight to it.
