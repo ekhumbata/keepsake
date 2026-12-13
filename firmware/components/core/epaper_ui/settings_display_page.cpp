@@ -20,7 +20,7 @@ constexpr int kValuePillPadding = design::spacing::k16;
 constexpr int kValuePillBorder = design::toggle::kThumbBorderThickness;
 
 struct Layout {
-    UiRect lock_screen_toggle = {};
+    UiRect lock_screen = {};
     UiRect auto_lock = {};
     UiRect button_sounds_toggle = {};
     UiRect back = {};
@@ -37,10 +37,10 @@ Layout BuildLayout(int portrait_width, int portrait_height, const SettingsDispla
     (void)state;
     MenuToggleStyle toggle_style = {};
     toggle_style.width = page_width;
-    const UiRect lock_screen_toggle =
+    const UiRect lock_screen =
         MenuToggleBounds(page_x, title_bottom + kHeadingBottomPadding, toggle_style);
     // Same row height as the switches, so the three line up.
-    const UiRect auto_lock = MenuToggleBounds(page_x, lock_screen_toggle.bottom(), toggle_style);
+    const UiRect auto_lock = MenuToggleBounds(page_x, lock_screen.bottom(), toggle_style);
     const UiRect button_sounds_toggle =
         MenuToggleBounds(page_x, auto_lock.bottom(), toggle_style);
 
@@ -51,7 +51,7 @@ Layout BuildLayout(int portrait_width, int portrait_height, const SettingsDispla
         ButtonBounds(page_x, button_sounds_toggle.bottom() + kBackButtonGap, state.back, back_style);
 
     return {
-        .lock_screen_toggle = lock_screen_toggle,
+        .lock_screen = lock_screen,
         .auto_lock = auto_lock,
         .button_sounds_toggle = button_sounds_toggle,
         .back = back,
@@ -111,8 +111,8 @@ UiRect SettingsDisplayPageItemBounds(int portrait_width,
 {
     const Layout layout = BuildLayout(portrait_width, portrait_height, state);
     switch (item) {
-        case SettingsDisplayPageItemId::kLockScreenToggle:
-            return layout.lock_screen_toggle;
+        case SettingsDisplayPageItemId::kLockScreenValue:
+            return layout.lock_screen;
         case SettingsDisplayPageItemId::kAutoLockValue:
             return layout.auto_lock;
         case SettingsDisplayPageItemId::kButtonSoundsToggle:
@@ -137,7 +137,7 @@ bool HitTestSettingsDisplayPageItem(int portrait_width,
     }
 
     constexpr SettingsDisplayPageItemId kItems[] = {
-        SettingsDisplayPageItemId::kLockScreenToggle,
+        SettingsDisplayPageItemId::kLockScreenValue,
         SettingsDisplayPageItemId::kAutoLockValue,
         SettingsDisplayPageItemId::kButtonSoundsToggle,
         SettingsDisplayPageItemId::kBack,
@@ -180,10 +180,9 @@ void DrawSettingsDisplayPage(uint8_t* framebuffer,
                        title_x, title_y, state.title_text, kTitleRole, design::color::kBlack);
 
     MenuToggleStyle toggle_style = {};
-    toggle_style.width = layout.lock_screen_toggle.width;
-    DrawMenuToggle(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
-                   layout.lock_screen_toggle.x, layout.lock_screen_toggle.y,
-                   state.lock_screen_toggle, toggle_style);
+    toggle_style.width = layout.lock_screen.width;
+    DrawValueRow(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
+                 layout.lock_screen, state.lock_screen);
     DrawValueRow(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
                  layout.auto_lock, state.auto_lock);
     DrawMenuToggle(framebuffer, raw_width, raw_height, portrait_width, portrait_height,

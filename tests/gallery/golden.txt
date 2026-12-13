@@ -27,7 +27,10 @@ home_menu_scrolled 14b688e6
 home_voice_off 5c0393f8
 home_weather c7b09dfb
 lock_screen 72ee2da4
+lock_screen_ambient 1413bbef
 lock_screen_date 319491f2
+lock_screen_night 698f1b3d
+lock_screen_no_clock 10e31e69
 lock_screen_photo fb7ed0e4
 notes f3037bb7
 notes_empty eac3007f
@@ -54,7 +57,7 @@ settings d38038ff
 settings_about 1b97aef4
 settings_about_note b76ca460
 settings_about_update_ready eb8b6a5c
-settings_display 8c788d41
+settings_display dc0c7755
 settings_storage 638d3036
 settings_todos de0ba4f1
 settings_topics f8b07ede

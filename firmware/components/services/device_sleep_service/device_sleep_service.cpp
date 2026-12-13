@@ -562,6 +562,8 @@ const char* ActionName(Action action)
             return "wake_from_light_sleep";
         case Action::kAutoLock:
             return "auto_lock";
+        case Action::kClockTick:
+            return "clock_tick";
         default:
             return "unknown";
     }

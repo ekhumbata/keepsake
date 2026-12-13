@@ -77,6 +77,9 @@ void* s_shutdown_pending_context = nullptr;
 std::atomic<AutoLockHandler> s_auto_lock_handler = nullptr;
 std::atomic<void*> s_auto_lock_context = nullptr;
 std::atomic<uint32_t> s_auto_power_off_seconds = 0;
+// The clock lock screen's repaint timer while the display rests (#38). Light sleep can't run
+// esp_timer callbacks, so it uses its own timer wake instead (EnterLightSleep).
+esp_timer_handle_t s_clock_tick_timer = nullptr;
 std::atomic<AutoPowerOffHandler> s_auto_power_off_handler = nullptr;
 std::atomic<void*> s_auto_power_off_context = nullptr;
 std::atomic<bool> s_wake_gesture_active = false;
@@ -375,6 +378,9 @@ bool AutoPowerOffDelay(uint64_t* out_delay_us)
         s_auto_power_off_skipped_this_sleep) {
         return false;
     }
+    if (lock_screen_runtime::ClockActive()) {
+        return false;  // a switched-off clock would show the wrong time (#38)
+    }
     if (UsbPowerPresent()) {
         return false;  // plugged in (or unknown): light sleep only, as before
     }
@@ -479,15 +485,32 @@ esp_err_t EnterLightSleep()
         // On battery, wake by timer when the auto power-off falls due (#81).
         uint64_t power_off_in_us = 0;
         const bool power_off_armed = AutoPowerOffDelay(&power_off_in_us);
-        if (power_off_armed) {
-            (void)esp_sleep_enable_timer_wakeup(power_off_in_us);
+        // The clock lock screen wakes briefly to repaint (#38).
+        const uint64_t clock_in_us =
+            static_cast<uint64_t>(lock_screen_runtime::SecondsUntilClockTick()) * 1000000ULL;
+        const bool clock_armed = clock_in_us > 0;
+        const bool timer_armed = power_off_armed || clock_armed;
+        if (timer_armed) {
+            (void)esp_sleep_enable_timer_wakeup(
+                power_off_armed && clock_armed ? std::min(power_off_in_us, clock_in_us)
+                                               : (power_off_armed ? power_off_in_us
+                                                                  : clock_in_us));
         }
         sleep_err = esp_light_sleep_start();
-        if (power_off_armed) {
+        if (timer_armed) {
             (void)esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_TIMER);
         }
         if (sleep_err != ESP_OK || esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_TIMER) {
             break;
+        }
+        if (clock_armed && !(power_off_armed && power_off_in_us <= clock_in_us)) {
+            // Repaint the clock and go straight back to sleep: no Wi-Fi, no SD, no buttons.
+            const esp_err_t tick_err = lock_screen_runtime::ClockTick();
+            if (tick_err != ESP_OK) {
+                ESP_LOGW(kTag, "Clock tick in light sleep failed: %s",
+                         esp_err_to_name(tick_err));
+            }
+            continue;
         }
         // Nobody touched it: switch off. Doesn't return when it works. Plugged in since (or
         // the power-off failed), it goes back to sleep without the timer and wakes normally.
@@ -556,6 +579,34 @@ esp_err_t EnterLightSleep()
     return sleep_err == ESP_OK ? restore_err : sleep_err;
 }
 
+void OnClockTickTimer(void*)
+{
+    device_sleep_service::Event event = {};
+    event.action = device_sleep_service::Action::kClockTick;
+    HandleAutoSleepEvent(event, nullptr);
+}
+
+// Arms the clock lock screen's next repaint, if the clock is showing (#38).
+void ArmClockTick()
+{
+    const uint32_t seconds = lock_screen_runtime::SecondsUntilClockTick();
+    if (seconds == 0) {
+        return;
+    }
+    if (s_clock_tick_timer == nullptr) {
+        esp_timer_create_args_t args = {};
+        args.callback = &OnClockTickTimer;
+        args.dispatch_method = ESP_TIMER_TASK;
+        args.name = "clock_tick";
+        if (esp_timer_create(&args, &s_clock_tick_timer) != ESP_OK) {
+            s_clock_tick_timer = nullptr;
+            return;
+        }
+    }
+    (void)esp_timer_stop(s_clock_tick_timer);
+    (void)esp_timer_start_once(s_clock_tick_timer, static_cast<uint64_t>(seconds) * 1000000ULL);
+}
+
 // The display-sleep sequence: the status bar's sleep indicator, then the panel's own sleep.
 esp_err_t RestDisplay()
 {
@@ -568,6 +619,7 @@ esp_err_t RestDisplay()
     }
     const esp_err_t sleep_err = display_service::EnterDisplaySleep();
     power_log_runtime::EnterStage(1);
+    ArmClockTick();  // the clock lock screen keeps time while the screen rests (#38)
     return sleep_err;
 }
 
@@ -583,6 +635,16 @@ void ProcessAutoSleepEvent(const device_sleep_service::Event& event)
     switch (event.action) {
         case device_sleep_service::Action::kEnterDisplaySleep:
             err = RestDisplay();
+            break;
+        case device_sleep_service::Action::kClockTick:
+            // While the display rests; in light sleep, EnterLightSleep's timer wake does it.
+            if (!lock_screen_runtime::ClockActive() ||
+                device_sleep_service::GetSnapshot().runtime.stage ==
+                    device_sleep_service::Stage::kLightSleeping) {
+                return;
+            }
+            err = lock_screen_runtime::ClockTick();
+            ArmClockTick();
             break;
         case device_sleep_service::Action::kAutoLock: {
             const AutoLockHandler handler = s_auto_lock_handler.load();

@@ -54,6 +54,20 @@ the same input/output state, volume and mute, and enables the amp last. Read/Wri
 lock for the whole transfer, so the close waits for a sound still being written. Only light
 sleep does this; the per-sound PA toggling rejected earlier (it clipped cues) is not back.
 
+## Clock Lock Screen Ticks (#38)
+
+With Settings -> Display & sound -> Lock screen on Clock, the lock screen repaints itself on
+every 5-minute mark by day and once at the end of the night (`lock_screen_runtime::
+SecondsUntilClockTick()`, night 23:00-07:00 with no updates). `lock_screen_runtime::ClockTick()`
+rebuilds the state and calls `display_service::RepaintWhileAsleep()`: a fast full refresh (the
+panel's deep sleep drops its RAM) and straight back into panel sleep.
+
+- Display resting: `RestDisplay()` arms a one-shot `esp_timer`; its callback queues
+  `Action::kClockTick` on the auto-sleep task, which ticks and re-arms.
+- Light sleep: esp_timer can't run, so `EnterLightSleep()` adds a timer wake for the next tick.
+  A clock wake ticks and goes straight back to sleep (no Wi-Fi, SD remount or buttons).
+- Auto power-off is skipped while the clock shows: a switched-off clock shows the wrong time.
+
 ## Auto-Lock (#190)
 
 `device_sleep_service::SetAutoLockTimeoutSeconds()` (from Settings -> Display & sound ->

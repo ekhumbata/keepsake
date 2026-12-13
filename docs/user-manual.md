@@ -519,10 +519,18 @@ still archive individual items manually). Default is 7 days.
 
 Select a setting and it changes right away, no extra screen.
 
-**Lock screen photo** — on (the default) shows a different photo from the
-`photos` folder each time it locks, full screen. Off, or with no photos (or
-no SD card), it shows the day and date instead, plus your pending Todos when
-voice notes are on.
+**Lock screen** — what shows while it's locked; each press moves to the next:
+- **Photo** (the default): a different photo from the `photos` folder each
+  time it locks, full screen. With no photos (or no SD card) it shows the
+  date instead.
+- **Clock**: a big clock, the date, the weather and today's high and low,
+  the temperature and humidity indoors, and this month's calendar. It keeps
+  itself up to date every 5 minutes while Keepsake rests (a quick blink each
+  time). From 11 pm to 7 am it shows "Good night" with a sleeping Mochi and
+  doesn't update. With the clock showing, Keepsake doesn't switch itself off
+  after 2 hours (a switched-off clock would show the wrong time), so it uses a
+  little more battery.
+- **Date**: the day and date, plus your pending Todos when voice notes are on.
 
 **Auto-lock** — how long Keepsake waits, left alone, before it locks
 itself: **5 min**, **10 min** (the default), **30 min** or **Never**. Each
@@ -596,7 +604,9 @@ to shut down, or while it's a USB drive.
 on the Home screen in one step rather than needing a second press.
 
 **The lock screen itself** is a photo (see below). Without one it shows
-the day and date, big, in the middle; with voice notes on it shows instead:
+the day and date, big, in the middle (or, before the clock has ever been set
+over Wi-Fi, a hello and a note that the date comes with Wi-Fi); with voice notes
+on it shows instead:
 - The current weekday and date.
 - A **"TO-DO"** heading — or **"TO-DO - N PENDING"** if you have pending
   Todos — followed by up to five of them (anything flagged as a
@@ -604,7 +614,7 @@ the day and date, big, in the middle; with voice notes on it shows instead:
   "+N more pending" line instead of a longer list. If you're all caught
   up, it just says so.
 
-With **Settings → Display & sound → Lock screen photo** on (the default), the
+With **Settings → Display & sound → Lock screen** on **Photo** (the default), the
 lock screen is a random photo, with the battery and lock icon on top.
 
 **Auto-sleep** (when you're not locked, but the device has just been left

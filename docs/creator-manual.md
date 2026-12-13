@@ -166,7 +166,7 @@ caption. Rename a file to change either.
 
 HEIC and WebP can't be shown directly: Keepsake says so (save them as JPEG, or use the tool).
 
-With **Settings → Display & sound → Lock screen photo** on, the lock screen is a random
+With **Settings → Display & sound → Lock screen** on **Photo** (the default), the lock screen is a random
 photo from the same folder.
 
 ## Books

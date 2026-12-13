@@ -24,7 +24,8 @@ void ResetFocus();
 
 // The two switches flip in place (#179): the lock screen's photo instead of the todos (#148),
 // and the button click sounds (#163, applied at once).
-void ToggleLockScreenPhoto();
+// Steps the lock screen to its next choice: Photo -> Clock -> Date (#38).
+void NextLockScreen();
 // Steps Auto-lock to its next choice (5 -> 10 -> 30 min -> Never) and applies it (#190).
 void NextAutoLock();
 void ToggleButtonSounds();

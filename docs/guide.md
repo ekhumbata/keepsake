@@ -31,12 +31,12 @@ update) · 💤 later
 
 | Feature | Status | What it is |
 |---|---|---|
-| Lock screen photo | 🚧 [#148](https://github.com/ekhumbata/keepsake/issues/148) | On by default ([#193](https://github.com/ekhumbata/keepsake/issues/193)): a random photo from `photos` each time it locks; Settings → Display & sound → **Lock screen photo** turns it off. Without a photo: the day and date, big (to be checked on the device) |
+| Lock screen photo | 🚧 [#148](https://github.com/ekhumbata/keepsake/issues/148) | On by default ([#193](https://github.com/ekhumbata/keepsake/issues/193)): a random photo from `photos` each time it locks; Settings → Display & sound → **Lock screen** picks Photo, Clock or Date. Without a photo: the day and date, big (to be checked on the device) |
 | Lock screen with todos | ✅ | With voice notes on: date + your top pending todos when there's no photo |
 | Photos | 🚧 [#136](https://github.com/ekhumbata/keepsake/issues/136) | Photos of the two of you, preloaded on the SD card (see "Preload photos") and added later by dropping them into `photos` over USB (unedited phone photos work too, #143). A Photos row on Home opens them full screen: the rocker flips through, oldest first; a press hides or shows the caption from the file name (to be checked on the device) |
 | Books-first Home screen | 🚧 [#23](https://github.com/ekhumbata/keepsake/issues/23) | A Continue reading card (cover, title, % read) at the top of Home, selected on arrival, so one press opens your book where you left it; then Books and Photos (to be checked on the device). Add books and Reminders entries still to come |
 | Weather | 🚧 [#37](https://github.com/ekhumbata/keepsake/issues/37) | From Open-Meteo (no key), hourly, for the provisioning file's `weather_location` (a town, or "lat, lon"). Shows under Home's greeting ("8C, light rain"); offline it says "updated 2 h ago" and hides after 6 h (to be checked on the device) |
-| Ambient lock screen | 📋 [#38](https://github.com/ekhumbata/keepsake/issues/38) | Big clock, date + month, weather, indoor temperature/humidity, night mode |
+| Clock lock screen | 🚧 [#38](https://github.com/ekhumbata/keepsake/issues/38) | Settings → Display & sound → **Lock screen: Clock**: big clock, date, weather + high/low, indoor temperature/humidity, this month; repaints every 5 min while resting, "Good night" with a sleeping Mochi 23:00–07:00 (to be checked on the device; °F/24 h/night-hours settings still to come) |
 | Indoor climate | 📋 [#36](https://github.com/ekhumbata/keepsake/issues/36) | The board's SHTC3 temperature/humidity sensor |
 | Cute visual identity | 🚧 [#19](https://github.com/ekhumbata/keepsake/issues/19)–[#25](https://github.com/ekhumbata/keepsake/issues/25) | Rounded font (Nunito) and book font (Literata) are in; placeholder pixel Bookworm and Mochi mascots are in (`tools/draw_mascots.py`, final art to come); chunky icons, warm copy to come |
 | Choose your own fonts | 🎁 [#104](https://github.com/ekhumbata/keepsake/issues/104) | Settings → Fonts: pick the interface and book fonts separately, from fonts copied onto the SD card (Quicksand included) |
@@ -75,7 +75,7 @@ update) · 💤 later
 | Several saved networks | 🚧 [#43](https://github.com/ekhumbata/keepsake/issues/43) | Up to 5, most recent first, moving on when one stops answering (to be checked on the device); a "Let's reconnect" card offers the setup hotspot when the password is rejected; Settings → Saved Wi-Fi lists them and forgets one |
 | Over-the-air updates | 🚧 [#40](https://github.com/ekhumbata/keepsake/issues/40) | Checks the latest GitHub release once a month ([#173](https://github.com/ekhumbata/keepsake/issues/173); or Settings → About → Check for updates) and downloads a newer one in the background. It starts the next time the device sleeps. If it fails its health check it rolls back and isn't offered again. A "Keepsake updated" card says what's new (to be checked on the device) |
 | Crash reports | 🚧 [#39](https://github.com/ekhumbata/keepsake/issues/39), [#41](https://github.com/ekhumbata/keepsake/issues/41) | A crash leaves a report and core dump on the SD card for Eric (to be checked on the device) |
-| Works offline | 📋 [#45](https://github.com/ekhumbata/keepsake/issues/45) | Everything but downloads, weather and AI works without Wi-Fi |
+| Works offline | 🚧 [#45](https://github.com/ekhumbata/keepsake/issues/45) | Everything but downloads, weather and AI works without Wi-Fi. Messages checked for plain words: updates say "Couldn't check: no Wi-Fi.", weather says how old it is then hides, and a lock screen with no clock yet says the date comes with Wi-Fi. The offline-day test on the device is still to do |
 
 ## Controls
 
@@ -151,8 +151,8 @@ The user manual has the same steps for the person using it:
 🎁 After the gift ([#52](https://github.com/ekhumbata/keepsake/issues/52),
 [#53](https://github.com/ekhumbata/keepsake/issues/53)).
 
-### Switch the lock screen to ambient
-📋 Planned ([#38](https://github.com/ekhumbata/keepsake/issues/38)): Settings → lock screen → Ambient.
+### Switch the lock screen to a clock
+Settings → Display & sound → **Lock screen**, press until it says **Clock** ([#38](https://github.com/ekhumbata/keepsake/issues/38)).
 
 ### Battery
 - Short PWR press locks and puts the screen to sleep right away; that's the easiest way to save battery.
