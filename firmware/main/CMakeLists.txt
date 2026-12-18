@@ -2,6 +2,7 @@ idf_component_register(SRCS "onboarding_page_runtime.cpp" "onboarding_page_inter
                             "app_shell.cpp"
                             "device_sleep_runtime.cpp" "power_log_runtime.cpp"
                             "clip_playback_runtime.cpp"
+                            "voice_notes_page_runtime.cpp" "voice_notes_page_interactions.cpp" "voice_notes_page_coordinator.cpp"
                             "footer_runtime.cpp"
                             "input_focus_runtime.cpp"
                             "lock_screen_runtime.cpp"
@@ -48,7 +49,7 @@ idf_component_register(SRCS "onboarding_page_runtime.cpp" "onboarding_page_inter
                                 device_sleep_service epaper_ui esp_driver_gpio
                                 esp_hw_support esp_partition gemini_service imu_service power_service
                                 nvs_flash page_navigation playback_service project_assets
-                                recording_archive_service
+                                recording_archive_service voice_memo_service voice_notes
                                 recording_service recording_session_service storage_service
                                 summary_service task_config text_reader_service timezone_service
                                 topic_service

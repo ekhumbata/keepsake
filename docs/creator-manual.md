@@ -139,8 +139,8 @@ committed. Every field is optional; delete the ones you don't need.
 | `welcome_message` | a welcome card shown once on Home | up to 400 characters; a new one shows again |
 | `about_message` | a note on Settings → About | up to 400 characters |
 | `show_intro` | keep the first-run introduction for the next start | `true` or `false` (no quotes): see [gifting](#setting-one-up-as-a-gift) |
-| `voice_notes` | shows voice notes: recording (hold Record), Notes, Todos, Follow up, Topics, the task bar and mic, the lock screen's todos | `true` or `false` (no quotes); **off on a new device**; leave it out to keep what the device has |
-| `gemini_key` | turns on transcription and summaries (with `voice_notes` on) | a Gemini API key; leave it out to keep notes as audio |
+| `voice_notes` | shows the tagged voice notes: recording (hold Record), Notes, Todos, Follow up, Topics, the task bar and mic, the lock screen's todos. The simple **Voice notes** page (#207) is always there | `true` or `false` (no quotes); **off on a new device**; leave it out to keep what the device has |
+| `gemini_key` | turns on transcription (the Voice notes page's transcripts; with `voice_notes` on, the tagged notes and summaries too) | a Gemini API key; leave it out to keep notes as audio |
 | `_comment` | ignored | for your own notes |
 
 The values go into the board's own storage, so they survive a reformatted card. A new setup
@@ -257,7 +257,8 @@ spread out). To get one onto a device sooner, use **Check for updates** on it. T
 | `.keepsake/photo-cache/` | photos prepared for the screen |
 | `.keepsake/crash/` | crash reports (`crash-NNN.txt` + `.elf`), the last 10 |
 | `.keepsake/provision-problems.txt` | why a setup file was refused |
-| `recordings/`, `todos/`, `summaries/`, `topics.json`, `trash/` | voice notes and what was made from them |
+| `voice-notes/` | the simple voice notes (#207): `<date>-<time>.wav`, and a `.txt` transcript beside it |
+| `recordings/`, `todos/`, `summaries/`, `topics.json`, `trash/` | tagged voice notes and what was made from them |
 
 **On the board** (kept across card swaps and reflashing; wiped by `erase_flash`): Wi-Fi
 networks, time zone, the setup file's names, dates and notes, whether the introduction and

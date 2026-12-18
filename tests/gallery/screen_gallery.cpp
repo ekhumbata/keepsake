@@ -48,6 +48,8 @@
 #include "epaper_ui/settings_topics_page.h"
 #include "epaper_ui/sticky_note.h"
 #include "epaper_ui/time_page.h"
+#include "epaper_ui/voice_notes_page.h"
+#include "voice_notes/voice_notes.h"
 #include "epaper_ui/toast.h"
 #include "epaper_ui/todos_page.h"
 #include "epaper_ui/topic_entries_page.h"
@@ -525,6 +527,74 @@ std::map<std::string, Renderer> Screens()
     screens["topic_summary"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
         TopicSummaryPageState state = {};
         DrawTopicSummaryPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
+    });
+    // Simple voice notes (#207): the list, an empty list, recording, and one note in its states.
+    const auto voice_notes_list = [](bool with_notes) {
+        VoiceNotesPageState state = {};
+        state.list.items.push_back({.label_text = "+ New note"});
+        if (with_notes) {
+            std::tm now = {};
+            voice_notes::ParseNoteId("20261218-140000", &now);
+            for (const auto& [id, ms] : {std::pair<const char*, uint32_t>{"20261218-091205", 23000},
+                                        {"20261217-180500", 45000},
+                                        {"20261214-090000", 7000},
+                                        {"20261111-091200", 31000}}) {
+                state.list.items.push_back({.label_text = voice_notes::RowLabel(id, ms, now)});
+            }
+        } else {
+            state.empty_hint = "Press New note, say something, then press again to stop.";
+        }
+        state.list.focused = true;
+        state.list.active = true;
+        state.list.selected_item_index = 0;
+        state.navigation_focus_index = 0;
+        return state;
+    };
+    screens["voice_notes"] = page([voice_notes_list](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        DrawVoiceNotesPage(fb, rw, rh, pw, ph, voice_notes_list(true), StatusBar(), Footer());
+    });
+    screens["voice_notes_empty"] =
+        page([voice_notes_list](uint8_t* fb, int rw, int rh, int pw, int ph) {
+            DrawVoiceNotesPage(fb, rw, rh, pw, ph, voice_notes_list(false), StatusBar(), Footer());
+        });
+    screens["voice_notes_recording"] =
+        page([voice_notes_list](uint8_t* fb, int rw, int rh, int pw, int ph) {
+            VoiceNotesPageState state = voice_notes_list(true);
+            state.recording = VoiceNotesRecording::kRecording;
+            DrawVoiceNotesPage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
+        });
+    const auto voice_note = [](voice_notes::TranscriptView view) {
+        VoiceNotesPageState state = {};
+        state.view = VoiceNotesView::kNote;
+        state.note_title = "Today, 9:12";
+        state.note_subtitle = "0:23";
+        state.play_button = {.label_text = "Play", .selected = true};
+        state.delete_button = {.label_text = "Delete"};
+        state.navigation_focus_index = 0;
+        state.show_transcript = view != voice_notes::TranscriptView::kNothing;
+        if (view == voice_notes::TranscriptView::kText) {
+            state.transcript.content_text =
+                "Remember to water the basil before the weekend, and ask about the book club "
+                "on Thursday. Also, the little cafe by the library does a lemon cake now, which "
+                "we have to try.";
+        } else {
+            state.transcript.empty_state_message = std::string(voice_notes::ViewMessage(view));
+        }
+        return state;
+    };
+    screens["voice_note"] = page([voice_note](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        DrawVoiceNotesPage(fb, rw, rh, pw, ph, voice_note(voice_notes::TranscriptView::kText),
+                           StatusBar(), Footer());
+    });
+    screens["voice_note_transcribing"] =
+        page([voice_note](uint8_t* fb, int rw, int rh, int pw, int ph) {
+            DrawVoiceNotesPage(fb, rw, rh, pw, ph,
+                               voice_note(voice_notes::TranscriptView::kTranscribing), StatusBar(),
+                               Footer());
+        });
+    screens["voice_note_no_key"] = page([voice_note](uint8_t* fb, int rw, int rh, int pw, int ph) {
+        DrawVoiceNotesPage(fb, rw, rh, pw, ph, voice_note(voice_notes::TranscriptView::kNothing),
+                           StatusBar(), Footer());
     });
     screens["book_list"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
         BookListPageState state = {};

@@ -75,6 +75,8 @@
 #include "transcription_retry_service.h"
 #include "transcription_service.h"
 #include "ui_refresh_runtime.h"
+#include "voice_memo_service.h"
+#include "voice_notes_page_runtime.h"
 #include "wifi_service.h"
 #include "dashboard_page_runtime.h"
 #include "recording_archive_service.h"
@@ -671,6 +673,27 @@ esp_err_t ShowBookListScreen(display_service::RefreshMode refresh_mode)
                                              "show_book_list_screen");
 }
 
+esp_err_t ShowVoiceNotesScreen(display_service::RefreshMode refresh_mode)
+{
+    (void)storage_service::MountIfNeeded();  // a card put in while running (#146)
+    SyncStatusBarState("show_voice_notes_screen");
+    page_input_runtime::ResetFocusForScreen(display_service::ScreenId::kVoiceNotes);
+    footer_runtime::SetLayoutState(FooterLayoutForScreen(display_service::ScreenId::kVoiceNotes));
+    footer_runtime::SetProjectionState(page_input_runtime::BuildFooterProjectionForScreen(
+        display_service::ScreenId::kVoiceNotes));
+    const esp_err_t footer_err = footer_runtime::UpdateDisplayState();
+    if (footer_err != ESP_OK && footer_err != ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(kTag, "Footer sync before voice notes screen failed: %s",
+                 esp_err_to_name(footer_err));
+    }
+    const esp_err_t page_err = voice_notes_page_runtime::UpdateDisplayState();
+    if (page_err != ESP_OK && page_err != ESP_ERR_INVALID_STATE) {
+        ESP_LOGW(kTag, "Voice notes page sync before show failed: %s", esp_err_to_name(page_err));
+    }
+    return display_service::SetCurrentScreen(display_service::ScreenId::kVoiceNotes, refresh_mode,
+                                             "show_voice_notes_screen");
+}
+
 esp_err_t ShowBookReaderScreen(display_service::RefreshMode refresh_mode)
 {
     SyncStatusBarState("show_book_reader_screen");
@@ -1091,6 +1114,13 @@ bool HandleDashboardMenuItem(int menu_index, void*)
         }
         return true;
     }
+    if (menu_index == static_cast<int>(epaper_ui::DashboardMenuItem::kVoiceNotes)) {
+        const esp_err_t err = ShowVoiceNotesScreen(display_service::RefreshMode::kPartial);
+        if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+            ESP_LOGW(kTag, "Show voice notes screen failed: %s", esp_err_to_name(err));
+        }
+        return true;
+    }
     if (menu_index == static_cast<int>(epaper_ui::DashboardMenuItem::kNotes)) {
         const esp_err_t err = ShowNotesScreen(display_service::RefreshMode::kPartial);
         if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
@@ -1222,7 +1252,13 @@ void HandleRecordingEvent(const recording_service::Event& event, void*)
              static_cast<unsigned long>(event.ui_state.duration_ms),
              static_cast<unsigned>(event.ui_state.input_level_percent));
 
-    recording_session_service::HandleRecordingEvent(event);
+    // A voice note (#207) owns the recorder from New note until it's saved; otherwise the take
+    // belongs to the hold-to-record flow.
+    if (voice_memo_service::OwnsRecorder()) {
+        voice_memo_service::HandleRecordingEvent(event);
+    } else {
+        recording_session_service::HandleRecordingEvent(event);
+    }
 
     const esp_err_t footer_err =
         s_startup_complete.load(std::memory_order_relaxed)
@@ -1684,6 +1720,8 @@ void HandleWifiEvent(const wifi_service::Event& event, void*)
         // stays up for the whole transcription.
         net_jobs_service::Submit(net_jobs::Urgency::kBackground, "transcription retry",
                                  TranscribePendingJob);
+        // Voice notes still without text (#207); does nothing without a key.
+        voice_memo_service::QueueTranscriptions(/*user_waiting=*/false);
     }
 
     // Region scope, not screen scope. Wi-Fi events fire during and right after the page
@@ -1747,6 +1785,7 @@ bool NavigateUpFromCurrentScreen()
         case display_service::ScreenId::kTopicsBrowse:
         case display_service::ScreenId::kBookList:
         case display_service::ScreenId::kPhotos:
+        case display_service::ScreenId::kVoiceNotes:
             err = ShowHomeScreen(display_service::RefreshMode::kFull);
             break;
         case display_service::ScreenId::kHome:
@@ -1771,7 +1810,9 @@ void HandleDispatchedButtonEvent(const button_service::ButtonEventInfo& event)
         input_focus_runtime::HandleButtonEvent(event);
     PlayInteractionFeedback(overlay_result);
     if (overlay_result.select_modal_submitted) {
-        if (!notes_page_runtime::HandleItemActionSelection(
+        if (!voice_notes_page_runtime::HandleSelectModalSubmit(
+                overlay_result.select_modal_selected_index) &&
+            !notes_page_runtime::HandleItemActionSelection(
                 overlay_result.select_modal_selected_index) &&
             !todos_page_runtime::HandleItemActionSelection(
                 overlay_result.select_modal_selected_index) &&
@@ -1875,8 +1916,11 @@ void HandleDispatchedButtonEvent(const button_service::ButtonEventInfo& event)
     // evaluated before per-screen page input. Taps (single/double click) fall
     // through the switch's default below and are routed to the page handlers.
     // With voice notes off (#193) a hold does nothing; a quick press still goes back.
+    // On the Voice notes page (#207) Record is only Back (and stops a take): holding it there
+    // must not arm the other recorder flow under a voice note.
     if (event.button == button_service::ButtonId::kAction &&
-        app_state_service::VoiceNotesEnabled()) {
+        app_state_service::VoiceNotesEnabled() && !voice_memo_service::OwnsRecorder() &&
+        display_service::GetCurrentScreen() != display_service::ScreenId::kVoiceNotes) {
         const recording_session_service::Context recording_context =
             BuildRecordingSessionContext();
         bool handled = false;
@@ -2435,6 +2479,17 @@ void InitRecordingService()
     recording_service::LogDebugStatus();
 }
 
+void HandleVoiceMemoEvent(const voice_memo_service::Event& event, void*)
+{
+    voice_notes_page_runtime::HandleServiceEvent(event);
+}
+
+void InitVoiceMemoService()
+{
+    voice_memo_service::SetEventHandler(HandleVoiceMemoEvent, nullptr);
+    (void)voice_memo_service::Init();
+}
+
 void InitTranscriptionService()
 {
     transcription_service::SetEventHandler(HandleTranscriptionEvent, nullptr);
@@ -2634,6 +2689,7 @@ void Run()
         ESP_LOGW(kTag, "%d crash report(s) in /.keepsake/crash", reports);
     }
     InitTextReaderService();
+    InitVoiceMemoService();
     InitUiRefreshRuntime();
     InitLockScreenRuntime();
     InitOverlayRuntime();

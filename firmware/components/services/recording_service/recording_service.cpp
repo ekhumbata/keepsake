@@ -1,6 +1,7 @@
 #include "recording_service.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <cstring>
 #include <mutex>
@@ -22,7 +23,10 @@ namespace {
 
 constexpr const char* kTag = "RecordingService";
 constexpr uint32_t kPrerollMs = 1000;
-constexpr uint32_t kMaxRecordingMs = 10000;
+constexpr uint32_t kMaxRecordingMs = kDefaultMaxRecordingMs;
+// The cap for the take being armed: Arm() sets it, so a voice note (45 s) and a tagged note
+// (10 s) can share the recorder.
+std::atomic<uint32_t> s_max_recording_ms{kMaxRecordingMs};
 constexpr size_t kCaptureChunkSamples = 480;
 constexpr size_t kClipChunkSamples = 4096;
 constexpr uint32_t kCaptureTaskStackWords = 4096;
@@ -226,7 +230,9 @@ size_t PrerollCapacitySamples()
 size_t MaxRecordingSamples()
 {
     return static_cast<size_t>(
-        (static_cast<uint64_t>(kSampleRateHz) * kMaxRecordingMs) / 1000U);
+        (static_cast<uint64_t>(kSampleRateHz) *
+         s_max_recording_ms.load(std::memory_order_relaxed)) /
+        1000U);
 }
 
 State ResolveStateLocked()
@@ -260,7 +266,7 @@ UiState BuildUiStateLocked()
     state.duration_ms = static_cast<uint32_t>(
         (static_cast<uint64_t>(state.recorded_samples) * 1000U) /
         kSampleRateHz);
-    state.max_recording_ms = kMaxRecordingMs;
+    state.max_recording_ms = s_max_recording_ms.load(std::memory_order_relaxed);
     state.input_level_percent = s_input_level_percent;
     state.stop_reason = s_stop_reason;
     return state;
@@ -592,12 +598,14 @@ UiState GetUiState()
     return BuildUiStateLocked();
 }
 
-esp_err_t Arm()
+esp_err_t Arm(uint32_t max_recording_ms)
 {
     esp_err_t err = Init();
     if (err != ESP_OK) {
         return err;
     }
+    s_max_recording_ms.store(max_recording_ms > 0 ? max_recording_ms : kMaxRecordingMs,
+                             std::memory_order_relaxed);
 
     s_codec->EnableInput(true);
 

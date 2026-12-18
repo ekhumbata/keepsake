@@ -10,6 +10,21 @@ via `git log`, not backfilled here.
 
 ### Added
 
+- **Simple voice notes** (#207). Home has a new **Voice notes** row (third, after Books and
+  Photos, whatever the setup file says). **+ New note** records with a press, not a hold:
+  the start sound plays, a Recording panel with Mochi shows, and pressing the rocker in (or
+  tapping Record) stops it; it stops itself at 45 s (the recorder's cap is now per take:
+  `recording_service::Arm(max_ms)`, 10 s for the tagged notes as before). The note is saved
+  to `voice-notes/<local time>.wav` on the SD card and opens: Play/Stop, Delete (asks
+  first), and its transcript in a scrollable panel. With a Gemini key, a `net_jobs` job
+  transcribes notes without text (straight away after a recording, else on the next
+  connection; three tries per note per start-up) and saves `<id>.txt`; the note says
+  "Transcribing..." meanwhile. Without a key nothing AI shows. New `voice_memo_service`,
+  portable `voice_notes` core (names, lengths, labels; unit tested) and
+  `epaper_ui::DrawVoiceNotesPage`. Holding Record on this page no longer arms the tagged
+  recorder, and locking stops a take (it's saved) or a playback. The printable guide has a
+  Voice notes section.
+
 - **Volume** (#205). Settings → Display & sound has a new **Volume** row: Low, Medium or High,
   stepped in place like Auto-lock. High is the full level it always played at (codec 100,
   0 dB); Medium and Low are 6 and 12 dB quieter (codec 88 and 76). Each change plays the volume

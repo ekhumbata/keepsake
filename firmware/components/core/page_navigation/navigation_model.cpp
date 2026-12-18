@@ -393,6 +393,37 @@ NavigationModel BuildBookListPageNavigationModel(int book_count)
     return model;
 }
 
+NavigationModel BuildVoiceNotesListNavigationModel(int note_count)
+{
+    NavigationModel model = {};
+    model.scope = NavigationScope::kVoiceNotes;
+    AddItem(model, NavigationItemSection::kVoiceNotesPageControls,
+            NavigationItemRole::kVoiceNotesNewNoteRow, 0);
+    const int count = note_count > 0 ? note_count : 0;
+    for (int index = 0; index < count; ++index) {
+        AddItem(model, NavigationItemSection::kVoiceNotesPageControls,
+                NavigationItemRole::kVoiceNotesNoteRow, index);
+    }
+    AddFooterItems(model, /*is_home_screen=*/false);
+    return model;
+}
+
+NavigationModel BuildVoiceNoteNavigationModel(bool with_transcript)
+{
+    NavigationModel model = {};
+    model.scope = NavigationScope::kVoiceNotes;
+    AddItem(model, NavigationItemSection::kVoiceNotesPageControls,
+            NavigationItemRole::kVoiceNotesPlayButton, 0);
+    AddItem(model, NavigationItemSection::kVoiceNotesPageControls,
+            NavigationItemRole::kVoiceNotesDeleteButton, 1);
+    if (with_transcript) {
+        AddItem(model, NavigationItemSection::kVoiceNotesPageControls,
+                NavigationItemRole::kVoiceNotesTranscript, 2);
+    }
+    AddFooterItems(model, /*is_home_screen=*/false);
+    return model;
+}
+
 NavigationModel BuildDetailsPageNavigationModel(bool with_transcribe)
 {
     NavigationModel model = {};

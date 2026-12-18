@@ -44,6 +44,7 @@
 #include "topics_browse_page_interactions.h"
 #include "topics_browse_page_runtime.h"
 #include "ui_refresh_runtime.h"
+#include "voice_notes_page_runtime.h"
 #include "wifi_page_interactions.h"
 #include "wifi_page_runtime.h"
 #include "wifi_service.h"
@@ -1379,6 +1380,91 @@ ButtonResult HandleBookListButtonEvent(const button_service::ButtonEventInfo& ev
     }
 }
 
+// --- Voice notes page (#207) ---------------------------------------------
+
+esp_err_t ApplyVoiceNotesPageAndFooterDisplayState()
+{
+    const esp_err_t page_err = voice_notes_page_runtime::UpdateDisplayState();
+    if (page_err != ESP_OK && page_err != ESP_ERR_INVALID_STATE) {
+        return page_err;
+    }
+    const esp_err_t footer_err = footer_runtime::UpdateDisplayState();
+    if (footer_err != ESP_OK && footer_err != ESP_ERR_INVALID_STATE) {
+        return footer_err;
+    }
+    return page_err != ESP_OK ? page_err : footer_err;
+}
+
+FocusMoveResult ApplyVoiceNotesMoveResult(const page_actions::FocusMoveOutcome& outcome)
+{
+    FocusMoveResult result = {};
+    if (!outcome.handled) {
+        return result;
+    }
+    result.handled = true;
+    result.interaction_result = MakeConsumedResult(outcome.play_navigation_cue);
+    if (outcome.sync_footer_projection) {
+        footer_runtime::SetProjectionState(voice_notes_page_runtime::BuildFooterProjectionState());
+    }
+    if (outcome.apply_page_state) {
+        (void)ui_refresh_runtime::Schedule(ui_refresh_runtime::SurfaceKey::kVoiceNotesPage,
+                                           &ApplyVoiceNotesPageAndFooterDisplayState,
+                                           display_service::RefreshRequest{
+                                               .refresh_mode = display_service::RefreshMode::kPartial,
+                                               .scope = display_service::RefreshScope::kRegion,
+                                           });
+    }
+    return result;
+}
+
+ButtonResult HandleVoiceNotesButtonEvent(const button_service::ButtonEventInfo& event)
+{
+    ButtonResult result = {};
+
+    // A quick Record tap stops a take, leaves the transcript, or goes from a note to the list;
+    // with nothing to back out of, app_shell takes it up to Home.
+    if (button_service::IsBackGesture(event)) {
+        if (voice_notes_page_runtime::HandleBack()) {
+            result.handled = true;
+            result.interaction_result = MakeConsumedResult(false);
+        }
+        return result;
+    }
+
+    if (!button_service::IsSelectButton(event.button)) {
+        return result;
+    }
+
+    switch (event.event) {
+        case button_service::ButtonEvent::kSingleClick: {
+            const voice_notes_page_interactions::ActivateResult activation =
+                voice_notes_page_runtime::ActivateFocusedItem();
+            if (!activation.handled) {
+                return result;
+            }
+            result.handled = true;
+            result.interaction_result = MakeConsumedResult(activation.play_activate_cue);
+            if (activation.intent == voice_notes_page_interactions::ActivateIntent::kShowHome) {
+                result.footer_item = footer_runtime::FooterFocusItem::kHome;
+                result.interaction_result.play_feedback = false;
+                result.interaction_result.feedback_cue = app_interaction::FeedbackCue::kNone;
+            }
+            return result;
+        }
+        case button_service::ButtonEvent::kPressDown:
+        case button_service::ButtonEvent::kPressUp:
+        case button_service::ButtonEvent::kPressRepeat:
+        case button_service::ButtonEvent::kLongPressStart:
+        case button_service::ButtonEvent::kLongPressUp:
+            result.handled = true;
+            result.interaction_result.consumed = true;
+            return result;
+        case button_service::ButtonEvent::kDoubleClick:
+        default:
+            return result;
+    }
+}
+
 // --- Book reader page ------------------------------------------------------
 
 void ApplyBookReaderPageStateUpdate(const display_service::RefreshRequest& refresh_request)
@@ -2511,6 +2597,8 @@ footer_runtime::ProjectionState BuildFooterProjectionForScreen(display_service::
             return details_page_runtime::BuildFooterProjectionState();
         case display_service::ScreenId::kBookList:
             return book_list_page_runtime::BuildFooterProjectionState();
+        case display_service::ScreenId::kVoiceNotes:
+            return voice_notes_page_runtime::BuildFooterProjectionState();
         case display_service::ScreenId::kBookReader:
             return book_reader_page_runtime::BuildFooterProjectionState();
         case display_service::ScreenId::kPhotos:
@@ -2578,6 +2666,9 @@ void ResetFocusForScreen(display_service::ScreenId screen)
         case display_service::ScreenId::kBookList:
             book_list_page_runtime::ResetFocus();
             return;
+        case display_service::ScreenId::kVoiceNotes:
+            voice_notes_page_runtime::ResetFocus();
+            return;
         case display_service::ScreenId::kBookReader:
             book_reader_page_runtime::ResetFocus();
             return;
@@ -2629,6 +2720,8 @@ FocusMoveResult MoveFocusForCurrentScreen(int delta, bool page_jump)
             return ApplyOnboardingMoveResult(onboarding_page_runtime::MoveFocus(delta));
         case display_service::ScreenId::kBookList:
             return ApplyBookListMoveResult(book_list_page_runtime::MoveFocus(delta));
+        case display_service::ScreenId::kVoiceNotes:
+            return ApplyVoiceNotesMoveResult(voice_notes_page_runtime::MoveFocus(delta));
         case display_service::ScreenId::kBookReader:
             return ApplyBookReaderMoveResult(book_reader_page_runtime::MoveFocus(delta));
         case display_service::ScreenId::kPhotos:
@@ -2679,6 +2772,8 @@ ButtonResult HandleButtonEventForScreen(display_service::ScreenId screen,
             return HandleOnboardingButtonEvent(event);
         case display_service::ScreenId::kBookList:
             return HandleBookListButtonEvent(event);
+        case display_service::ScreenId::kVoiceNotes:
+            return HandleVoiceNotesButtonEvent(event);
         case display_service::ScreenId::kBookReader:
             return HandleBookReaderButtonEvent(event);
         case display_service::ScreenId::kPhotos:

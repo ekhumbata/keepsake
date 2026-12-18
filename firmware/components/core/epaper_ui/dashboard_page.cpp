@@ -16,7 +16,7 @@ constexpr int kMiddleMenuGap = design::spacing::k8;
 constexpr auto kProgressLabelRole = design::TypographyRole::kLabelSmallBlack;
 
 constexpr std::array<const char*, kDashboardMenuItemCount> kMenuLabels = {
-    "Books", "Photos", "Follow up", "Todos", "Notes", "Topics",
+    "Books", "Photos", "Voice notes", "Follow up", "Todos", "Notes", "Topics",
 };
 
 int PageWidth(int portrait_width)
