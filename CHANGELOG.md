@@ -340,6 +340,9 @@ via `git log`, not backfilled here.
 
 ### Fixed
 
+- **Weather right after Wi-Fi connects** (#225). The forecast waited for the weather timer's
+  first 10-minute look, so Home had no weather for up to 10 minutes after a start-up or a wake.
+  It now checks a few seconds after Wi-Fi connects.
 - **A forgotten Wi-Fi network stays forgotten** (#223). Forgetting a saved network that wasn't the
   connected one worked until a restart, when it came back: an older single-network record still
   named it. Forgetting now clears that record too.
