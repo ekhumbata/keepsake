@@ -249,12 +249,15 @@ NavigationModel BuildDashboardPageNavigationModel(int menu_item_count, bool show
     NavigationModel model = {};
     model.scope = NavigationScope::kDashboard;
 
-    // Must match epaper_ui::kDashboardMenuItemCount (dashboard_page.h).
     if (continue_reading) {
         AddItem(model, NavigationItemSection::kDashboardPageCard,
                 NavigationItemRole::kDashboardContinueReading, 0);
     }
-    const int count = menu_item_count < 0 ? 0 : (menu_item_count > 6 ? 6 : menu_item_count);
+    // Must match epaper_ui::kDashboardMenuItemCount (dashboard_page.h): seven since Voice notes
+    // (#207); a cap of 6 left Topics unreachable with the tagged notes on.
+    constexpr int kMaxMenuItems = 7;
+    const int count = menu_item_count < 0 ? 0
+                      : (menu_item_count > kMaxMenuItems ? kMaxMenuItems : menu_item_count);
     for (int index = 0; index < count; ++index) {
         AddItem(model, NavigationItemSection::kDashboardPageMenu,
                 NavigationItemRole::kDashboardMenuItem, index);

@@ -18,15 +18,14 @@ void ResetOnboardingViewed();
 uint8_t ReaderTextSize();
 void SetReaderTextSize(uint8_t size);
 
-// What the lock screen shows (#148): true = a random photo from /photos (the default since
-// #193), falling back to the date (plus pending todos with voice notes on) when there are none;
-// false = that date screen.
+// True when the lock screen is on Photo (#148, the default since #193): a random photo from
+// /photos, falling back to the date (plus pending todos with the tagged voice notes on) when
+// there are none. Shorthand for GetLockScreenMode() == LockScreenMode::kPhoto.
 bool LockScreenShowsPhoto();
-void SetLockScreenShowsPhoto(bool photo);
 // What the lock screen shows, as Settings -> Display & sound -> Lock screen steps through it:
 // a photo (the default), the clock (#38: clock, date, weather, indoors, this month; kept up to
-// date while asleep), or the date. Stored in the same key as LockScreenShowsPhoto (0 date,
-// 1 photo, 2 clock), so older settings carry over.
+// date while asleep), or the date. Stored as 0 date, 1 photo, 2 clock in the key the older
+// photo on/off switch used, so older settings carry over.
 enum class LockScreenMode : uint8_t { kDate = 0, kPhoto = 1, kClock = 2 };
 LockScreenMode GetLockScreenMode();
 void SetLockScreenMode(LockScreenMode mode);
@@ -36,8 +35,10 @@ LockScreenMode NextLockScreenMode(LockScreenMode mode);  // photo -> clock -> da
 bool ButtonSoundsEnabled();
 void SetButtonSoundsEnabled(bool enabled);
 
-// Voice notes (#193): recording, notes, todos, follow-ups and topics. Off by default (the
-// person this is for won't use them); the setup file's "voice_notes" turns them on or off.
+// The tagged voice notes inherited from Chroninkle (#193): hold-Record recording, Notes, Todos,
+// Follow up, Topics and the lock screen's todos. Off by default (the person this is for won't
+// use them); the setup file's "voice_notes" turns them on or off. The simple Voice notes page
+// (#207, voice_memo_service) doesn't depend on this: it's always on Home.
 bool VoiceNotesEnabled();
 void SetVoiceNotesEnabled(bool enabled);
 

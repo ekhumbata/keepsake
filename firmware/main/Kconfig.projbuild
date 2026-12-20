@@ -92,9 +92,9 @@ menu "Chroninkle Settings"
         string "Text reader folder name"
         default "books"
         help
-            Subfolder of the SD card root that the on-device .txt reader browses.
-            Flat folder only -- subfolders inside it are not browsed. Created
-            automatically on the SD card if it doesn't already exist.
+            Subfolder of the SD card root that Books lists (.epub and .txt, in
+            this folder and up to 4 levels of subfolders). Created automatically
+            on the SD card if it doesn't already exist.
 
     config CHRONINKLE_TODO_ARCHIVE_AFTER_DAYS
         int "Default todo archive delay (days)"

@@ -4,7 +4,7 @@
 # Agent Notes
 
 Read `docs/app-architecture.md` before changing the firmware architecture,
-component boundaries, BQ27220 integration, board wiring, partition layout, or
+component boundaries, AXP2101/PMIC integration, board wiring, partition layout, or
 ESP-IDF configuration.
 
 Keep `firmware/main/app_shell.cpp` as an orchestration layer. Before adding logic there,
@@ -18,6 +18,6 @@ Do not automatically run builds in this repo. If the user explicitly instructs
 you to run a build, use the existing `firmware/build/` folder and do not create a new
 build folder.
 
-Chroninkle uses Semantic Versioning (`docs/versioning.md`). Any fix or feature
-that changes firmware/webapp behavior bumps `version.txt` and adds a
+Keepsake uses Semantic Versioning (`docs/versioning.md`). Any fix or feature
+that changes firmware/webapp behavior bumps `firmware/version.txt` and adds a
 `CHANGELOG.md` entry as part of that same change.

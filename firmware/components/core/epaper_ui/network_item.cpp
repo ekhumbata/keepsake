@@ -9,31 +9,6 @@
 namespace epaper_ui {
 namespace {
 
-std::string FitLabelText(std::string_view text, design::TypographyRole role, int max_width)
-{
-    if (text.empty() || max_width <= 0) {
-        return {};
-    }
-    if (MeasureText(role, text) <= max_width) {
-        return std::string(text);
-    }
-
-    constexpr std::string_view kEllipsis = "...";
-    if (MeasureText(role, kEllipsis) > max_width) {
-        return {};
-    }
-
-    size_t length = text.size();
-    while (length > 0) {
-        std::string candidate = std::string(text.substr(0, length)) + std::string(kEllipsis);
-        if (MeasureText(role, candidate) <= max_width) {
-            return candidate;
-        }
-        --length;
-    }
-    return std::string(kEllipsis);
-}
-
 const EmbeddedImageAsset* ResolveWifiAsset(NetworkSignalStrength strength)
 {
     return project_assets::GetIcon(strength == NetworkSignalStrength::kMedium
@@ -164,7 +139,7 @@ void DrawNetworkItem(uint8_t* framebuffer,
     const int label_max_right =
         visible_icon_count > 0 ? next_icon_x : bounds.right() - ClampPositive(style.horizontal_padding);
     const int available_width = std::max(0, label_max_right - label_x);
-    const std::string text = FitLabelText(state.ssid_text, style.role, available_width);
+    const std::string text = FitLabelText(style.role, state.ssid_text, available_width);
     if (text.empty()) {
         return;
     }

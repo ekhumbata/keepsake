@@ -15,7 +15,7 @@ constexpr std::array<const char*, 5> kTitles = {
     "Capture that thought!", "What's the plan?",
 };
 
-// With voice notes off (#193): nothing about capturing ideas.
+// With the tagged voice notes off (#193): nothing about capturing ideas.
 constexpr std::array<const char*, 5> kReadingTitles = {
     "Ready for a chapter?", "Let's jump back in!", "Cozy reading time?",
     "What are you reading?", "Hello again!",

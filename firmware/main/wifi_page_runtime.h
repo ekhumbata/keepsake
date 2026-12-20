@@ -20,8 +20,6 @@ esp_err_t UpdateDisplayStateAndRequestRefresh(
 esp_err_t ShowPasswordKeyboard();
 page_actions::FocusMoveOutcome MoveFocus(int delta, bool page_jump = false);
 bool EnterNetworkList();
-bool CommitNetworkListSelectionAndExit();
-bool ExitNetworkListWithoutSelection();
 wifi_page_interactions::ActivateResult ActivateFocusedItem();
 wifi_page_interactions::SecondaryActivateResult SecondaryActivateFocusedItem();
 

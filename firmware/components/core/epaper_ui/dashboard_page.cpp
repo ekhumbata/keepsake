@@ -260,7 +260,7 @@ void DrawDashboardPage(uint8_t* framebuffer,
                        WelcomeStyle(page_width));
 
     if (!layout.shows_task_bar) {
-        // Voice notes off (#193): no task bar, the menu sits under the greeting.
+        // Tagged voice notes off (#193): no task bar, the menu sits under the greeting.
     } else if (layout.shows_banner) {
         DrawCompletionBanner(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
                              layout.middle.x, layout.middle.y, state.completion_banner,

@@ -602,7 +602,7 @@ void DrawLockScreen(uint8_t* framebuffer,
     }
 
     if (!state.shows_todos) {
-        // Voice notes off (#193): the day, big, and the date under it, in the middle.
+        // Tagged voice notes off (#193): the day, big, and the date under it, in the middle.
         const auto day_role = design::TypographyRole::kHeadingH1;
         const auto date_role = design::TypographyRole::kLabelMediumBlack;
         // No clock yet (never online, #45): say so kindly instead of an empty screen.

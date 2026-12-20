@@ -160,9 +160,10 @@ device_sleep_service::BlockerReason GetAutoSleepBlocker(void*)
         }
     }
 
-    // Clip playback runs with no user input for up to the clip's length -- both the
-    // review-after-recording replay and the Details page's play action. Neither touches
-    // recording state, so without this the sleep timer would keep counting through it.
+    // Clip playback runs with no user input for up to the clip's length -- the tagged notes'
+    // review-after-recording replay, the Details page's play action and a voice note's Play
+    // (#207). None of them touches recording state, so without this the sleep timer would keep
+    // counting through it.
     if (playback_service::IsPlaying()) {
         return device_sleep_service::BlockerReason::kAudioPlayback;
     }

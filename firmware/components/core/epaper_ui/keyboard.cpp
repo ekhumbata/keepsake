@@ -95,8 +95,7 @@ void DrawKeyboardInputField(uint8_t* framebuffer,
                             int portrait_width,
                             int portrait_height,
                             const UiRect& bounds,
-                            const KeyboardState& state,
-                            const KeyboardStyle& style)
+                            const KeyboardState& state)
 {
     if (!state.input.label_text.empty()) {
         DrawTypographyText(framebuffer,
@@ -405,8 +404,7 @@ void DrawKeyboard(uint8_t* framebuffer,
                            portrait_width,
                            portrait_height,
                            input,
-                           state,
-                           style);
+                           state);
 
     const KeyboardLayoutSpec& layout = GetKeyboardLayout(state.layout);
     for (size_t row = 0; row < layout.row_count; ++row) {

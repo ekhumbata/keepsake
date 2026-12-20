@@ -26,7 +26,6 @@ public:
     bool SelectNetworkRow(int index);
     bool TogglePasswordVisibility();
     bool IsRoleFocused(page_navigation::NavigationItemRole role) const;
-    bool IsPasswordInputFocused() const;
     void ResetTransientState();
 
     epaper_ui::WifiPageState BuildState() const;

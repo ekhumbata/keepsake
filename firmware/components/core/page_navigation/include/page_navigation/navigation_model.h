@@ -160,10 +160,10 @@ NavigationModel BuildSettingsTodosPageNavigationModel();
 NavigationModel BuildSettingsDisplayPageNavigationModel();
 NavigationModel BuildSettingsTopicsPageNavigationModel(int topic_count);
 NavigationModel BuildSettingsAboutPageNavigationModel();
-// menu_item_count: 6, or 2 (Books, Photos) with voice notes off, which also drops the footer's
-// sticky-note item (#193).
+// menu_item_count: 7, or 3 (Books, Photos, Voice notes) with the tagged voice notes off (#193);
+// show_sticky false drops the footer's sticky-note item.
 // continue_reading: a book is being read, so its card comes first (#23).
-NavigationModel BuildDashboardPageNavigationModel(int menu_item_count = 6, bool show_sticky = true,
+NavigationModel BuildDashboardPageNavigationModel(int menu_item_count = 7, bool show_sticky = true,
                                                   bool continue_reading = false);
 NavigationModel BuildTopicsBrowsePageNavigationModel(int topic_count);
 // with_summarize adds a focusable Summarize button (shown only once the topic has at least one

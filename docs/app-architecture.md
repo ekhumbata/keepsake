@@ -1,8 +1,16 @@
-# Chroninkle App Architecture
+# Keepsake App Architecture
 
-This project is an ESP-IDF C++17 firmware application for the
+This project is an ESP-IDF C++ firmware application for the
 [Waveshare ESP32-S3-ePaper-3.97](https://docs.waveshare.com/ESP32-S3-ePaper-3.97).
 The board details are in `docs/waveshare-epaper-hardware-spec.md`.
+
+Keepsake is forked from Chroninkle, and most of this document was written for
+Chroninkle's inherited core (display, refresh, overlays, input, power, audio,
+the tagged voice-note pipeline), which Keepsake still runs on. The components
+Keepsake added are summarised in [Keepsake components](#keepsake-components)
+below; the details live in each component's header comments and in the
+issue each one cites. `CLAUDE.md` has the condensed map, including how the
+two voice-recording flows share the recorder.
 
 The codebase began as a port targeting the Seeed reTerminal Sticky, and parts of
 this document still describe that lineage where the design rationale carried
@@ -100,12 +108,45 @@ onboarding, and a set of feature pages plus overlays) built on:
 - A `task_config` component that owns the app-created FreeRTOS task priority
   and core-affinity mapping.
 The board carries an SHTC3 temperature/humidity sensor on the shared sensor I2C
-bus. It is not driven by any component today.
+bus, read by the `shtc3` driver through `climate_service` (#36, #38).
 
 This board has no touch controller — input is entirely buttons. Some widget code
 still carries `kTouch*` hit-slop constants and a `kTouchContact` feedback cue
 inherited from the Sticky port; they are vestigial and nothing dispatches touch
 events.
+
+## Keepsake components
+
+What Keepsake added on top of the inherited scope above. `core/` components are
+portable (no ESP-IDF) and unit-tested on the host (`tests/`).
+
+| Component | What it owns |
+| --- | --- |
+| `core/book_formats` | what a "book" file really is (sniffed, not just the extension) and the plain words for one that can't be opened (#29); text encodings |
+| `core/epub_engine`, `core/book_layout`, `core/book_reader` | zip/OPF/XHTML parsing, laying chapters out into pages, and one open EPUB with its position (#26, #28) |
+| `core/library`, `services/text_reader_service` | the shelf: titles, progress, the `.library` cache, recursive scan of `books/` (#27) |
+| `core/cover_image` | cover thumbnails (stb_image), cached in `books/.cache` (#27) |
+| `core/photo`, `services/photo_service` | photos from `/photos`, prepared once for the 1-bit panel and cached (#136) |
+| `core/voice_notes`, `services/voice_memo_service` | the simple voice notes: names, lengths, labels; the take, storage in `/voice-notes`, playback, transcription (#207) |
+| `core/ambient`, `services/climate_service`, `drivers/shtc3` | the clock lock screen's rules and the indoor temperature/humidity (#38, #36) |
+| `core/weather`, `services/weather_service` | Open-Meteo weather, hourly, no key (#37) |
+| `core/greeting` | Home's greeting, birthdays and special days (#85) |
+| `core/battery_ux` | the smoothed battery percentage, low-battery nudges, the Charging card (#84) |
+| `core/net_jobs`, `services/net_jobs_service` | network work as jobs; Wi-Fi on demand (#17) |
+| `core/wifi_networks` | up to five saved networks and the order to try them (#43) |
+| `core/provisioning`, `services/provisioning_service` | the setup file `.keepsake/provision.json` (#42) |
+| `core/firmware_update`, `services/ota_service` | updates from GitHub Releases, health check, rollback (#40) |
+| `core/crash_report`, `services/crash_report_service` | crash reports on the SD card (#39, #41) |
+| `core/board_test` | the `kst` board-test console's wire format (`docs/board-tests.md`) |
+| `services/app_state_service` | device settings in NVS: onboarding, reader text size, lock screen, auto-lock, volume, button sounds, the tagged voice notes switch, personal settings |
+| `services/cpu_boost` | 80 MHz idle, full speed while someone waits (#16) |
+| `services/big_stack` | a 24 KB-stack worker for image decoding (#203) |
+
+In `firmware/main/`, the matching pages are `book_list_page_*`, `book_reader_page_*`,
+`photo_page_runtime`, `voice_notes_page_*`, `settings_display_page_*` and
+`settings_about_page_*`, and the cross-cutting helpers `lock_screen_runtime` (Photo / Clock /
+Date), `power_key_runtime`, `power_log_runtime` (#5), `battery_runtime`,
+`special_days_runtime`, `saved_networks_runtime` and `test_console_runtime`.
 
 ## Project Layout
 
@@ -155,14 +196,17 @@ firmware/
     #   topic_entries_page_*  topic_summary_page_*
     #   notes_page_*  todos_page_*  follow_up_page_*  details_page_*
     #   settings_page_{runtime,coordinator,interactions}  wifi_page_*  time_page_*
+    #   settings_{storage,display,about,todos,topics}_page_*
+    #   book_list_page_*  book_reader_page_*  voice_notes_page_*  photo_page_runtime
+    # Other Keepsake runtimes: power_key_runtime, power_log_runtime, battery_runtime,
+    #   special_days_runtime, saved_networks_runtime, clip_playback_runtime,
+    #   test_console_runtime
     settings_page_interactions.h
     settings_page_interactions.cpp
     wifi_page_interactions.h
     wifi_page_interactions.cpp
     time_page_interactions.h
     time_page_interactions.cpp
-    page_interaction_runtime.h
-    page_interaction_runtime.cpp
     timeline_format.h                # shared timeline date/time formatters ("Today" logic)
     timeline_format.cpp
     ui_refresh_runtime.h
@@ -171,10 +215,28 @@ firmware/
     app_interaction_target.h
   components/
     core/
+      ambient/
+      battery_ux/
+      board_test/
+      book_formats/
+      book_layout/
+      book_reader/
+      cover_image/
+      crash_report/
       design_tokens/
       epaper_ui/
+      epub_engine/
+      firmware_update/
+      greeting/
+      library/
+      net_jobs/
       page_navigation/
+      photo/
       project_assets/
+      provisioning/
+      voice_notes/
+      weather/
+      wifi_networks/
     drivers/
       audio_hal/
       axp2101/
@@ -184,16 +246,25 @@ firmware/
       pcf85063/
       qmi8658/
       sd_card/
+      shtc3/
     services/
       app_state_service/
+      big_stack/
       button_service/
+      climate_service/
+      cpu_boost/
+      crash_report_service/
       device_sleep_service/
       display_service/
       feedback_service/
       gemini_service/
       imu_service/
+      net_jobs_service/
+      ota_service/
+      photo_service/
       playback_service/
       power_service/
+      provisioning_service/
       recording_archive_service/
       recording_service/
       recording_session_service/
@@ -206,20 +277,17 @@ firmware/
       topic_service/
       transcription_retry_service/
       transcription_service/
+      voice_memo_service/
+      weather_service/
       wifi_service/
-docs/
-  app-architecture.md
-  asset-generation.md
-  auto-sleep.md
-  gemini-service.md
-  waveshare-epaper-hardware-spec.md
+docs/                     # guide, user and creator manuals, this file, plan, power, ...
+tests/                    # host unit tests, fuzzers and the screen gallery for core/
 tools/
-  generate_epaper_assets_common.py
-  generate_epaper_footer_icons.py
-  generate_epaper_fonts.py
-  generate_epaper_icons.py
-  generate_epaper_logos.py
-  generate_epaper_project_assets.py
+  board/                  # board tests over USB (docs/board-tests.md)
+  photos/                 # prepare_photos.py
+  print/                  # the printed guide (guide.html -> docs/print/keepsake-guide.pdf)
+  release/                # release manifest
+  generate_epaper_*.py    # asset and font generators (docs/asset-generation.md)
 web/                      # setup portal source (TS/Vite)
 ```
 
@@ -316,7 +384,8 @@ Screens (`ScreenId`):
 
 - `kHome` — the dashboard: a focusable menu that opens the feature pages.
 - `kOnboarding` — a first-boot carousel (Close / Prev / Next). Shown once, gated
-  by NVS `app_state`/`onboarded`; re-launchable from Settings → "Manual".
+  by NVS `app_state`/`onboarded`; replayable from Settings → About → Replay the
+  introduction.
 - `kTopicsBrowse` — a flat, read-only list of `topic_service` topics.
 - `kTopicEntries` — one topic's filtered timeline, reached by picking a topic
   on `kTopicsBrowse`; same two-level shape as `kNotes`/`kTodos`/`kFollowUp`
@@ -335,8 +404,17 @@ Screens (`ScreenId`):
   primitive and `timeline_format` (the "Today"/absolute-date labels).
 - `kDetails` — a single recording's details with an entered transcript scroll
   container.
-- `kSettings` (WiFi/AP toggles, Format SD, "Manual" onboarding), `kWifi`,
-  `kTime`, `kLockScreen`.
+- `kSettings` (the Settings hub) and its pages: `kWifi` (Network), `kTime`,
+  `kSettingsStorage`, `kSettingsDisplay` (Display & sound), `kSettingsAbout`,
+  and, with the tagged voice notes on, `kSettingsTodos` and `kSettingsTopics`.
+- `kBookList`, `kBookReader` — the shelf and the reader (#27, #28).
+- `kPhotos` — the photo viewer (#136).
+- `kVoiceNotes` — the simple voice notes: the list and one note (#207).
+- `kLockScreen` — Photo, Clock or Date (#148, #38).
+
+With the tagged voice notes off (the default, #193), Home's menu is Books, Photos
+and Voice notes, and the Notes/Todos/Follow-up/Details/Topics screens can't be
+reached.
 
 Overlays (`overlay_runtime` + drawn in `display_service::DrawCurrentOverlays`,
 z-order keyboard → toast → select modal → card modal → sticky note):
@@ -359,7 +437,9 @@ refresh request, keyed by a `SurfaceKey` (`kOverlay`, `kLockScreen`,
 `kStatusBar`, `kFooter`, and one key per page: `kSettingsPage`, `kWifiPage`,
 `kTimePage`, `kDashboardPage`, `kTopicsBrowsePage`, `kTopicEntriesPage`,
 `kTopicSummaryPage`, `kNotesPage`, `kTodosPage`, `kFollowUpPage`, `kDetailsPage`,
-`kOnboardingPage`). The worker
+`kOnboardingPage`, `kBookListPage`, `kBookReaderPage`, `kPhotoPage`,
+`kSettingsStoragePage`, `kSettingsTodosPage`, `kSettingsTopicsPage`,
+`kSettingsAboutPage`, `kSettingsDisplayPage`, `kVoiceNotesPage`). The worker
 coalesces pending work per surface and issues at most one screen (underlay)
 refresh and one overlay refresh per drain.
 
@@ -749,6 +829,16 @@ the web portal) and has no effect on timekeeping, which is driven solely by the
 timezone selection plus NTP.
 
 ## Recording Flow
+
+Two flows share `recording_service` and `playback_service`; `app_shell` routes
+recorder events to `voice_memo_service` while it owns the take
+(`voice_memo_service::OwnsRecorder()`), else to `recording_session_service`:
+
+- **Simple voice notes** (#207, always on): press to start, press to stop, 45 s
+  cap, saved straight to `/voice-notes/<id>.wav` with no review step; a
+  `net_jobs` job transcribes notes through `gemini_service` when there's a key.
+- **Tagged voice notes** (inherited, off by default behind the setup file's
+  `"voice_notes"`, #193): the press-and-hold flow below, 10 s cap.
 
 `recording_session_service` owns the whole press-and-hold take, from the first
 cue to the tag menu. The phase machine is:
@@ -1160,28 +1250,24 @@ sound-cue catalog composition.
 
 ### `firmware/components/drivers/sd_card`
 
-This is the SDSPI/FATFS MicroSD wrapper ported from:
-
-```text
-/Users/tieuvong/Desktop/folloup/sticky_port/Device_Peripheral_Demo/components/sd_card
-```
+This is the MicroSD/FATFS wrapper ported from the reTerminal Sticky's
+`Device_Peripheral_Demo/components/sd_card`.
 
 The component is mostly board-agnostic. It receives an `SdCardPins` struct and
 mount point from its caller, then owns:
 
 - SD power-enable GPIO configuration
 - card-detect GPIO configuration
-- SDSPI bus/device setup, unless the caller marks the SPI bus as externally
-  owned
+- SDMMC host/slot setup (4-bit on this board; the Sticky used SDSPI on a
+  shared SPI bus)
 - FATFS mount/unmount at the requested mount point
 - storage statistics
 - directory listing
 - small file read/write/append/truncate helpers
 
 Do not make this component depend on `board`; pass pins in from the service or
-board layer. On Sticky, `storage_service` asks the board layer to initialize the
-shared SPI bus first and passes `external_spi_bus=true`, so the SD wrapper only
-adds its SDSPI device to the existing bus.
+board layer. (On the Sticky, `storage_service` had the board layer initialize the
+shared SPI bus first; this board has no shared bus.)
 
 ### `firmware/components/services/storage_service`
 
@@ -1191,10 +1277,11 @@ the `sd_card` wrapper and owns app SD-card mount and format state.
 Current scope:
 
 - use the schematic page 5 MicroSD pin map
-- check `SD_DETECT`
+- no card-detect line on this board: a card is found by mounting it, at boot and
+  again when Books, Photos or Storage opens (`MountIfNeeded`, #146)
 - mount `/sdcard` during boot when a card is present
 - keep the card mounted during normal runtime after successful boot-time init
-- format the SD card on request, set the `FOLLOUP` volume label, and recreate
+- format the SD card on request, set the `KEEPSAKE` volume label, and recreate
   the source-app directory layout:
   `/recordings`, `/todos`, `/summaries`, `/files`, `/trash`,
   `/trash/recordings`, and `/trash/todos`
@@ -1284,11 +1371,8 @@ status on top of this service rather than pushing those policies down into
 
 ### `firmware/components/drivers/epaper_panel`
 
-This is the raw mono SSD1677 e-paper panel driver ported from:
-
-```text
-/Users/tieuvong/Development/followup/components/board_drivers/epaper_panel
-```
+This is the raw mono SSD1677 e-paper panel driver ported from Followup's
+`components/board_drivers/epaper_panel`.
 
 The driver should stay board-agnostic. It receives an `EpaperPanelConfig` from
 its caller and owns:
@@ -1454,10 +1538,10 @@ The temporary demo-selection machinery has been removed; `display_service` owns 
 (`DrawHomeUnderlay` → `epaper_ui::DrawDashboardPage`), whose focusable menu opens
 the feature pages.
 
-Because the SSD1677 path shares `SPI2_HOST` with MicroSD, `display_service`
-depends on `storage_service` having already performed SD bring-up when a card is
-inserted. The display path should not reorder itself ahead of storage during
-boot on this board.
+On the Sticky the SSD1677 shared `SPI2_HOST` with MicroSD, so `display_service`
+depended on `storage_service` having already brought the SD card up. On this
+board the panel has its own SPI3 bus and the card is on SDMMC; the boot order
+(storage, then display) is kept as it was.
 
 `display_service` owns app-facing display policy. Driver-specific wiring and
 SSD1677 commands must stay out of `main`. Raw board pin ownership stays in

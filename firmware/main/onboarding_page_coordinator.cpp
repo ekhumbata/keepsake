@@ -168,19 +168,6 @@ bool OnboardingPageCoordinator::PrevSlide()
     return true;
 }
 
-bool OnboardingPageCoordinator::FocusControl(OnboardingControl control)
-{
-    const NavigationItemRole role = RoleForControl(control);
-    if (role == NavigationItemRole::kUnknown || !ControlSelectable(control)) {
-        return false;
-    }
-    const int index = navigation_model_.IndexOfRole(role);
-    if (index < 0) {
-        return false;
-    }
-    return focus_.SetIndex(index);
-}
-
 epaper_ui::OnboardingPageState OnboardingPageCoordinator::BuildState() const
 {
     epaper_ui::OnboardingPageState state = {};

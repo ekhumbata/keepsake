@@ -97,7 +97,8 @@ void DashboardPageCoordinator::PrepareForShow(
                  static_cast<unsigned>(WelcomePeriodsSinceEpoch()));
     }
     personal_ = app_state_service::Personal();
-    // Voice notes off (#193): Books and Photos only, and no sticky-note icon in the footer.
+    // Tagged voice notes off (#193): Books, Photos and Voice notes only, and no sticky-note icon
+    // in the footer.
     voice_notes_ = app_state_service::VoiceNotesEnabled();
     navigation_model_ = page_navigation::BuildDashboardPageNavigationModel(
         voice_notes_ ? epaper_ui::kDashboardMenuItemCount : epaper_ui::kDashboardReadingItemCount,

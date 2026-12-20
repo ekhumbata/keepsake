@@ -26,8 +26,6 @@ public:
     // Advance / rewind the active slide. Returns true when the slide actually changed.
     bool NextSlide();
     bool PrevSlide();
-    // Focus a control by touch. Returns true if it changed focus.
-    bool FocusControl(epaper_ui::OnboardingControl control);
 
     epaper_ui::OnboardingPageState BuildState() const;
 

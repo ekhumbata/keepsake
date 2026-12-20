@@ -164,11 +164,6 @@ bool LockScreenShowsPhoto()
     return GetLockScreenMode() == LockScreenMode::kPhoto;
 }
 
-void SetLockScreenShowsPhoto(bool photo)
-{
-    SetLockScreenMode(photo ? LockScreenMode::kPhoto : LockScreenMode::kDate);
-}
-
 // Read on every footer and Home rebuild, so kept in memory after the first read.
 std::atomic<int> s_voice_notes_cached{-1};
 
