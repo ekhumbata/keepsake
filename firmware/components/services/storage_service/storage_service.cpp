@@ -53,6 +53,9 @@ struct QueuedRequest {
 };
 
 bool s_initialized = false;
+// The tagged-recordings folders (recordings/, todos/, summaries/, files/, trash/) are only made
+// when that system is on (#217), so a gifted card holds just books, photos and voice notes.
+std::atomic<bool> s_create_default_directories{true};
 esp_err_t s_mount_result = ESP_ERR_INVALID_STATE;
 std::atomic<bool> s_write_busy = false;
 QueueHandle_t s_request_queue = nullptr;
@@ -207,6 +210,9 @@ bool EnsureDirectoryExists(const std::string& path)
 bool EnsureDefaultDirectories(SdCard& card)
 {
     for (const char* directory : kDefaultDirectories) {
+        if (!s_create_default_directories.load()) {
+            break;
+        }
         const std::string path = card.mount_point() + "/" + directory;
         if (!EnsureDirectoryExists(path)) {
             return false;
@@ -577,6 +583,11 @@ void StorageWorker(void*)
 }
 
 }  // namespace
+
+void SetCreateDefaultDirectories(bool create)
+{
+    s_create_default_directories.store(create);
+}
 
 esp_err_t Init()
 {
