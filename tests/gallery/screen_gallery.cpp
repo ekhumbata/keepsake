@@ -150,7 +150,7 @@ epaper_ui::StatusBarState StatusBar()
     epaper_ui::StatusBarState status = {};
     status.battery.percent = 76;
     status.wifi = epaper_ui::WifiStatus::kConnected;
-    status.time_text = "9:41";
+    // No clock in the status bar (#217).
     return status;
 }
 

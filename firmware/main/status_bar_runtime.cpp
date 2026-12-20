@@ -35,23 +35,6 @@ epaper_ui::WifiStatus BuildWifiStatus(const wifi_service::UiState& ui_state)
     return epaper_ui::WifiStatus::kDisconnected;
 }
 
-std::string BuildTimeText()
-{
-    const timezone_service::Snapshot snapshot = timezone_service::GetSnapshot();
-    const std::string& time24 = snapshot.runtime.current_time;
-    // current_time is "HH:MM" 24-hour; present it as 12-hour with an AM/PM suffix.
-    if (time24.size() < 5 || time24[2] != ':') {
-        return "--:--";
-    }
-    const int hour24 = ((time24[0] - '0') * 10) + (time24[1] - '0');
-    const bool pm = hour24 >= 12;
-    int hour12 = hour24 % 12;
-    if (hour12 == 0) {
-        hour12 = 12;
-    }
-    return std::to_string(hour12) + time24.substr(2, 3) + (pm ? " PM" : " AM");
-}
-
 }  // namespace
 
 void SetSleepIndicatorVisible(bool visible)
@@ -71,7 +54,9 @@ epaper_ui::StatusBarState BuildState()
     epaper_ui::StatusBarState state = {};
     const wifi_service::UiState wifi_state = wifi_service::GetUiState();
     state.wifi = BuildWifiStatus(wifi_state);
-    state.time_text = BuildTimeText();
+    // No clock in the status bar (#217): the screen rests and only repaints on changes, so it
+    // would often show the wrong time. The time is still kept for voice notes and the like.
+    state.time_text.clear();
     state.show_gemini_icon =
         wifi_state.connected && gemini_service::GetSnapshot().runtime.ready;
 

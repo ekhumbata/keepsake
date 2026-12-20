@@ -263,6 +263,12 @@ via `git log`, not backfilled here.
 
 - **No `SDPROBE.TXT` left on the card** (#219): the start-up card check deletes its test file.
   `kst rm` can also remove an empty folder.
+- **No clock in the status bar** (#217). The screen only repaints when something changes and
+  rests when left alone, so the clock was often wrong. The time is still kept for voice note
+  names, the clock lock screen and special days.
+- **A tidier SD card** (#217). With the tagged recordings off (the default), Keepsake no longer
+  makes `recordings/`, `todos/`, `summaries/`, `files/` and `trash/` or writes `topics.json`, so
+  a gifted card holds just books, photos and voice notes.
 - **Clean-up** (#215, behaviour-neutral apart from the Topics fix under Fixed): CLAUDE.md rewritten for
   Keepsake (covers #10), docs brought in line with the code (guide statuses, user manual
   with the tagged recordings grouped as optional, creator manual, sleep and architecture docs,

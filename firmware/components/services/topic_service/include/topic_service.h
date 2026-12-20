@@ -33,7 +33,9 @@ using EventHandler = void (*)(const Event& event, void* context);
 // Loads the topic registry from SD (seeding three default topics -- Home, Car, Shopping -- the
 // first time it runs and finds no registry file). Runs SD I/O on the caller's task; safe to call
 // once at startup, after storage_service::Init().
-esp_err_t Init();
+// persist_defaults false (tagged recordings off, #217): the default topics stay in memory and
+// no topics.json is written to the card.
+esp_err_t Init(bool persist_defaults = true);
 void SetEventHandler(EventHandler handler, void* context);
 Snapshot GetSnapshot();
 
