@@ -455,15 +455,19 @@ bool ParseButton(const std::string& name, button_service::ButtonId* out)
     return true;
 }
 
-// kst time YYYY-MM-DD HH:MM: sets the clock (local time, saved time zone) the way Settings ->
-// Time does, so the RTC keeps it too.
+// kst time YYYY-MM-DD HH:MM [timezone]: sets the clock (local time; the saved time zone unless
+// one is given) the way Settings -> Time does, so the RTC keeps it too.
 void CommandTime(const std::vector<std::string>& args)
 {
     if (args.size() < 3) {
-        ReplyError("time", "usage: time YYYY-MM-DD HH:MM");
+        ReplyError("time", "usage: time YYYY-MM-DD HH:MM [timezone]");
         return;
     }
     timezone_service::SettingsPatch patch;
+    if (args.size() > 3) {  // e.g. America/Edmonton or Alberta
+        patch.has_timezone_name = true;
+        patch.timezone_name = args[3];
+    }
     patch.has_manual_datetime = true;
     patch.manual_date = args[1];
     patch.manual_time = args[2];
@@ -701,7 +705,7 @@ void CommandHelp()
               .AddRaw("commands",
                       R"(["help","version","selftest","screen","screenshot",)"
                       R"("press <action|fn|up|down> [click|hold|double]","ls [/path]",)"
-                      R"("press pwr [short|long]","time YYYY-MM-DD HH:MM",)"
+                      R"("press pwr [short|long]","time YYYY-MM-DD HH:MM [timezone]",)"
                       R"("get /path","put /path <base64>","rm /path","reboot","crash yes",)"
                       R"("ota [check|restart|fail-next yes|clear-bad]"])")
               .Finish());
