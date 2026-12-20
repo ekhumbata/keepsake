@@ -8,6 +8,13 @@ via `git log`, not backfilled here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Alberta time** (#213). Alberta keeps UTC-6 all year now, but the board put America/Edmonton on Mountain
+  Time (UTC-7 with daylight saving), an hour behind. There's a new "Alberta (Edmonton, Calgary)"
+  time zone at UTC-6, and America/Edmonton, America/Calgary and Canada/Mountain map to it.
+  `kst time` can also switch the time zone (`kst time 2026-12-19 22:58 America/Edmonton`).
+
 ### Added
 
 - **`kst time YYYY-MM-DD HH:MM`**: the board console can set the clock (local time), like Settings → Time.
