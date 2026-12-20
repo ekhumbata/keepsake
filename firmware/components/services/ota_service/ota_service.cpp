@@ -200,7 +200,8 @@ struct HttpStream {
 };
 
 // Opens `url` for reading, following redirects (GitHub's release links redirect to a CDN).
-bool Open(const std::string& url, HttpStream* stream)
+// `status_out` (optional) gets the final HTTP status.
+bool Open(const std::string& url, HttpStream* stream, int* status_out = nullptr)
 {
     esp_http_client_config_t config = {};
     config.url = url.c_str();
@@ -231,6 +232,9 @@ bool Open(const std::string& url, HttpStream* stream)
             esp_http_client_close(stream->client);
             continue;
         }
+        if (status_out != nullptr) {
+            *status_out = status;
+        }
         if (status != 200) {
             ESP_LOGW(kTag, "HTTP %d", status);
             return false;
@@ -241,10 +245,14 @@ bool Open(const std::string& url, HttpStream* stream)
     return false;
 }
 
-bool FetchManifest(std::string* body)
+// `none_published` is set when GitHub answers 404: no release has been published yet (#221),
+// which means there's nothing newer, not that the server is unreachable.
+bool FetchManifest(std::string* body, bool* none_published)
 {
     HttpStream stream;
-    if (!Open(CONFIG_KEEPSAKE_OTA_MANIFEST_URL, &stream)) {
+    int status = 0;
+    if (!Open(CONFIG_KEEPSAKE_OTA_MANIFEST_URL, &stream, &status)) {
+        *none_published = status == 404;
         return false;
     }
     char buffer[512];
@@ -424,10 +432,16 @@ bool CheckJob(bool asked)
     SetPhase(Phase::kChecking);
 
     std::string body;
-    const bool fetched = FetchManifest(&body);
+    bool none_published = false;
+    const bool fetched = FetchManifest(&body, &none_published);
     const int64_t now = static_cast<int64_t>(std::time(nullptr));
     s_last_check = now > 0 ? now : 1;
     WithNvs([](nvs_handle_t handle) { nvs_set_i64(handle, kKeyLastCheck, s_last_check); });
+    if (!fetched && none_published) {
+        ESP_LOGI(kTag, "no release published yet: up to date");
+        SetPhase(Phase::kUpToDate);
+        return true;
+    }
     if (!fetched) {
         SetPhase(Phase::kFailed, Problem::kServer);
         return true;
