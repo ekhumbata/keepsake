@@ -21,6 +21,7 @@
 #include "board_test/board_test.h"
 #include "button_service.h"
 #include "power_key_runtime.h"
+#include "timezone_service.h"
 #include "chroninkle_task_config.h"
 #include "climate_service.h"
 #include "display_service.h"
@@ -454,6 +455,31 @@ bool ParseButton(const std::string& name, button_service::ButtonId* out)
     return true;
 }
 
+// kst time YYYY-MM-DD HH:MM: sets the clock (local time, saved time zone) the way Settings ->
+// Time does, so the RTC keeps it too.
+void CommandTime(const std::vector<std::string>& args)
+{
+    if (args.size() < 3) {
+        ReplyError("time", "usage: time YYYY-MM-DD HH:MM");
+        return;
+    }
+    timezone_service::SettingsPatch patch;
+    patch.has_manual_datetime = true;
+    patch.manual_date = args[1];
+    patch.manual_time = args[2];
+    const timezone_service::Result result = timezone_service::ApplySettingsPatch(patch);
+    if (!result.success) {
+        ReplyError("time", result.message.empty() ? "couldn't set the time" : result.message);
+        return;
+    }
+    char now[32] = {};
+    const std::time_t t = std::time(nullptr);
+    std::tm local = {};
+    localtime_r(&t, &local);
+    std::strftime(now, sizeof(now), "%Y-%m-%d %H:%M:%S", &local);
+    Reply(JsonWriter().Add("cmd", "time").Add("ok", true).Add("now", now).Finish());
+}
+
 void CommandPress(const std::vector<std::string>& args)
 {
     if (args.size() >= 2 && args[1] == "pwr") {
@@ -675,6 +701,7 @@ void CommandHelp()
               .AddRaw("commands",
                       R"(["help","version","selftest","screen","screenshot",)"
                       R"("press <action|fn|up|down> [click|hold|double]","ls [/path]",)"
+                      R"("press pwr [short|long]","time YYYY-MM-DD HH:MM",)"
                       R"("get /path","put /path <base64>","rm /path","reboot","crash yes",)"
                       R"("ota [check|restart|fail-next yes|clear-bad]"])")
               .Finish());
@@ -686,6 +713,7 @@ void Run(const std::vector<std::string>& args)
     if (command == "help" || command.empty()) CommandHelp();
     else if (command == "version") CommandVersion();
     else if (command == "selftest") CommandSelftest();
+    else if (command == "time") CommandTime(args);
     else if (command == "screen") CommandScreen();
     else if (command == "screenshot") CommandScreenshot();
     else if (command == "press") CommandPress(args);
