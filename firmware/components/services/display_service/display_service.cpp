@@ -106,6 +106,7 @@ epaper_ui::OnboardingPageState s_onboarding_page_state = {};
 epaper_ui::BookListPageState s_book_list_page_state = {};
 epaper_ui::BookReaderPageState s_book_reader_page_state = {};
 epaper_ui::PhotoPageState s_photo_page_state = {};
+epaper_ui::VoiceNotesPageState s_voice_notes_page_state = {};
 epaper_ui::LockScreenState s_lock_screen_state = {};
 epaper_ui::KeyboardState s_keyboard_state = {};
 epaper_ui::CardModalState s_card_modal_state = {};
@@ -141,6 +142,7 @@ struct RenderSnapshot {
     epaper_ui::BookListPageState book_list_page = {};
     epaper_ui::BookReaderPageState book_reader_page = {};
     epaper_ui::PhotoPageState photo_page = {};
+    epaper_ui::VoiceNotesPageState voice_notes_page = {};
     epaper_ui::LockScreenState lock_screen = {};
     epaper_ui::KeyboardState keyboard = {};
     epaper_ui::CardModalState card_modal = {};
@@ -223,6 +225,7 @@ const RenderSnapshot& CaptureRenderSnapshot()
     snapshot.details_page = s_details_page_state;
     snapshot.onboarding_page = s_onboarding_page_state;
     snapshot.book_list_page = s_book_list_page_state;
+    snapshot.voice_notes_page = s_voice_notes_page_state;
     snapshot.book_reader_page = s_book_reader_page_state;
     snapshot.photo_page = s_photo_page_state;
     snapshot.lock_screen = s_lock_screen_state;
@@ -517,6 +520,20 @@ void DrawBookListUnderlay(uint8_t* framebuffer, const RenderSnapshot& snapshot)
                                 snapshot.book_list_page,
                                 snapshot.status_bar,
                                 snapshot.global_footer);
+}
+
+void DrawVoiceNotesUnderlay(uint8_t* framebuffer, const RenderSnapshot& snapshot)
+{
+    EpaperPanel& panel = Panel();
+    panel.Clear(true);
+    epaper_ui::DrawVoiceNotesPage(framebuffer,
+                                  WAVESHARE_EPD_WIDTH,
+                                  WAVESHARE_EPD_HEIGHT,
+                                  kPortraitWidth,
+                                  kPortraitHeight,
+                                  snapshot.voice_notes_page,
+                                  snapshot.status_bar,
+                                  snapshot.global_footer);
 }
 
 void DrawBookReaderUnderlay(uint8_t* framebuffer, const RenderSnapshot& snapshot)
@@ -971,6 +988,25 @@ esp_err_t ApplyBookList(RefreshMode refresh_mode)
     return ESP_OK;
 }
 
+esp_err_t ApplyVoiceNotes(RefreshMode refresh_mode)
+{
+    const RenderSnapshot& snapshot = CaptureRenderSnapshot();
+    EpaperPanel& panel = Panel();
+    DrawVoiceNotesUnderlay(panel.framebuffer(), snapshot);
+    CaptureUnderlaySnapshot(panel.framebuffer());
+    DrawCurrentOverlays(panel.framebuffer(), snapshot);
+
+    s_current_screen.store(ScreenId::kVoiceNotes, std::memory_order_relaxed);
+    RefreshBusyGuard refresh_busy;
+    const esp_err_t err = RefreshForMode(panel, refresh_mode);
+    if (err != ESP_OK) {
+        return err;
+    }
+
+    LogMetrics(panel.metrics());
+    return ESP_OK;
+}
+
 esp_err_t ApplyBookReader(RefreshMode refresh_mode)
 {
     const RenderSnapshot& snapshot = CaptureRenderSnapshot();
@@ -1330,6 +1366,9 @@ esp_err_t RefreshCurrentScreenRegionLocked()
         case ScreenId::kBookList:
             DrawBookListUnderlay(panel.framebuffer(), snapshot);
             break;
+        case ScreenId::kVoiceNotes:
+            DrawVoiceNotesUnderlay(panel.framebuffer(), snapshot);
+            break;
         case ScreenId::kBookReader:
             DrawBookReaderUnderlay(panel.framebuffer(), snapshot);
             break;
@@ -1410,6 +1449,8 @@ esp_err_t RefreshCurrentScreenLocked(RefreshMode refresh_mode)
             return ApplyLockScreen(refresh_mode);
         case ScreenId::kBookList:
             return ApplyBookList(refresh_mode);
+        case ScreenId::kVoiceNotes:
+            return ApplyVoiceNotes(refresh_mode);
         case ScreenId::kBookReader:
             return ApplyBookReader(refresh_mode);
         case ScreenId::kPhotos:
@@ -1551,6 +1592,8 @@ void DisplayTask(void*)
                 err = ApplyDetails(command.refresh_request.refresh_mode);
             } else if (command.screen == ScreenId::kBookList) {
                 err = ApplyBookList(command.refresh_request.refresh_mode);
+            } else if (command.screen == ScreenId::kVoiceNotes) {
+                err = ApplyVoiceNotes(command.refresh_request.refresh_mode);
             } else if (command.screen == ScreenId::kBookReader) {
                 err = ApplyBookReader(command.refresh_request.refresh_mode);
             } else if (command.screen == ScreenId::kPhotos) {
@@ -1709,6 +1752,7 @@ const char* ScreenName(ScreenId screen)
         case ScreenId::kBookList: return "book_list";
         case ScreenId::kBookReader: return "book_reader";
         case ScreenId::kPhotos: return "photos";
+        case ScreenId::kVoiceNotes: return "voice_notes";
     }
     return "unknown";
 }
@@ -1907,6 +1951,17 @@ esp_err_t SetBookListPageState(const epaper_ui::BookListPageState& state)
 
     std::lock_guard<std::mutex> lock(s_state_mutex);
     s_book_list_page_state = state;
+    return ESP_OK;
+}
+
+esp_err_t SetVoiceNotesPageState(const epaper_ui::VoiceNotesPageState& state)
+{
+    if (!s_initialized) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    std::lock_guard<std::mutex> lock(s_state_mutex);
+    s_voice_notes_page_state = state;
     return ESP_OK;
 }
 

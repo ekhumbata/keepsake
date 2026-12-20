@@ -8,6 +8,7 @@
 #include "epaper_ui/book_list_page.h"
 #include "epaper_ui/book_reader_page.h"
 #include "epaper_ui/photo_page.h"
+#include "epaper_ui/voice_notes_page.h"
 #include "epaper_ui/global_footer.h"
 #include "epaper_ui/keyboard.h"
 #include "epaper_ui/settings_page.h"
@@ -58,6 +59,7 @@ enum class ScreenId {
     kBookList,
     kBookReader,
     kPhotos,  // the photo viewer (#136)
+    kVoiceNotes,  // simple voice notes: the list and one note (#207)
 };
 
 enum class RefreshMode {
@@ -135,6 +137,7 @@ esp_err_t SetOnboardingPageState(const epaper_ui::OnboardingPageState& state);
 esp_err_t SetBookListPageState(const epaper_ui::BookListPageState& state);
 esp_err_t SetBookReaderPageState(const epaper_ui::BookReaderPageState& state);
 esp_err_t SetPhotoPageState(const epaper_ui::PhotoPageState& state);
+esp_err_t SetVoiceNotesPageState(const epaper_ui::VoiceNotesPageState& state);
 esp_err_t SetLockScreenState(const epaper_ui::LockScreenState& state);
 esp_err_t SetKeyboardState(const epaper_ui::KeyboardState& state);
 esp_err_t SetCardModalState(const epaper_ui::CardModalState& state);

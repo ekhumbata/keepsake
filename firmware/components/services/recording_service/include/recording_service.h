@@ -14,6 +14,8 @@
 
 namespace recording_service {
 
+inline constexpr uint32_t kDefaultMaxRecordingMs = 10000;
+
 enum class State : uint8_t {
     kIdle = 0,
     kArmed,
@@ -136,7 +138,9 @@ bool IsInitialized();
 void SetEventHandler(EventHandler handler, void* context);
 UiState GetUiState();
 
-esp_err_t Arm();
+// `max_recording_ms` caps this take (it stops itself with StopReason::kMaxDuration); the
+// tagged-note flow keeps the 10 s default, voice notes ask for longer (#207).
+esp_err_t Arm(uint32_t max_recording_ms = kDefaultMaxRecordingMs);
 esp_err_t Start(StartMode mode = StartMode::kIncludePreroll);
 esp_err_t Finish();
 esp_err_t Cancel();

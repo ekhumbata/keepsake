@@ -48,8 +48,9 @@ update) · 💤 later
 
 | Feature | Status | What it is |
 |---|---|---|
-| Voice notes off by default | 🚧 [#193](https://github.com/ekhumbata/keepsake/issues/193) | Everything in this section is hidden unless the setup file says `"voice_notes": true`: Home shows Books and Photos, Settings has no Todos/Topics, holding Record does nothing (to be checked on the device) |
-| Voice notes | ✅ | Hold Record, speak, tag it; saved on the SD card as audio you can play back |
+| Simple voice notes | 🚧 [#207](https://github.com/ekhumbata/keepsake/issues/207) | Home → **Voice notes** (always there): **+ New note**, talk, press the rocker in to stop (up to 45 s); the note opens with Play/Stop, Delete and its transcript (with a Gemini key; "Transcribing..." until it arrives, nothing AI without one). Saved in `voice-notes` on the SD card (to be checked on the device) |
+| Tagged voice notes off by default | 🚧 [#193](https://github.com/ekhumbata/keepsake/issues/193) | Everything else in this section is hidden unless the setup file says `"voice_notes": true`: Home shows Books, Photos and Voice notes, Settings has no Todos/Topics, holding Record does nothing (to be checked on the device) |
+| Tagged voice notes | ✅ | Hold Record, speak, tag it; saved on the SD card as audio you can play back |
 | Todos, follow-ups, topics | ✅ | Organize notes; pending todos show on the lock screen |
 | Transcription + summaries (Gemini) | ✅ optional | Only with a Gemini key; without one, notes stay as playable audio |
 | No-key polish | 🚧 [#44](https://github.com/ekhumbata/keepsake/issues/44) | Without a key: voice notes with Play, no AI wording, no "waiting" badges (to be checked on the device) |
@@ -86,8 +87,8 @@ There's no touchscreen: a rocker on the side, the **Record** button and the **PW
 |---|---|
 | Rocker up / down | Move the selection (hold to keep moving); in the reader, previous / next page |
 | Rocker press | Select / confirm |
-| Record, tap | Back: out of an open list, otherwise up a level (to Home from most pages) |
-| Record, hold | Record a voice note (stops when you let go) |
+| Record, tap | Back: out of an open list, otherwise up a level (to Home from most pages); stops a voice note that's recording |
+| Record, hold | Record a tagged note (stops when you let go), only with the setup file's `"voice_notes": true` |
 | PWR, tap | Lock / unlock |
 | PWR, hold ~1 s | Shut down (asks first) |
 | PWR, hold 6 s | Hard power-off, whatever is on screen |
@@ -144,6 +145,12 @@ The user manual has the same steps for the person using it:
 - Press the rocker in for the menu: **Contents** (jump to a chapter) or **Back to books**. Tap Record also goes back.
 
 ### Record a voice note
+1. Home → **Voice notes** → **+ New note**. Wait for the start sound and talk.
+2. Press the rocker in (or tap **Record**) to stop; it stops itself at 45 s.
+3. The note opens: **Play** to hear it, **Delete** to remove it. With a Gemini key and Wi-Fi the transcript
+   appears under the buttons; without one it's just the recording.
+
+### Record a tagged note (setup file's `"voice_notes": true`)
 1. Hold **Record**, wait for the start sound, speak (up to 10 s), let go.
 2. Listen to the playback, then tag it **Note**, **To-do**, **Idea** or **Topic** (or **Discard**).
 3. With a Gemini key and Wi-Fi it gets transcribed; without one it stays as audio you can play from its details page.

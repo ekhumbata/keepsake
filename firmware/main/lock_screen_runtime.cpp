@@ -32,6 +32,7 @@
 #include "storage_service.h"
 #include "timeline_format.h"
 #include "ui_refresh_runtime.h"
+#include "voice_memo_service.h"
 
 namespace lock_screen_runtime {
 namespace {
@@ -314,6 +315,10 @@ std::shared_ptr<const cover_image::Thumbnail> PickLockScreenPhoto()
 
 esp_err_t ShowImpl()
 {
+    // Locking ends a voice note being recorded (it's saved) or played (#207).
+    (void)voice_memo_service::StopRecording();
+    voice_memo_service::StopPlayback();
+
     // If a todo-summary scan is already in flight (e.g. the user just recorded something and
     // immediately locked), give it a short bounded window to finish so the very first paint
     // reflects it, rather than relying on a later correction that ForceDisplaySleep's forced

@@ -23,6 +23,7 @@ until it's reflashed.
 - [Topics](#topics)
 - [Books](#books)
 - [Photos](#photos)
+- [Voice notes](#voice-notes)
 - [Copying books and photos from a computer](#copying-books-and-photos-from-a-computer)
 - [Settings](#settings)
 - [Locking, sleep, and battery](#locking-sleep-and-battery)
@@ -36,7 +37,7 @@ is driven by these.
 
 | Control | Quick action | Press and hold |
 |---|---|---|
-| **Record button** (the **Back** button, under PWR) | **Back** — exits whatever you're currently inside (an open list, a scroll view); with nothing open, goes up a level | **Record** a thought, when [voice notes](#recording-a-thought) are on; otherwise nothing |
+| **Record button** (the **Back** button, under PWR) | **Back** — exits whatever you're currently inside (an open list, a scroll view); with nothing open, goes up a level. While a [voice note](#voice-notes) is recording, it stops it | **Record** a thought, when [voice notes](#recording-a-thought) are on; otherwise nothing |
 | **Rocker** (tilt up / tilt down / press in) | Tilt up or down to move the selection; press the rocker straight in (**Select**) to select/confirm | Hold a tilt to keep moving in that direction |
 | **PWR** | Short press: **lock / unlock** the screen | Hold ~1 second: open a **shut down?** confirmation, or switch on when it's off |
 
@@ -111,10 +112,11 @@ you want to change your Gemini key.
 
 ## Recording a thought
 
-> **Voice notes are off unless Keepsake was set up with them** (the setup file's
-> `"voice_notes": true`). Off, there's no recording, and Home, Settings and the lock
-> screen leave out everything below about notes, todos, follow-ups and topics: Home
-> shows Books and Photos, Settings has no Todos or Topics, and the lock screen shows a
+> **Tagged recordings are off unless Keepsake was set up with them** (the setup file's
+> `"voice_notes": true`). This is separate from the simple [Voice notes](#voice-notes)
+> page, which is always there. Off, holding Record does nothing, and Home, Settings and
+> the lock screen leave out everything below about notes, todos, follow-ups and topics:
+> Home shows Books, Photos and Voice notes, Settings has no Todos or Topics, and the lock screen shows a
 > photo or the date. The rest of this section, and the Notes, Todos, Topics and Details
 > sections, describe Keepsake with voice notes on.
 
@@ -194,6 +196,8 @@ Below that is the main menu, in this order:
 - **Books** — browse and read EPUB and `.txt` books from the device's [Books
   folder](#books).
 - **Photos** — flip through your [photos](#photos).
+- **Voice notes** — [record a short note](#voice-notes), play it back and read what you
+  said.
 
 With voice notes on, four more:
 
@@ -405,6 +409,47 @@ Keepsake prepares it, which takes a moment; after that it's quick.
 If Keepsake can't open a photo, it says why instead:
 - **iPhone HEIC photos:** save them as JPEG first.
 - **Very large files that aren't plain JPEGs:** use a smaller copy.
+
+## Voice notes
+
+**Voice notes** on the Home screen is a simple voice recorder: press to start, press to
+stop, play it back. It's always there, whatever the setup file says, and it's separate
+from the tagged recordings in [Recording a thought](#recording-a-thought).
+
+**To record one:**
+
+1. On Home, choose **Voice notes**, then **+ New note** (at the top of the list).
+2. You'll hear the start sound and see **Recording...**. Talk.
+3. **Press the rocker in** (or tap **Record**) when you're done. A note can be up to **45
+   seconds** long; at 45 seconds it stops by itself. You'll hear the stop sound.
+
+The note is saved to the SD card and opens straight away. A press shorter than a second
+isn't kept ("Too short to keep").
+
+**A note** shows when you recorded it ("Today, 9:12") and how long it is, with two
+buttons:
+
+- **Play** plays it through the speaker; while it plays the button says **Stop**.
+- **Delete** asks first ("Delete this voice note?"), then removes it for good.
+
+**The transcript.** With a Gemini key set up, Keepsake writes out what you said: the note
+shows **Transcribing...** until the words arrive (it needs Wi-Fi; offline, it waits for the
+next time Keepsake is online). Then the words appear under the buttons; if there are more
+than fit, tilt down to them, press the rocker in, and tilt to scroll (**Back** stops
+scrolling). If a note can't be transcribed after three tries it says so, and Keepsake tries
+again the next time it starts. **Without a Gemini key** a note is just the recording:
+nothing else shows, and nothing is missing.
+
+**Back** goes from a note to the list, and from the list to Home. Locking Keepsake (a
+quick PWR press) while recording stops and saves the note; locking while one plays stops
+it.
+
+The list shows every note, newest first: "Today, 9:12 (0:23)", "Yesterday, 18:05 (0:45)",
+"Mon, 9:00 (0:07)", "Nov 11, 9:12 (0:31)".
+
+**On the SD card** the notes are in the **voice-notes** folder: one `.wav` sound file per
+note, named for when it was recorded (`20261218-091205.wav`), and a `.txt` beside it once
+it's transcribed. You can copy them to a computer in USB drive mode (see below).
 
 ## Copying books and photos from a computer
 

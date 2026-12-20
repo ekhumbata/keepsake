@@ -11,6 +11,7 @@
 #include "epaper_ui/book_reader_page.h"
 #include "epaper_ui/dashboard_page.h"
 #include "epaper_ui/lock_screen.h"
+#include "epaper_ui/voice_notes_page.h"
 
 namespace {
 
@@ -111,6 +112,46 @@ TEST_CASE("the book list page draws with an empty and a full shelf")
         state.navigation_focus_index = count > 0 ? 0 : -1;
         epaper_ui::DrawBookListPage(canvas.framebuffer(), kRawWidth, kRawHeight, kPortraitWidth,
                                     kPortraitHeight, state, MakeStatusBar(), MakeFooter());
+        CHECK(canvas.GuardsIntact());
+        CHECK(canvas.BlackPixelBytes() > 0);
+    }
+}
+
+TEST_CASE("the voice notes page draws in every state")
+{
+    // A long transcript, a long note title, many notes, recording and saving (#207).
+    for (int variant = 0; variant < 6; ++variant) {
+        CAPTURE(variant);
+        Canvas canvas;
+        epaper_ui::VoiceNotesPageState state = {};
+        state.list.items.push_back({.label_text = "+ New note"});
+        for (int i = 0; i < (variant == 1 ? 80 : 0); ++i) {
+            state.list.items.push_back({.label_text = "Nov 11 2025, 23:59 (0:45)"});
+        }
+        state.list.active = true;
+        state.list.selected_item_index = variant == 1 ? 79 : 0;
+        state.empty_hint = variant == 0 ? "Press New note, say something." : "";
+        state.recording = variant == 2   ? epaper_ui::VoiceNotesRecording::kRecording
+                          : variant == 3 ? epaper_ui::VoiceNotesRecording::kSaving
+                                         : epaper_ui::VoiceNotesRecording::kNone;
+        if (variant >= 4) {
+            state.view = epaper_ui::VoiceNotesView::kNote;
+            state.note_title = std::string(200, 'W');
+            state.note_subtitle = "0:45";
+            state.play_button = {.label_text = "Stop", .selected = true};
+            state.delete_button = {.label_text = "Delete"};
+            state.show_transcript = variant == 5;
+            std::string text;
+            for (int i = 0; i < 400; ++i) {
+                text += "word ";
+            }
+            state.transcript.content_text = text;
+            state.transcript.active = true;
+            state.transcript.scroll_position_percent = 100;
+        }
+        epaper_ui::DrawVoiceNotesPage(canvas.framebuffer(), kRawWidth, kRawHeight,
+                                      kPortraitWidth, kPortraitHeight, state, MakeStatusBar(),
+                                      MakeFooter());
         CHECK(canvas.GuardsIntact());
         CHECK(canvas.BlackPixelBytes() > 0);
     }

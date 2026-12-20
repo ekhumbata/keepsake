@@ -26,6 +26,7 @@ enum class NavigationScope : uint8_t {
     kSettingsTopics,
     kSettingsAbout,
     kBookList,
+    kVoiceNotes,  // #207
 };
 
 enum class NavigationItemSection : uint8_t {
@@ -52,6 +53,7 @@ enum class NavigationItemSection : uint8_t {
     kSettingsTopicsPageControls,
     kSettingsAboutPageControls,
     kBookListPageControls,
+    kVoiceNotesPageControls,
 };
 
 enum class NavigationItemRole : uint8_t {
@@ -124,6 +126,13 @@ enum class NavigationItemRole : uint8_t {
     kOnboardingPagePrev,
     kOnboardingPageNext,
     kBookListBookRow,
+    // Simple voice notes (#207): the list's New note row and note rows (item_index = note), and
+    // one note's controls.
+    kVoiceNotesNewNoteRow,
+    kVoiceNotesNoteRow,
+    kVoiceNotesPlayButton,
+    kVoiceNotesDeleteButton,
+    kVoiceNotesTranscript,
 };
 
 struct NavigationItemDescriptor {
@@ -170,6 +179,10 @@ NavigationModel BuildFollowUpPageNavigationModel(int timeline_group_count);
 NavigationModel BuildDetailsPageNavigationModel(bool with_transcribe = false);
 NavigationModel BuildOnboardingPageNavigationModel();
 NavigationModel BuildBookListPageNavigationModel(int book_count);
+// Voice notes (#207): New note, then `note_count` rows, then the footer.
+NavigationModel BuildVoiceNotesListNavigationModel(int note_count);
+// One voice note: Play, Delete, the transcript (only when there is one to scroll), the footer.
+NavigationModel BuildVoiceNoteNavigationModel(bool with_transcript);
 
 }  // namespace page_navigation
 

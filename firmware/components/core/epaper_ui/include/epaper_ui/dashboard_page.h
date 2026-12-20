@@ -14,18 +14,19 @@
 
 namespace epaper_ui {
 
-// The dashboard's main menu has six fixed items; Follow up / Notes / Todos can show a badge.
+// The dashboard's main menu has seven fixed items; Follow up / Notes / Todos can show a badge.
 // When they don't all fit above the footer, the menu shows the rows around the selection
 // (#162).
-inline constexpr int kDashboardMenuItemCount = 6;
-// Books and Photos: the menu with voice notes off (#193).
-inline constexpr int kDashboardReadingItemCount = 2;
+inline constexpr int kDashboardMenuItemCount = 7;
+// Books, Photos and the simple Voice notes (#207): the menu with the tagged notes off (#193).
+inline constexpr int kDashboardReadingItemCount = 3;
 
 // Fixed slot order of the dashboard menu (must match kMenuLabels in dashboard_page.cpp):
 // reading first (#162).
 enum class DashboardMenuItem : int {
     kBooks = 0,
     kPhotos,  // the photo viewer (#136)
+    kVoiceNotes,  // simple voice notes (#207), shown either way
     kFollowUp,
     kTodos,
     kNotes,
@@ -46,8 +47,8 @@ struct DashboardPageMenuState {
 
 struct DashboardPageState {
     int navigation_focus_index = -1;
-    // How many of the menu slots show, from the top: all six, or just Books and Photos when
-    // voice notes are off (#193), which also hides the task bar / first-note banner.
+    // How many of the menu slots show, from the top: all seven, or just Books, Photos and Voice
+    // notes when the tagged notes are off (#193), which also hides the task bar / first-note banner.
     int menu_item_count = kDashboardMenuItemCount;
     bool shows_task_bar = true;
     WelcomeMessageState welcome_message = {};
