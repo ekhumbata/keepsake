@@ -630,10 +630,14 @@ void CommandRemove(const std::vector<std::string>& args)
 {
     if (args.size() < 2 || !board_test::IsSafeCardPath(args[1]) || args[1] == "/" ||
         !storage_service::IsMounted()) {
-        ReplyError("rm", "usage: rm /path (a file on the card)");
+        ReplyError("rm", "usage: rm /path (a file, or an empty folder, on the card)");
         return;
     }
-    const bool ok = unlink(CardPath(args[1]).c_str()) == 0;
+    const std::string path = CardPath(args[1]);
+    struct stat st = {};
+    const bool is_dir = stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+    // An empty folder too (#219), so test folders can be tidied away from the console.
+    const bool ok = is_dir ? rmdir(path.c_str()) == 0 : unlink(path.c_str()) == 0;
     Reply(JsonWriter().Add("cmd", "rm").Add("ok", ok).Add("path", args[1]).Finish());
 }
 

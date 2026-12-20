@@ -261,6 +261,8 @@ via `git log`, not backfilled here.
 
 ### Changed
 
+- **No `SDPROBE.TXT` left on the card** (#219): the start-up card check deletes its test file.
+  `kst rm` can also remove an empty folder.
 - **Clean-up** (#215, behaviour-neutral apart from the Topics fix under Fixed): CLAUDE.md rewritten for
   Keepsake (covers #10), docs brought in line with the code (guide statuses, user manual
   with the tagged recordings grouped as optional, creator manual, sleep and architecture docs,
