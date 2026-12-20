@@ -2090,6 +2090,25 @@ std::vector<std::string> SavedNetworks()
     return names;
 }
 
+// The legacy single-network keys (ssid/password) still name a network that's being forgotten
+// (#223): erase them, or ReloadSavedCredentials adds it back at the next start-up. The list
+// stays the source of truth for what's saved.
+void EraseLegacyKeysIfNamed(const std::string& ssid)
+{
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READWRITE, &handle) != ESP_OK) {
+        return;
+    }
+    std::string legacy_ssid;
+    if (LoadString(handle, kSsidKey, &legacy_ssid) && legacy_ssid == ssid) {
+        (void)nvs_erase_key(handle, kSsidKey);
+        (void)nvs_erase_key(handle, kPasswordKey);
+        (void)nvs_commit(handle);
+        ESP_LOGI(kTag, "Erased the legacy record of a forgotten network");
+    }
+    nvs_close(handle);
+}
+
 bool ForgetNetwork(const std::string& ssid)
 {
     wifi_networks::NetworkList list;
@@ -2107,7 +2126,12 @@ bool ForgetNetwork(const std::string& ssid)
     }
     // The current one goes the way "forget this network" always has; the next saved one
     // becomes current.
-    return is_current ? ClearCredentialsFromNvs() : StoreNetworks(list);
+    if (is_current) {
+        return ClearCredentialsFromNvs();
+    }
+    const bool stored = StoreNetworks(list);
+    EraseLegacyKeysIfNamed(ssid);
+    return stored;
 }
 
 void PrepareForLightSleep()
