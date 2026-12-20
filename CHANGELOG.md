@@ -340,6 +340,9 @@ via `git log`, not backfilled here.
 
 ### Fixed
 
+- **"You're up to date" before the first release** (#221). With no release published yet, GitHub
+  answers 404 and Settings → About said "Couldn't reach the update server", which reads as
+  broken. That now counts as up to date; a real network failure still says it couldn't reach it.
 - **Alberta time** (#213). Alberta keeps UTC-6 all year now, but the board put America/Edmonton on Mountain
   Time (UTC-7 with daylight saving), an hour behind. There's a new "Alberta (Edmonton, Calgary)"
   time zone at UTC-6, and America/Edmonton, America/Calgary and Canada/Mountain map to it.
