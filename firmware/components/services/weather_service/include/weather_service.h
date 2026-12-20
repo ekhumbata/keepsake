@@ -20,7 +20,10 @@ esp_err_t Init();  // loads the cached report
 void SetLocationProvider(LocationProvider provider);
 // Called (from the network task) after a new report arrives. Keep it short.
 void SetListener(std::function<void()> listener);
-void Start();      // the hourly check
+void Start();
+// Checks in a few seconds instead of at the next 10-minute look (#225): call when Wi-Fi
+// connects, so the forecast is there right after a start-up or a wake.
+void CheckSoon();      // the hourly check
 
 // The last good report, however old (check weather::Showable). False if there's none.
 bool Latest(weather::Report* out);

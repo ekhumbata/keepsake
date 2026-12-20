@@ -251,6 +251,30 @@ void Start()
 #endif
 }
 
+void CheckSoon()
+{
+#if CONFIG_KEEPSAKE_WEATHER_ENABLED
+    // A few seconds' grace so the time sync that runs on the same connect can land first: a
+    // report needs a set clock to be dated (#225).
+    static esp_timer_handle_t soon = nullptr;
+    if (soon == nullptr) {
+        const esp_timer_create_args_t args = {
+            .callback = &OnTimer,
+            .arg = nullptr,
+            .dispatch_method = ESP_TIMER_TASK,
+            .name = "weather_soon",
+            .skip_unhandled_events = true,
+        };
+        if (esp_timer_create(&args, &soon) != ESP_OK) {
+            soon = nullptr;
+            return;
+        }
+    }
+    (void)esp_timer_stop(soon);
+    (void)esp_timer_start_once(soon, 10LL * 1000 * 1000);
+#endif
+}
+
 bool Latest(weather::Report* out)
 {
     std::lock_guard<std::mutex> lock(s_mutex);

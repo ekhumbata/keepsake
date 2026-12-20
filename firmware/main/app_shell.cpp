@@ -1711,6 +1711,7 @@ void HandleWifiEvent(const wifi_service::Event& event, void*)
         s_wifi_connected.exchange(wifi_connected, std::memory_order_relaxed);
     net_jobs_service::OnWifiStateChanged(wifi_connected);
     if (wifi_connected && !was_wifi_connected) {
+        weather_service::CheckSoon();  // don't wait for the next 10-minute look (#225)
         // gemini_service's `ready` flag doesn't reset across a disconnect/reconnect once
         // authenticated at boot, so HandleGeminiEvent's ready-edge retry trigger only ever
         // fires on the very first boot-time authentication. Retry off the Wi-Fi reconnect
