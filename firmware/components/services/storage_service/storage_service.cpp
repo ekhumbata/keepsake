@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstdio>
 #include <cerrno>
 #include <cstring>
 #include <mutex>
@@ -258,6 +259,8 @@ void RunProbeFile(SdCard& card)
     readback[bytes_read] = '\0';
     ESP_LOGI(kTag, "probe read: %u bytes '%s'",
              static_cast<unsigned>(bytes_read), readback);
+    // Leave nothing behind (#219): a gifted card should hold just books, photos and notes.
+    std::remove(kProbePath);
 }
 
 esp_err_t MountCardLocked(SdCard& card)

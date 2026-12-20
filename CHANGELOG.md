@@ -261,6 +261,8 @@ via `git log`, not backfilled here.
 
 ### Changed
 
+- **No `SDPROBE.TXT` left on the card** (#219): the start-up card check deletes its test file.
+  `kst rm` can also remove an empty folder.
 - **No clock in the status bar** (#217). The screen only repaints when something changes and
   rests when left alone, so the clock was often wrong. The time is still kept for voice note
   names, the clock lock screen and special days.
