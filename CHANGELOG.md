@@ -10,6 +10,7 @@ via `git log`, not backfilled here.
 
 ### Added
 
+- **`kst time YYYY-MM-DD HH:MM`**: the board console can set the clock (local time), like Settings → Time.
 - **Simple voice notes** (#207). Home has a new **Voice notes** row (third, after Books and
   Photos, whatever the setup file says). **+ New note** records with a press, not a hold:
   the start sound plays, a Recording panel with Mochi shows, and pressing the rocker in (or
@@ -331,6 +332,10 @@ via `git log`, not backfilled here.
 
 ### Fixed
 
+- **Alberta time** (#213). Alberta keeps UTC-6 all year now, but the board put America/Edmonton on Mountain
+  Time (UTC-7 with daylight saving), an hour behind. There's a new "Alberta (Edmonton, Calgary)"
+  time zone at UTC-6, and America/Edmonton, America/Calgary and Canada/Mountain map to it.
+  `kst time` can also switch the time zone (`kst time 2026-12-19 22:58 America/Edmonton`).
 - **Topics is back on Home with the tagged voice notes on** (#215). Voice notes (#207) made
   Home's menu seven rows, but the navigation still stopped at six, so Topics couldn't be
   selected. Unit-tested now.
