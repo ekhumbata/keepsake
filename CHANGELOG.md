@@ -8,6 +8,12 @@ via `git log`, not backfilled here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Voice notes save before the clock is set** (#209). With no clock yet the time reads
+  31 Dec 1969 locally west of UTC, which a note's file name couldn't hold, so every take ended
+  in "Couldn't save it to the SD card". It's now named from UTC in that case.
+
 ### Added
 
 - **Simple voice notes** (#207). Home has a new **Voice notes** row (third, after Books and

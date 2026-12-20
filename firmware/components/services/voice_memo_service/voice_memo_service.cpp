@@ -266,6 +266,11 @@ void SaveWorker(void*)
         std::time_t now = std::time(nullptr);
         std::tm local = {};
         localtime_r(&now, &local);
+        if (local.tm_year + 1900 < 1970) {
+            // The clock was never set (never online): it reads 1970 UTC, which west of UTC is
+            // still 1969 locally, a year a note id can't hold. Name it from UTC so it saves.
+            gmtime_r(&now, &local);
+        }
         NewPathContext context = {};
         context.id = voice_notes::NoteIdForTime(local);
         esp_err_t err = context.id.empty()
