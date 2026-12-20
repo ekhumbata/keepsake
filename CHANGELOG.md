@@ -8,6 +8,10 @@ via `git log`, not backfilled here.
 
 ## [Unreleased]
 
+### Added
+
+- **`kst time YYYY-MM-DD HH:MM`**: the board console can set the clock (local time), like Settings → Time.
+
 ### Fixed
 
 - **Voice notes save before the clock is set** (#209). With no clock yet the time reads
