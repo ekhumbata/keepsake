@@ -2211,6 +2211,8 @@ void InitOverlayRuntime()
 
 void InitStorageService()
 {
+    // Only the tagged-recordings system uses recordings/, todos/, ... (#217).
+    storage_service::SetCreateDefaultDirectories(app_state_service::VoiceNotesEnabled());
     storage_service::SetEventHandler(HandleStorageEvent, nullptr);
     const esp_err_t err = storage_service::Init();
     if (err != ESP_OK) {
@@ -2327,7 +2329,7 @@ void HandleTopicEvent(const topic_service::Event&, void*)
 void InitTopicService()
 {
     topic_service::SetEventHandler(HandleTopicEvent, nullptr);
-    const esp_err_t err = topic_service::Init();
+    const esp_err_t err = topic_service::Init(app_state_service::VoiceNotesEnabled());
     if (err != ESP_OK) {
         ESP_LOGW(kTag, "Topic service init failed: %s", esp_err_to_name(err));
     }

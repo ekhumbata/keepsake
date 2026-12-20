@@ -57,6 +57,9 @@ struct StorageStats {
 using EventHandler = void (*)(const Event& event, void* context);
 using MountedFilesystemHandler = esp_err_t (*)(const char* mount_point, void* context);
 
+// Whether mounting makes the tagged-recordings folders (recordings/, todos/, ...). Call before
+// Init. On by default; app_shell turns it off unless tagged recordings are on (#217).
+void SetCreateDefaultDirectories(bool create);
 esp_err_t Init();
 void SetEventHandler(EventHandler handler, void* context);
 void LogDebugStatus();

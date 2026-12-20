@@ -246,7 +246,7 @@ void NotifyHandler()
 
 }  // namespace
 
-esp_err_t Init()
+esp_err_t Init(bool persist_defaults)
 {
     LoadContext ctx;
     const esp_err_t err = storage_service::RunWithMountedFilesystem(LoadRegistryOnMountedFilesystem, &ctx);
@@ -270,7 +270,7 @@ esp_err_t Init()
         s_snapshot.topics = topics;
     }
 
-    if (needs_seed_write && !PersistRegistry(topics)) {
+    if (needs_seed_write && persist_defaults && !PersistRegistry(topics)) {
         ESP_LOGW(kTag, "Failed to persist seeded default topics");
     }
 

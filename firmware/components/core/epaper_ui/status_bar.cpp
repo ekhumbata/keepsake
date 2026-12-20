@@ -458,8 +458,11 @@ void DrawStatusBar(uint8_t* framebuffer,
                      stroke_thickness);
     }
 
-    const std::string_view time_text =
-        state.time_text.empty() ? std::string_view("--:--") : std::string_view(state.time_text);
+    // No time_text, no clock (#217): e-paper repaints only on changes, so a clock goes stale.
+    if (state.time_text.empty()) {
+        return;
+    }
+    const std::string_view time_text = state.time_text;
     DrawOutlinedText(framebuffer,
                      raw_width,
                      raw_height,
