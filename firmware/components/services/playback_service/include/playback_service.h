@@ -8,8 +8,9 @@
 
 // Streams a recorded PCM WAV clip out through the ES8311 codec (the board-owned
 // AudioCodec). Playback is a discrete, user-initiated action, so this is a simple
-// blocking call intended to run on a worker task; the codec output/PA are enabled
-// for the duration of the clip and disabled when it finishes.
+// blocking call intended to run on a worker task. It only streams samples: the board keeps
+// the codec output and PA on while awake (off only in light sleep, #57), so cues and clips
+// share them without toggling.
 namespace playback_service {
 
 // True while a clip is actively being streamed to the codec.

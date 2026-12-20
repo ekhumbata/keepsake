@@ -38,7 +38,7 @@ struct Layout {
     UiRect timeline = {};
 };
 
-Layout BuildLayout(int portrait_width, int portrait_height, const TodosPageState& state)
+Layout BuildLayout(int portrait_width, int portrait_height)
 {
     const int page_width = PageWidth(portrait_width);
     const int content_top = StatusBarHeight() + kContentTopGap;
@@ -72,7 +72,7 @@ TodosTimelineHit HitTestTodosTimeline(int portrait_width,
                                       int x,
                                       int y)
 {
-    const Layout layout = BuildLayout(portrait_width, portrait_height, state);
+    const Layout layout = BuildLayout(portrait_width, portrait_height);
     if (layout.timeline.IsEmpty() || !layout.timeline.Contains(x, y)) {
         return {};
     }
@@ -112,7 +112,7 @@ void DrawTodosPage(uint8_t* framebuffer,
     DrawStatusBar(framebuffer, raw_width, raw_height, portrait_width, portrait_height,
                   status_bar_state);
 
-    const Layout layout = BuildLayout(portrait_width, portrait_height, state);
+    const Layout layout = BuildLayout(portrait_width, portrait_height);
 
     if (!state.title_text.empty()) {
         DrawTypographyText(framebuffer, raw_width, raw_height, portrait_width, portrait_height,

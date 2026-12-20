@@ -38,7 +38,8 @@ struct LockScreenState {
     std::vector<std::string> pending_todo_titles = {};
     // True total count of pending todos, which may be larger than pending_todo_titles.size().
     int pending_todo_count = 0;
-    // False with voice notes off (#193): no todo list, just the day and date, large and centred.
+    // False with the tagged voice notes off (#193): no todo list, just the day and date, large
+    // and centred.
     bool shows_todos = true;
     LockScreenAmbient ambient = {};
     // Set when the lock screen shows a photo (#148): the prepared 1-bit photo, full screen,

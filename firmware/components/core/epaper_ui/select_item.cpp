@@ -7,34 +7,6 @@
 #include "render_utils.h"
 
 namespace epaper_ui {
-namespace {
-
-std::string FitLabelText(const std::string& text, design::TypographyRole role, int max_width)
-{
-    if (text.empty() || max_width <= 0) {
-        return {};
-    }
-    if (MeasureText(role, text) <= max_width) {
-        return text;
-    }
-
-    constexpr const char* kEllipsis = "...";
-    if (MeasureText(role, kEllipsis) > max_width) {
-        return {};
-    }
-
-    size_t length = text.size();
-    while (length > 0) {
-        const std::string candidate = text.substr(0, length) + kEllipsis;
-        if (MeasureText(role, candidate) <= max_width) {
-            return candidate;
-        }
-        --length;
-    }
-    return kEllipsis;
-}
-
-}  // namespace
 
 UiRect SelectItemBounds(int origin_x, int origin_y, const SelectItemStyle& style)
 {
@@ -104,7 +76,7 @@ void DrawSelectItem(uint8_t* framebuffer,
 
     const int label_x = bounds.x + ClampPositive(style.horizontal_padding);
     const int available_label_width = std::max(0, label_max_right - label_x);
-    const std::string fitted_label = FitLabelText(state.label_text, style.role, available_label_width);
+    const std::string fitted_label = FitLabelText(style.role, state.label_text, available_label_width);
     if (fitted_label.empty()) {
         return;
     }

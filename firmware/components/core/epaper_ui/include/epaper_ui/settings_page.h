@@ -29,7 +29,7 @@ enum class SettingsMenuItem : int {
 
 struct SettingsPageMenuState {
     int selected_index = -1;  // a SettingsMenuItem, not a row
-    // Voice notes off (#193): no Todos or Topics rows; the rows below them move up.
+    // Tagged voice notes off (#193): no Todos or Topics rows; the rows below them move up.
     bool hides_voice_items = false;
 
     bool operator==(const SettingsPageMenuState& other) const = default;

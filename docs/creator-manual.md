@@ -36,7 +36,8 @@ There are three other documents, each for a different reader:
 - Optional: a 3.7 V lithium battery with an MX1.25 plug. Without one the board runs from USB.
 
 The board has three controls: a **rocker** (tilt up/down, press in to select), a **BOOT**
-button (called **Record** in the user manual: tap = Back, hold = record) and **PWR**.
+button (called **Record**/**Back** in the user manual and **Back** in the printed guide: a tap
+is Back; holding it records a tagged note only with `"voice_notes": true`) and **PWR**.
 
 ## Put the firmware on the board
 
@@ -213,15 +214,15 @@ python3 tools/board/keepsake_board.py raw "press down click"
 ```
 
 Add `--port COM3` on Windows (from WSL, run them with Windows Python). After about 10 minutes
-untouched Keepsake goes into a deeper sleep that switches its USB port off; tap PWR first if
-the port is missing. The runner writes a
+untouched Keepsake goes into light sleep, which switches its USB port off; tap PWR first if
+the port is missing (on battery after 2 hours it switches itself off: hold PWR 1 s). The runner writes a
 report with real screenshots to `build/board-tests/<time>/`. The self-test covers memory,
 NVS, the power chip and battery, the clock, the motion and climate sensors, the SD card, the
 display, Wi-Fi and the update slots. Everything else, including every console command, is in
 [board-tests.md](board-tests.md).
 
-The console can't press PWR, unplug the cable or move the SD card: lock/unlock, shut-down,
-charging and card swaps need hands.
+The console can press PWR (`press pwr short|long`: lock/unlock and the shut-down question)
+but can't unplug the cable or move the SD card: charging and card swaps need hands.
 
 ## Ship an update
 
@@ -257,12 +258,15 @@ spread out). To get one onto a device sooner, use **Check for updates** on it. T
 | `.keepsake/photo-cache/` | photos prepared for the screen |
 | `.keepsake/crash/` | crash reports (`crash-NNN.txt` + `.elf`), the last 10 |
 | `.keepsake/provision-problems.txt` | why a setup file was refused |
+| `.keepsake/power.csv`, `power-old.csv` | the power log (#5): battery and sleep stages, for [power.md](power.md) |
 | `voice-notes/` | the simple voice notes (#207): `<date>-<time>.wav`, and a `.txt` transcript beside it |
 | `recordings/`, `todos/`, `summaries/`, `topics.json`, `trash/` | tagged voice notes and what was made from them |
 
 **On the board** (kept across card swaps and reflashing; wiped by `erase_flash`): Wi-Fi
-networks, time zone, the setup file's names, dates and notes, whether the introduction and
-welcome note were seen, reader text size, lock screen choice, button sounds.
+networks, time zone, the Gemini key, the setup file's names, dates, notes, weather place and
+`voice_notes` switch, whether the introduction and welcome note were seen, reader text size,
+the Display & sound settings (lock screen, auto-lock, volume, button sounds), the last
+weather report and the update state.
 
 ## Looking after the screen
 
@@ -275,7 +279,7 @@ down (white screen) rather than leaving it on a page.
 
 | Problem | Try |
 |---|---|
-| The board doesn't show up on the computer | If it was left alone for about 10 minutes it's in deep sleep, and its USB port is off: **tap PWR** and the port comes back. Otherwise another cable (charge-only cables are common), then [download mode](#download-mode) |
+| The board doesn't show up on the computer | If it was left alone for about 10 minutes it's in light sleep, and its USB port is off: **tap PWR** and the port comes back (after 2 hours on battery it's switched off: hold PWR 1 s). Otherwise another cable (charge-only cables are common), then [download mode](#download-mode) |
 | The board's port is gone after USB drive mode | Firmware before 1.38.1 didn't give USB back to the serial port when you choose Disable OTG mode: restart it (shut down, then hold PWR 1 s). Fixed in #181 |
 | The screen shows Chinese menus | That's the Waveshare factory demo: flash Keepsake |
 | Flashing works but nothing changes on screen | Unplug and plug back in (the reset after flashing doesn't always take over USB) |

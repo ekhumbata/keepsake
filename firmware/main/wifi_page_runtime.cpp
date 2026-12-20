@@ -239,36 +239,6 @@ bool EnterNetworkList()
     return changed;
 }
 
-bool CommitNetworkListSelectionAndExit()
-{
-    bool changed = false;
-    {
-        std::lock_guard<std::mutex> lock(s_mutex);
-        if (!s_coordinator.network_list_active()) {
-            return false;
-        }
-        (void)s_coordinator.CommitFocusedNetworkSelection();
-        changed = s_coordinator.ExitNetworkList();
-    }
-    if (changed) {
-        (void)SyncFocusUi(display_service::RefreshMode::kPartial, false);
-    }
-    return changed;
-}
-
-bool ExitNetworkListWithoutSelection()
-{
-    bool changed = false;
-    {
-        std::lock_guard<std::mutex> lock(s_mutex);
-        changed = s_coordinator.ExitNetworkList();
-    }
-    if (changed) {
-        (void)SyncFocusUi(display_service::RefreshMode::kPartial, false);
-    }
-    return changed;
-}
-
 wifi_page_interactions::ActivateResult ActivateFocusedItem()
 {
     std::lock_guard<std::mutex> lock(s_mutex);

@@ -1,10 +1,10 @@
 # Versioning
 
-Chroninkle follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`).
+Keepsake follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`).
 
 ## Source of truth
 
-`version.txt` at the repo root holds the current version. ESP-IDF's build
+`firmware/version.txt` holds the current version. ESP-IDF's build
 system reads this file automatically (no CMake wiring needed) and bakes it
 into the firmware's app description, which is logged once at boot in
 `firmware/main/app_shell.cpp` (`Run()`) via `esp_app_get_description()->version`. This
@@ -37,14 +37,17 @@ pre-1.0 SemVer convention) — see `git log`/`CHANGELOG.md` history prior to
 
 Every feature or bugfix branch that changes firmware or webapp behavior:
 
-1. Bumps `version.txt` as part of that change, in the same branch/PR as the
+1. Bumps `firmware/version.txt` as part of that change, in the same branch/PR as the
    change itself (not as a separate follow-up).
-2. Adds an entry to `CHANGELOG.md` under `## [Unreleased]`.
+2. Adds an entry to `CHANGELOG.md` under `## [Unreleased]`, in its existing `### Added`,
+   `### Changed` or `### Fixed` heading.
 
-When cutting a release (merging to `main` and flashing/distributing a build),
-move the `[Unreleased]` entries under a new `## [X.Y.Z] - YYYY-MM-DD` heading
-in `CHANGELOG.md`, and tag that commit on `main` with an annotated tag
-`vX.Y.Z`:
+When cutting a release, move the `[Unreleased]` entries under a new
+`## [X.Y.Z] - YYYY-MM-DD` heading in `CHANGELOG.md`, write one friendly line in
+`firmware/whats_new.txt` (the "Keepsake updated" card), merge, and tag that commit
+on `main` with an annotated tag `vX.Y.Z`. The `release` workflow builds and
+publishes the images and `latest.json`, which devices check for over the air
+(#40); a `vX.Y.Z-rc1` tag makes a prerelease that devices ignore:
 
 ```bash
 git tag -a vX.Y.Z -m "vX.Y.Z"

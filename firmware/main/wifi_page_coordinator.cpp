@@ -236,11 +236,6 @@ bool WifiPageCoordinator::IsRoleFocused(page_navigation::NavigationItemRole role
     return navigation_model_.IsRoleSelected(focus_.index(), role);
 }
 
-bool WifiPageCoordinator::IsPasswordInputFocused() const
-{
-    return IsRoleFocused(page_navigation::NavigationItemRole::kWifiPagePasswordInput);
-}
-
 void WifiPageCoordinator::ResetTransientState()
 {
     network_list_active_ = false;

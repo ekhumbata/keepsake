@@ -1,5 +1,10 @@
 # TODO
 
+> **Keepsake:** this is Chroninkle's list, kept for its notes. Keepsake tracks work as GitHub
+> issues on `ekhumbata/keepsake`: the redundant derived state is #83, the IMU interrupt #56,
+> `FitLabelText` #82 (the copies now share one, #215), and the auto shutdown shipped as the 2-hour power-off (#81). The `v2:`
+> items are Chroninkle's V2 and aren't planned for Keepsake.
+
 Open items only. Resolved/closed items (with full investigation and
 verification history) have moved to `docs/todo-archive.md`.
 

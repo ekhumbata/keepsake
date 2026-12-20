@@ -113,18 +113,6 @@ void SetProjectionState(const ProjectionState& state)
     s_projection_state = state;
 }
 
-LayoutState GetLayoutState()
-{
-    std::lock_guard<std::mutex> lock(s_state_mutex);
-    return s_layout_state;
-}
-
-ProjectionState GetProjectionState()
-{
-    std::lock_guard<std::mutex> lock(s_state_mutex);
-    return s_projection_state;
-}
-
 epaper_ui::GlobalFooterState BuildState()
 {
     LayoutState layout = {};

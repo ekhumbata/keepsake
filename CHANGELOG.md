@@ -8,25 +8,9 @@ via `git log`, not backfilled here.
 
 ## [Unreleased]
 
-### Fixed
-
-- **Alberta time** (#213). Alberta keeps UTC-6 all year now, but the board put America/Edmonton on Mountain
-  Time (UTC-7 with daylight saving), an hour behind. There's a new "Alberta (Edmonton, Calgary)"
-  time zone at UTC-6, and America/Edmonton, America/Calgary and Canada/Mountain map to it.
-  `kst time` can also switch the time zone (`kst time 2026-12-19 22:58 America/Edmonton`).
-
 ### Added
 
 - **`kst time YYYY-MM-DD HH:MM`**: the board console can set the clock (local time), like Settings → Time.
-
-### Fixed
-
-- **Voice notes save before the clock is set** (#209). With no clock yet the time reads
-  31 Dec 1969 locally west of UTC, which a note's file name couldn't hold, so every take ended
-  in "Couldn't save it to the SD card". It's now named from UTC in that case.
-
-### Added
-
 - **Simple voice notes** (#207). Home has a new **Voice notes** row (third, after Books and
   Photos, whatever the setup file says). **+ New note** records with a press, not a hold:
   the start sound plays, a Recording panel with Mochi shows, and pressing the rocker in (or
@@ -48,47 +32,7 @@ via `git log`, not backfilled here.
   cue at the new level, even with button sounds off. Saved on the device, applied at start-up
   as soon as the sound chip is up, and kept across sleep. A failed volume register write now
   logs instead of restarting the board.
-
-### Fixed
-
-- **A boot loop from decoding a book cover** (#203). Covers and photos were decoded on whichever
-  task asked (the 8 KB UI and main tasks), and stb_image's PNG/zlib decoder needs more stack
-  than that: it overflowed into nearby memory and the board hung in an interrupt-watchdog loop,
-  playing the start-up sound each time, once Home's Continue reading card tried to show a book
-  whose cover wasn't cached yet. Decoding now runs on one worker with a 24 KB stack
-  (`big_stack`). Home's first paint at start-up also skips the card, so a book can't stop
-  Keepsake from starting.
-
-### Fixed
-
-- **Back closes menus, lists and questions** (#201). A quick Back press used to do nothing while
-  the reader menu, Contents, Go to, a book's choices or a question like "Shut down device?"
-  was open; only Select got out. Back now closes a list without choosing (a choose-several
-  list keeps its ticks), and answers a question with its first, safe choice (Cancel / Not now).
-  The recording tag menu still needs an answer, and USB drive mode ignores Back.
-
-### Fixed
-
-- **Tapping PWR to lock no longer restarts Keepsake** (#199). The power key was handled on the
-  power chip's interrupt task, whose 3 KB stack overflowed once locking started picking and
-  decoding a photo (#193) or building the clock screen (#38). It now runs on the input task
-  (8 KB) like every other button, and the sleep task, which also draws the lock screen
-  (auto-lock, clock ticks, waking from light sleep), gets 8 KB instead of 4 KB.
-- **A finished book no longer shows as "Continue reading" on Home** (#23).
-
-### Added
-
 - **`kst press pwr short|long`** (#199): board tests can press PWR too.
-
-### Fixed
-
-- **No blank lock screen before the clock is set** (#45). With no photo and no clock yet (never
-  online), the date lock screen now says "Hello!" and that the date appears once Wi-Fi is set up;
-  long lines wrap. "WiFi" is spelled "Wi-Fi" on the Wi-Fi page and its empty list, like
-  everywhere else.
-
-### Added
-
 - **A clock lock screen** (#38). Settings → Display & sound → **Lock screen** now steps through
   Photo (default), **Clock** and Date. The clock shows a big clock, the date, the weather with
   today's high/low, the temperature and humidity indoors, and this month, and repaints every
@@ -96,17 +40,11 @@ via `git log`, not backfilled here.
   straight back to sleep. From 23:00 to 07:00 it shows "Good night" with a sleeping Mochi and
   doesn't update. Keepsake doesn't switch itself off after 2 hours while the clock shows. The
   layout comes from the earlier draft (#135).
-
-### Added
-
 - **A power log on the SD card** (#5). `.keepsake/power.csv` gets a row at start-up, before
   shutdown, around every light sleep and every 15 minutes while awake: battery mV and %, USB,
   charging, and the time spent awake, resting and in light sleep since start-up. One night's
   rows give the real drain per stage; `docs/power.md` explains how to read it and holds the
   baseline.
-
-### Added
-
 - **Bookworm's "oops" card** (#29). A book that can't be opened now shows Bookworm, a short
   title and plain words, and "Press Back to return to your books", instead of the message
   flowed in as page text. The reader looks at the file's first bytes before opening an EPUB,
@@ -117,20 +55,6 @@ via `git log`, not backfilled here.
   the book where it was left, and Back returns to Home. Read from the library's cached index, so
   Home doesn't walk the books folder. The card is now a shared widget (`continue_reading`) used
   by the shelf too. The printed guide's reading steps start from it.
-
-### Changed
-
-- **Voice notes are off by default** (#193). Everything that belongs to them is hidden unless
-  the setup file says `"voice_notes": true` (kept on the device; `false` hides them again): Home
-  shows Books and Photos with reading greetings and no task bar, the mic and sticky-note icons
-  are gone, Settings has no Todos or Topics, holding Record does nothing (a quick press is still
-  Back), the introduction calls it the Back button, and the lock screen has no todo list.
-- **The lock screen shows a photo by default** (#193); with no photos it shows the day and
-  date, big and centred. The printed guide calls the Record button **Back** and drops the
-  voice-note line.
-
-### Added
-
 - **Switches itself off after 2 hours left alone on battery** (#81). Light sleep now sets a
   timer for it, and at that wake, still on battery and untouched, Keepsake powers off without
   touching the screen: the lock screen (or photo) stays on the paper. Hold PWR for a second to
@@ -141,159 +65,31 @@ via `git log`, not backfilled here.
   straight back to where you were. Settings → Display & sound → **Auto-lock** sets 5, 10 or 30
   minutes or Never; each press of the row steps to the next choice. It doesn't lock during the
   first-time introduction, a shutdown prompt or USB drive mode.
-
-### Changed
-
-- **Less battery while asleep** (#57). The sound chip and the speaker amp were powered the
-  whole time; light sleep now switches both off and back on at wake (amp last, so no pop).
-- **Light sleep after 10 minutes instead of 30**, or the Auto-lock time if that's longer (so a
-  30-minute auto-lock still locks). Overnight on 1.39.0 the battery went from 25% to 11% in
-  about 10 hours (roughly 20 mA asleep).
-
-### Fixed
-
-- **Self-test charging line: no more "USB 0 mV, chip 386 C"** (#187). Both came from the
-  PMIC's ADC giving no sample (a raw 0 decodes to 386 C). The check now reads the ADC
-  registers directly, waits up to half a second for a first sample, shows "n/a" (with the ADC
-  enable register) for a missing reading instead of a made-up number, says when the PMIC is
-  limiting the USB input, and no longer warns on a temperature it doesn't have.
-- **The setup hotspot no longer drains the battery** (#183). With no Wi-Fi saved, the
-  `Keepsake-XXXXXX` hotspot stayed up forever and, as a sleep blocker, kept Keepsake awake
-  with the radio on: about 170 mA, a 1500 mAh battery from 91% to 13% in 7 hours on the
-  board. It now switches Wi-Fi off after 15 minutes with no phone joined (a phone still
-  joined gets more time), so Keepsake can sleep. Settings → Network → Access Point, "Let's
-  reconnect" and the onboarding phone setup start it again; a restart gives another 15 minutes.
-- **Internal RAM back above the self-test floor** (#150). It was down to 24-27 KB free with
-  a 7-8 KB largest block, too little for Wi-Fi + TLS. About 68 KB moves to PSRAM: the
-  display's 48 KB underlay snapshot (`EXT_RAM_BSS_ATTR`; only the CPU copies it), and the
-  stacks of the photo preparer (12 KB) and the sound task (8 KB), neither of which touches
-  flash. The self-test's memory line also shows the lowest internal RAM since boot, and the
-  firmware CI build keeps the map file, ELF and a per-component size report.
-
-### Changed
-
-- **Display & sound: switches, not pickers** (#179). Two-choice settings flip in place:
-  **Lock screen photo** (was "Lock screen shows: Todos / A photo") and **Button sounds** are
-  on/off switch rows like the Wi-Fi page's; selecting one flips it, with no dialog.
-
-### Added
-
 - **Self-test: charging** (`kst selftest`). Reads the charger straight from the AXP2101: its
   phase (precharge / constant current / constant voltage / done), the target voltage, current
   and cut-off actually programmed (4.2 V, 400 mA, 25 mA), the battery and USB voltages and the
   chip's temperature, so a full charge can be watched ending at 4.2 V. `warn` if the target
   isn't 4.2 V or the chip is over 70 C.
-
-### Fixed
-
-- **The USB serial port comes back after USB drive mode** (#181). Leaving drive mode
-  uninstalled TinyUSB but left the S3's internal USB PHY routed to the OTG controller, so
-  the console port (and flashing without download mode) was gone until a restart. Leaving
-  drive mode now claims the PHY for USB-Serial-JTAG again (`usb_new_phy`), and releases it
-  just before drive mode needs it.
-
-### Fixed
-
-- Home's "more above" arrow sat on the edge of the progress bar or banner when the menu
-  scrolled (#162): the menu now leaves a little room above its rows for it.
-
-### Changed
-
-- **Updates are checked once a month, not daily** (#173). Releases come about monthly, so the
-  background check (Wi-Fi up, a TLS request to GitHub) now runs every 30 days
-  (`CONFIG_KEEPSAKE_OTA_CHECK_INTERVAL_HOURS` 24 → 720; range 1-2160). Settings → About →
-  Check for updates still checks at once.
-
-### Changed
-
-- **Switched off means a blank screen** (#168). Shutting down now clears the e-paper to white
-  with a full refresh before the power goes (`display_service::ClearForShutdown`), instead of
-  freezing the lock screen (or, with the photo lock screen, a photo) on the panel. A white
-  screen is also what an unpowered e-paper should be stored with. The lock screen's
-  shutdown-frame variant is gone.
-
-### Added
-
 - **Settings → Display & sound** (#164), with **Lock screen shows** (moved from Settings →
   Todos, where nobody would look for it) and **Button sounds** (#163): Off silences the menu
   clicks and the picker cue; recording, lock/unlock, start-up, shut-down and error sounds
   still play (`feedback_service::SetButtonSoundsEnabled`, NVS `app_state/btn_sounds`).
 - The hub's **Manual** button is now **Replay the introduction** on About, so the eight
   headings fit above the footer.
-
-### Changed
-
-- **Home menu: reading first, and it never runs under the footer** (#162). The order is now
-  Books, Photos, Follow up, Todos, Notes, Topics. When the rows don't all fit above the
-  footer (a two-line greeting, the weather), the menu shows the rows around the selection,
-  with a small arrow for the ones scrolled away. Badges now follow their item, not a slot.
-
-### Added
-
 - **Set up now, give later** (#161). `"show_intro": true` in the provisioning file makes the
   first-run introduction and welcome note wait for the next start: the import start goes to
   Home ("All set up!"), and the next time it's switched on it greets the person as if it were
   new. A wrong value (`"yes"`) is refused with a plain reason like every other field.
-
-### Fixed
-
-- **Board tests from Windows** (#142). `keepsake_board.py` opens the port with DTR/RTS
-  released (pyserial's defaults reset the ESP32-S3 over its USB, so every command rebooted the
-  board), a garbled screenshot line fails the reply instead of crashing (and screenshots
-  retry), and the test console yields after every screenshot data line (a full frame starved
-  IDLE0 into the task watchdog when the host drained the port slowly).
-
-- **A card put in while Keepsake is on is picked up** (#146). The board has no card-detect
-  line, so the card was only mounted at boot. Opening Books, Photos or Settings → Storage now
-  tries to mount it (`storage_service::MountIfNeeded`, at most every 5 s, never during USB
-  drive mode or a format).
-
-- **Reading progress can't be wiped by a failed read** (#144). Any failure to open
-  `/books/.library` used to look like "no index yet", so the shelf rebuilt it from scratch and
-  saved over everyone's progress (seen once on the board). Now a missing index is rebuilt but
-  an unreadable one is left alone (the shelf shows file names until it reads again), the
-  errno is logged, saves go to a temp file that's then swapped in, and one lock covers every
-  read-modify-write of the index.
-- **A book that can't be opened doesn't take over Continue reading** (#145). A locked or
-  damaged EPUB still shows its friendly message, but it's no longer recorded as the book being
-  read, and no position file is written for it.
-
-- **Full-size phone photos open** (#143). The viewer chose its JPEG decoder by file size, so a
-  12 MP phone photo of 1.5 MB went to the full-size decoder (4 MP cap) and showed "It's too
-  big". It now reads the pixel size from the JPEG's frame header (`photo::JpegSize`, unit
-  tested and fuzzed) and sends anything over the cap to the scaled ROM decoder.
-
-### Changed
-
-- **No footer while reading** (#147). The reader hides the Home and mic icons (focus never
-  reached Home, and Record tap / the menu already go back) and the text uses the space: the
-  page indicator sits at the bottom edge. Holding Record still records.
-
-- **Back always goes somewhere.** A quick Record (BOOT) tap still backs out of an open list
-  or scroll view first; on a page with nothing open it now goes up a level (a Settings page,
-  Network and Time included, to Settings, a topic's pages to the one before, everything else to Home) instead of doing
-  nothing.
-- The boot screen shows just the Keepsake logo. The Chroninkle and Followup credits stay on
-  the About page and in the README.
-
-### Added
-
 - **Lock screen photo** (#148). Settings → Todos → **Lock screen shows**: Todos (as before)
   or **A photo**: a random photo from `/photos`, full screen, with the status row and the lock
   icon on top, a different one each lock. The next one is chosen and prepared in the
   background after each lock so locking stays quick. The shutdown frame uses a photo too, so
   a switched-off Keepsake shows one. Falls back to the todos with no card or no photos.
   `DrawPhotoCentered` is now shared by the photo viewer and the lock screen.
-
-### Added
-
 - **A personal note on the About page** (#149). The provisioning file's new `about_message`
   (up to 400 bytes) is shown on Settings → About; like the other personal values it lives on
   the device, never in the repo. The upstream credits shrink to one small line under Back
   ("Built on Chroninkle (mach1na) and Followup (ALXV Labs). GNU GPL v3.").
-
-### Added
-
 - **Photos** (#136). Home has a **Photos** row that opens a full-screen viewer.
   - The rocker flips through the photos (oldest first, wrapping round) with a full
     refresh each. A press hides or shows the caption ("First date, May 20, 2019" and
@@ -338,14 +134,6 @@ via `git log`, not backfilled here.
     down on battery and only up while charging.
   - `firmware/main/battery_runtime.cpp` watches power_service's cached readings on a small
     low-priority task.
-
-### Fixed
-
-- The update download's battery check (#40) took every board for "on USB power", because
-  `power_input_valid` is always true; it now uses `usb_detected`.
-
-### Added
-
 - **A new first-run introduction** (#86). The inherited voice-notebook carousel, with its
   Followup artwork, is replaced by seven slides for Keepsake:
   1. "Hi, <name>!" with Bookworm and Mochi together (a new `hello` sprite);
@@ -390,16 +178,10 @@ via `git log`, not backfilled here.
   `tools/draw_mascots.py` into `assets/mascots/`: their everyday look and festive
   versions (party hat, Santa hat, fireworks, hearts, the two together, a flower, a
   pumpkin, sparkles).
-
-### Added
-
 - **"Let's reconnect"** (#43). When the saved Wi-Fi turns the password away (it was
   probably changed) and every saved network has been tried, Keepsake shows a card once
   per start-up; **Set up** turns on its setup hotspot and opens the Wi-Fi page. Being out
   of range doesn't trigger it.
-
-### Added
-
 - **Personal touches** (#85). With a name in the provisioning file, Home alternates its
   usual prompts with a greeting ("Good evening, Sam"); on the birthday it reads "Happy
   birthday, Sam!" all day (Feb 29 birthdays on Feb 28 in other years). The welcome
@@ -413,45 +195,20 @@ via `git log`, not backfilled here.
   memory, Wi-Fi), real screenshots of the panel, an SD card round trip and a UI tour with
   simulated button presses; optionally a by-hand button check, a forced crash and a broken
   provisioning file. See `docs/board-tests.md`.
-
-### Added
-
 - **Crash reports on the SD card** (#41). After a crash (panic, watchdog or brownout)
   the next start writes `/.keepsake/crash/crash-NNN.txt` with the reset reason, the
   crashed task and backtrace, and the last log lines from before the crash, plus the core
   dump as `crash-NNN.elf`. The last 10 are kept. Nothing is shown on screen.
-
-### Changed
-
-- **Final flash layout, with room for crash dumps** (#39). The two app slots are 128 KB
-  smaller (still almost 8 MB each) and the last 128 KB of flash keeps a core dump when
-  the firmware crashes. **Flash this build over USB** (a full `idf.py flash`): OTA can't
-  change the partition table.
-
-### Fixed
-
-- **No more double spaces in `.txt` books** (#90). Files saved on Windows (CRLF line
-  endings), tabs and runs of spaces now show as single spaces; blank lines still start
-  a new paragraph.
-
-### Added
-
 - **Several saved Wi-Fi networks** (#43). Keepsake remembers up to five networks,
   joins the most recently used one, and tries the others in turn when it stops
   answering. Networks from a provisioning file are all saved (the first one is used
   first). Forgetting a network now forgets just that one.
-
-### Added
-
 - **Provisioning file** (#42). Put `.keepsake/provision.json` on the SD card (format:
   `provision.example.json`) and Keepsake imports it at start-up: Wi-Fi network,
   timezone, Gemini key, and the friend's name, birthday, welcome message and weather
   location. It then overwrites and deletes the file and shows "All set up!". A file with
   mistakes imports nothing and gets a `provision-problems.txt` next to it saying what to
   fix.
-
-### Added
-
 - **Continue reading, with the cover** (#27). The top of the Books screen shows the book
   you're reading: its cover (dithered to black and white), title, author and a progress
   bar. Covers are decoded once and kept in `books/.cache/`.
@@ -478,28 +235,6 @@ via `git log`, not backfilled here.
   Large (Literata at 19, 22 or 26 px). Changing it keeps you on the same passage and
   is remembered on the device. `.txt` books now use Literata too, so the size applies
   to them as well.
-
-### Fixed
-
-- **Notes saved while offline no longer get marked "couldn't start"** (#17). When
-  Wi-Fi came back, the catch-up transcription could run before Gemini had finished
-  signing in, which marked every waiting note as failed instead of leaving it to
-  retry. It now waits for Gemini, and the catch-up holds the connection until it's
-  done. With Wi-Fi on demand switched on, a new recording asks for the network
-  straight away (the toast says "Saved. Transcribing soon") instead of waiting for
-  the next sync.
-
-### Changed
-
-- **Works fully without a Gemini key** (#44). With no key set, a recording is a
-  playable voice note: its details page offers **Play** and reads "A voice note.
-  Press Play to listen." instead of "No transcript available" or a Transcribe
-  button; the "waiting to transcribe" badge never appears; topic pages drop
-  **Summarize**; and the onboarding skips the "Summaries with Gemini" slide. With a
-  key, everything works as before.
-
-### Added
-
 - **Reader menu with Contents** (#28). Pressing the rocker while reading opens a
   menu: **Contents** lists the book's chapters (with the current one highlighted)
   and jumps straight to the one you pick; **Back to books** returns to the shelf.
@@ -509,16 +244,6 @@ via `git log`, not backfilled here.
   how far you've read (`Emma - 42%`, `Done`). The book you're reading is at the top,
   then the rest A to Z. Books in subfolders of `books` are found too. Titles and
   progress are remembered in a small hidden `.library` file in the books folder.
-
-### Changed
-
-- **New fonts** (#19): the interface uses **Nunito**, a rounded, friendly face, and
-  books are set in **Literata**, a typeface made for reading on screens, with real
-  **bold** and *italic* in book text (italics showed as plain text before). Both are
-  open-source (SIL OFL).
-
-### Added
-
 - **EPUB books** (#26, #28). `.epub` files in the `books` folder now show up in
   Books next to `.txt` files and open in the reader: real chapters, headings, bold,
   lists and scene breaks, laid out for the screen. Tilting the rocker turns pages
@@ -536,6 +261,66 @@ via `git log`, not backfilled here.
 
 ### Changed
 
+- **Clean-up** (#215, behaviour-neutral apart from the Topics fix under Fixed): CLAUDE.md rewritten for
+  Keepsake (covers #10), docs brought in line with the code (guide statuses, user manual
+  with the tagged recordings grouped as optional, creator manual, sleep and architecture docs,
+  broken links), comments now say "tagged voice notes" for the `voice_notes` switch, unused
+  touch-era and leftover functions removed, the select and network rows use the shared
+  `FitLabelText` (#82), the host build's unused-parameter warnings fixed,
+  and this `[Unreleased]` section has one Added / Changed / Fixed heading each.
+- **Voice notes are off by default** (#193). Everything that belongs to them is hidden unless
+  the setup file says `"voice_notes": true` (kept on the device; `false` hides them again): Home
+  shows Books and Photos with reading greetings and no task bar, the mic and sticky-note icons
+  are gone, Settings has no Todos or Topics, holding Record does nothing (a quick press is still
+  Back), the introduction calls it the Back button, and the lock screen has no todo list.
+- **The lock screen shows a photo by default** (#193); with no photos it shows the day and
+  date, big and centred. The printed guide calls the Record button **Back** and drops the
+  voice-note line.
+- **Less battery while asleep** (#57). The sound chip and the speaker amp were powered the
+  whole time; light sleep now switches both off and back on at wake (amp last, so no pop).
+- **Light sleep after 10 minutes instead of 30**, or the Auto-lock time if that's longer (so a
+  30-minute auto-lock still locks). Overnight on 1.39.0 the battery went from 25% to 11% in
+  about 10 hours (roughly 20 mA asleep).
+- **Display & sound: switches, not pickers** (#179). Two-choice settings flip in place:
+  **Lock screen photo** (was "Lock screen shows: Todos / A photo") and **Button sounds** are
+  on/off switch rows like the Wi-Fi page's; selecting one flips it, with no dialog.
+- **Updates are checked once a month, not daily** (#173). Releases come about monthly, so the
+  background check (Wi-Fi up, a TLS request to GitHub) now runs every 30 days
+  (`CONFIG_KEEPSAKE_OTA_CHECK_INTERVAL_HOURS` 24 → 720; range 1-2160). Settings → About →
+  Check for updates still checks at once.
+- **Switched off means a blank screen** (#168). Shutting down now clears the e-paper to white
+  with a full refresh before the power goes (`display_service::ClearForShutdown`), instead of
+  freezing the lock screen (or, with the photo lock screen, a photo) on the panel. A white
+  screen is also what an unpowered e-paper should be stored with. The lock screen's
+  shutdown-frame variant is gone.
+- **Home menu: reading first, and it never runs under the footer** (#162). The order is now
+  Books, Photos, Follow up, Todos, Notes, Topics. When the rows don't all fit above the
+  footer (a two-line greeting, the weather), the menu shows the rows around the selection,
+  with a small arrow for the ones scrolled away. Badges now follow their item, not a slot.
+- **No footer while reading** (#147). The reader hides the Home and mic icons (focus never
+  reached Home, and Record tap / the menu already go back) and the text uses the space: the
+  page indicator sits at the bottom edge. Holding Record still records.
+
+- **Back always goes somewhere.** A quick Record (BOOT) tap still backs out of an open list
+  or scroll view first; on a page with nothing open it now goes up a level (a Settings page,
+  Network and Time included, to Settings, a topic's pages to the one before, everything else to Home) instead of doing
+  nothing.
+- The boot screen shows just the Keepsake logo. The Chroninkle and Followup credits stay on
+  the About page and in the README.
+- **Final flash layout, with room for crash dumps** (#39). The two app slots are 128 KB
+  smaller (still almost 8 MB each) and the last 128 KB of flash keeps a core dump when
+  the firmware crashes. **Flash this build over USB** (a full `idf.py flash`): OTA can't
+  change the partition table.
+- **Works fully without a Gemini key** (#44). With no key set, a recording is a
+  playable voice note: its details page offers **Play** and reads "A voice note.
+  Press Play to listen." instead of "No transcript available" or a Transcribe
+  button; the "waiting to transcribe" badge never appears; topic pages drop
+  **Summarize**; and the onboarding skips the "Summaries with Gemini" slide. With a
+  key, everything works as before.
+- **New fonts** (#19): the interface uses **Nunito**, a rounded, friendly face, and
+  books are set in **Literata**, a typeface made for reading on screens, with real
+  **bold** and *italic* in book text (italics showed as plain text before). Both are
+  open-source (SIL OFL).
 - **Rebranded to Keepsake** (user-facing only). The boot screen shows a
   Keepsake wordmark (a placeholder until the redesign's real logo) and credits
   "Chroninkle and" Followup/ALXV Labs. The About page credits both projects
@@ -544,6 +329,102 @@ via `git log`, not backfilled here.
   The device registers as `keepsake` on the router (DHCP hostname), and a
   freshly formatted SD card is labelled `KEEPSAKE`. Config symbols and
   internal names keep their Chroninkle names.
+
+### Fixed
+
+- **Alberta time** (#213). Alberta keeps UTC-6 all year now, but the board put America/Edmonton on Mountain
+  Time (UTC-7 with daylight saving), an hour behind. There's a new "Alberta (Edmonton, Calgary)"
+  time zone at UTC-6, and America/Edmonton, America/Calgary and Canada/Mountain map to it.
+  `kst time` can also switch the time zone (`kst time 2026-12-19 22:58 America/Edmonton`).
+- **Topics is back on Home with the tagged voice notes on** (#215). Voice notes (#207) made
+  Home's menu seven rows, but the navigation still stopped at six, so Topics couldn't be
+  selected. Unit-tested now.
+- **Voice notes save before the clock is set** (#209). With no clock yet the time reads
+  31 Dec 1969 locally west of UTC, which a note's file name couldn't hold, so every take ended
+  in "Couldn't save it to the SD card". It's now named from UTC in that case.
+- **A boot loop from decoding a book cover** (#203). Covers and photos were decoded on whichever
+  task asked (the 8 KB UI and main tasks), and stb_image's PNG/zlib decoder needs more stack
+  than that: it overflowed into nearby memory and the board hung in an interrupt-watchdog loop,
+  playing the start-up sound each time, once Home's Continue reading card tried to show a book
+  whose cover wasn't cached yet. Decoding now runs on one worker with a 24 KB stack
+  (`big_stack`). Home's first paint at start-up also skips the card, so a book can't stop
+  Keepsake from starting.
+- **Back closes menus, lists and questions** (#201). A quick Back press used to do nothing while
+  the reader menu, Contents, Go to, a book's choices or a question like "Shut down device?"
+  was open; only Select got out. Back now closes a list without choosing (a choose-several
+  list keeps its ticks), and answers a question with its first, safe choice (Cancel / Not now).
+  The recording tag menu still needs an answer, and USB drive mode ignores Back.
+- **Tapping PWR to lock no longer restarts Keepsake** (#199). The power key was handled on the
+  power chip's interrupt task, whose 3 KB stack overflowed once locking started picking and
+  decoding a photo (#193) or building the clock screen (#38). It now runs on the input task
+  (8 KB) like every other button, and the sleep task, which also draws the lock screen
+  (auto-lock, clock ticks, waking from light sleep), gets 8 KB instead of 4 KB.
+- **A finished book no longer shows as "Continue reading" on Home** (#23).
+- **No blank lock screen before the clock is set** (#45). With no photo and no clock yet (never
+  online), the date lock screen now says "Hello!" and that the date appears once Wi-Fi is set up;
+  long lines wrap. "WiFi" is spelled "Wi-Fi" on the Wi-Fi page and its empty list, like
+  everywhere else.
+- **Self-test charging line: no more "USB 0 mV, chip 386 C"** (#187). Both came from the
+  PMIC's ADC giving no sample (a raw 0 decodes to 386 C). The check now reads the ADC
+  registers directly, waits up to half a second for a first sample, shows "n/a" (with the ADC
+  enable register) for a missing reading instead of a made-up number, says when the PMIC is
+  limiting the USB input, and no longer warns on a temperature it doesn't have.
+- **The setup hotspot no longer drains the battery** (#183). With no Wi-Fi saved, the
+  `Keepsake-XXXXXX` hotspot stayed up forever and, as a sleep blocker, kept Keepsake awake
+  with the radio on: about 170 mA, a 1500 mAh battery from 91% to 13% in 7 hours on the
+  board. It now switches Wi-Fi off after 15 minutes with no phone joined (a phone still
+  joined gets more time), so Keepsake can sleep. Settings → Network → Access Point, "Let's
+  reconnect" and the onboarding phone setup start it again; a restart gives another 15 minutes.
+- **Internal RAM back above the self-test floor** (#150). It was down to 24-27 KB free with
+  a 7-8 KB largest block, too little for Wi-Fi + TLS. About 68 KB moves to PSRAM: the
+  display's 48 KB underlay snapshot (`EXT_RAM_BSS_ATTR`; only the CPU copies it), and the
+  stacks of the photo preparer (12 KB) and the sound task (8 KB), neither of which touches
+  flash. The self-test's memory line also shows the lowest internal RAM since boot, and the
+  firmware CI build keeps the map file, ELF and a per-component size report.
+- **The USB serial port comes back after USB drive mode** (#181). Leaving drive mode
+  uninstalled TinyUSB but left the S3's internal USB PHY routed to the OTG controller, so
+  the console port (and flashing without download mode) was gone until a restart. Leaving
+  drive mode now claims the PHY for USB-Serial-JTAG again (`usb_new_phy`), and releases it
+  just before drive mode needs it.
+- Home's "more above" arrow sat on the edge of the progress bar or banner when the menu
+  scrolled (#162): the menu now leaves a little room above its rows for it.
+- **Board tests from Windows** (#142). `keepsake_board.py` opens the port with DTR/RTS
+  released (pyserial's defaults reset the ESP32-S3 over its USB, so every command rebooted the
+  board), a garbled screenshot line fails the reply instead of crashing (and screenshots
+  retry), and the test console yields after every screenshot data line (a full frame starved
+  IDLE0 into the task watchdog when the host drained the port slowly).
+
+- **A card put in while Keepsake is on is picked up** (#146). The board has no card-detect
+  line, so the card was only mounted at boot. Opening Books, Photos or Settings → Storage now
+  tries to mount it (`storage_service::MountIfNeeded`, at most every 5 s, never during USB
+  drive mode or a format).
+
+- **Reading progress can't be wiped by a failed read** (#144). Any failure to open
+  `/books/.library` used to look like "no index yet", so the shelf rebuilt it from scratch and
+  saved over everyone's progress (seen once on the board). Now a missing index is rebuilt but
+  an unreadable one is left alone (the shelf shows file names until it reads again), the
+  errno is logged, saves go to a temp file that's then swapped in, and one lock covers every
+  read-modify-write of the index.
+- **A book that can't be opened doesn't take over Continue reading** (#145). A locked or
+  damaged EPUB still shows its friendly message, but it's no longer recorded as the book being
+  read, and no position file is written for it.
+
+- **Full-size phone photos open** (#143). The viewer chose its JPEG decoder by file size, so a
+  12 MP phone photo of 1.5 MB went to the full-size decoder (4 MP cap) and showed "It's too
+  big". It now reads the pixel size from the JPEG's frame header (`photo::JpegSize`, unit
+  tested and fuzzed) and sends anything over the cap to the scaled ROM decoder.
+- The update download's battery check (#40) took every board for "on USB power", because
+  `power_input_valid` is always true; it now uses `usb_detected`.
+- **No more double spaces in `.txt` books** (#90). Files saved on Windows (CRLF line
+  endings), tabs and runs of spaces now show as single spaces; blank lines still start
+  a new paragraph.
+- **Notes saved while offline no longer get marked "couldn't start"** (#17). When
+  Wi-Fi came back, the catch-up transcription could run before Gemini had finished
+  signing in, which marked every waiting note as failed instead of leaving it to
+  retry. It now waits for Gemini, and the catch-up holds the connection until it's
+  done. With Wi-Fi on demand switched on, a new recording asks for the network
+  straight away (the toast says "Saved. Transcribing soon") instead of waiting for
+  the next sync.
 
 ## [1.0.0] - 2026-09-24
 

@@ -52,8 +52,8 @@ product-facing reactions.
 
 Chroninkle currently uses a single-file Gemini service implementation:
 
-- [`components/gemini_service/include/gemini_service.h`](/Users/tieuvong/Development/folloup-sticky/components/gemini_service/include/gemini_service.h)
-- [`components/gemini_service/gemini_service.cpp`](/Users/tieuvong/Development/folloup-sticky/components/gemini_service/gemini_service.cpp)
+- [`firmware/components/services/gemini_service/include/gemini_service.h`](../firmware/components/services/gemini_service/include/gemini_service.h)
+- [`firmware/components/services/gemini_service/gemini_service.cpp`](../firmware/components/services/gemini_service/gemini_service.cpp)
 
 Current internal responsibilities inside that component:
 
@@ -89,7 +89,7 @@ backend API takes precedence over the built-in key.
 
 The reproducible default is set in:
 
-- [`sdkconfig.defaults`](/Users/tieuvong/Development/folloup-sticky/sdkconfig.defaults)
+- [`firmware/sdkconfig.defaults`](../firmware/sdkconfig.defaults)
 
 Current default:
 
@@ -148,7 +148,7 @@ Chroninkle does not yet implement:
 
 Source of truth:
 
-- [`components/gemini_service/include/gemini_service.h`](/Users/tieuvong/Development/folloup-sticky/components/gemini_service/include/gemini_service.h)
+- [`firmware/components/services/gemini_service/include/gemini_service.h`](../firmware/components/services/gemini_service/include/gemini_service.h)
 
 ### `gemini_service::SettingsSnapshot`
 

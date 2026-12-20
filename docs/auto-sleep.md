@@ -226,8 +226,8 @@ The light-sleep sequence is:
    `gpio_wakeup_enable` light-sleep wake sources (not EXT1: this board uses the
    light-sleep GPIO-wake path, which leaves the pads on the digital peripheral).
 4. Stop Wi-Fi (`wifi_service::PrepareForLightSleep()`), so the radio doesn't
-   stay fully associated for the whole light-sleep window (up to 30 minutes by
-   default) — `wifi_service` otherwise never enters any power-save mode.
+   stay fully associated for the whole light-sleep window (often hours, or until the
+   2-hour auto power-off on battery) — `wifi_service` otherwise never enters any power-save mode.
    `RecoverAfterLightSleep()` reconnects with the same station credentials on
    wake.
 5. Repaint the status bar with the sleep indicator (partial refresh) — by this
@@ -264,11 +264,11 @@ work or make hardware state harder to reason about.
 
 Current blockers:
 
-- recording active
+- recording active (a tagged note or a voice note: both use the one recorder)
 - recording armed
 - recording saving or exporting
-- audio playback (the post-recording review replay, and the Details page's
-  Play action) — re-checked immediately before `esp_light_sleep_start()`, not
+- audio playback (a voice note's Play, the tagged notes' post-recording review
+  replay, and the Details page's Play action) — re-checked immediately before `esp_light_sleep_start()`, not
   just when the sleep timer first decides to enter light sleep
 - shutdown pending, including the shutdown confirmation modal
 - display refresh active
@@ -282,8 +282,8 @@ During SD format, `storage_service::IsWriteBusy()` raises the `storage_write`
 blocker. That keeps the sleep state machine from entering display sleep or
 light sleep in the middle of the format operation. IMU motion polling still
 continues during that time, but it reads the QMI8658 over the shared sensor
-I2C bus and does not directly contend with the shared SPI bus used by MicroSD
-and the e-paper panel. Motion logs during formatting are therefore expected and
+I2C bus and does not contend with the MicroSD card (SDMMC) or the e-paper panel
+(its own SPI3 bus). Motion logs during formatting are therefore expected and
 are not, by themselves, evidence that the SD format path is being interrupted.
 
 ## Configuration
@@ -292,6 +292,10 @@ The build-time settings live under `Chroninkle Settings`:
 
 - `CONFIG_CHRONINKLE_AUTO_SLEEP_DISPLAY_SLEEP_TIMEOUT_SECONDS`
 - `CONFIG_CHRONINKLE_AUTO_SLEEP_LIGHT_SLEEP_TIMEOUT_SECONDS`
+- `CONFIG_CHRONINKLE_AUTO_SLEEP_POWER_OFF_MINUTES`
+
+The auto-lock time is a runtime setting (Settings -> Display & sound -> Auto-lock, stored by
+`app_state_service`), not a Kconfig option.
 
 Current defaults:
 

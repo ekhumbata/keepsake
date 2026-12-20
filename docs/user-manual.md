@@ -2,25 +2,21 @@
 
 ![Keepsake](../assets/logos/keepsake-logo.png)
 
-Keepsake is a pocket voice notebook. Press a button, speak your thought, tag
-it, and Keepsake keeps it organized — transcribed, summarized, and sorted
-into Notes, Todos, and Follow-ups — on a screen that sips power and stays
-legible even when it's "asleep."
+Keepsake is a little e-paper reader and companion. It keeps your books (and
+your place in them), shows your photos, records short voice notes, and keeps
+the time, the weather and the days that matter, on a paper-like screen that
+sips power and stays readable even when it's resting.
 
 This manual describes the device as it actually behaves today. Keepsake is
-built on **Chroninkle** (itself renamed from **Followup**); a device still
-running older firmware broadcasts its Wi-Fi setup hotspot under the old name
-until it's reflashed.
+built on **Chroninkle** (itself renamed from **Followup**), a voice notebook;
+its tagged recordings, Notes, Todos and Topics are still there for anyone who
+turns them on (see [Tagged recordings](#tagged-recordings-optional)).
 
 ## Contents
 
 - [At a glance: the buttons](#at-a-glance-the-buttons)
 - [First-time setup](#first-time-setup)
-- [Recording a thought](#recording-a-thought)
 - [The Home screen](#the-home-screen)
-- [Notes, Todos, and Follow-up](#notes-todos-and-follow-up)
-- [Viewing a recording's details](#viewing-a-recordings-details)
-- [Topics](#topics)
 - [Books](#books)
 - [Photos](#photos)
 - [Voice notes](#voice-notes)
@@ -28,6 +24,11 @@ until it's reflashed.
 - [Settings](#settings)
 - [Locking, sleep, and battery](#locking-sleep-and-battery)
 - [Shutting down and charging](#shutting-down-and-charging)
+- [Tagged recordings (optional)](#tagged-recordings-optional)
+  - [Recording a thought](#recording-a-thought)
+  - [Notes, Todos, and Follow-up](#notes-todos-and-follow-up)
+  - [Viewing a recording's details](#viewing-a-recordings-details)
+  - [Topics](#topics)
 - [Tips and things that surprise people](#tips-and-things-that-surprise-people)
 
 ## At a glance: the buttons
@@ -37,7 +38,7 @@ is driven by these.
 
 | Control | Quick action | Press and hold |
 |---|---|---|
-| **Record button** (the **Back** button, under PWR) | **Back** — exits whatever you're currently inside (an open list, a scroll view); with nothing open, goes up a level. While a [voice note](#voice-notes) is recording, it stops it | **Record** a thought, when [voice notes](#recording-a-thought) are on; otherwise nothing |
+| **Record button** (the **Back** button, under PWR) | **Back** — closes whatever you're currently inside (an open menu or list, a question, a scroll view); with nothing open, goes up a level. While a [voice note](#voice-notes) is recording, it stops it | **Record** a tagged note, when [tagged recordings](#recording-a-thought) are on; otherwise nothing |
 | **Rocker** (tilt up / tilt down / press in) | Tilt up or down to move the selection; press the rocker straight in (**Select**) to select/confirm | Hold a tilt to keep moving in that direction |
 | **PWR** | Short press: **lock / unlock** the screen | Hold ~1 second: open a **shut down?** confirmation, or switch on when it's off |
 
@@ -52,8 +53,8 @@ A few things worth knowing up front:
   Settings, and from any other page to Home. With a menu or a list open
   (the reader's menu, Contents, a book's choices) it closes it without
   choosing anything; on a question like "Shut down device?" it answers
-  **Cancel** (or "Not now"). With voice notes on, press and *hold* it, and
-  it starts recording instead. You don't need to reach for a different
+  **Cancel** (or "Not now"). With tagged recordings on, press and *hold* it,
+  and it starts recording instead. You don't need to reach for a different
   control to back out of a list versus to record.
 - **Holding PWR for a full 6 seconds forces the power off**, no matter what
   the screen is doing. This is a hardware failsafe, not something you
@@ -69,7 +70,7 @@ walks you through a short introduction:
 
 - the two friends who live there: **Bookworm**, who looks after your books,
   and **Mochi**, who keeps you company;
-- the rocker, Back and voice notes, and resting and power;
+- the rocker, the Back button, and resting and power;
 - Wi-Fi.
 
 Tilt the **rocker** to move through it and press it in to choose. Close it on
@@ -99,77 +100,22 @@ Access Point**. From there you can:
 
 - **Connect Keepsake to your WiFi** — scan for networks, pick yours, enter
   the password.
-- **Add your Gemini API key** — this is what powers transcription and
-  summaries. Without it, recordings still save to the SD card, they just
-  won't be transcribed.
-- **Set your timezone and the current time/date** — needed for accurate
-  timestamps on your recordings and for the "Today" grouping on Notes/Todos.
+- **Add your Gemini API key** (optional) — this is what writes out what you
+  said in a voice note. Without it, voice notes still save to the SD card as
+  recordings you can play; they just won't have the words.
+- **Set your timezone and the current time/date** — for the clock, the lock
+  screen, special days and the times on your voice notes.
 
 You can come back to WiFi and time settings later from the device itself
 (see [Settings](#settings) below — they're the Network and Time pages in
 the Settings hub) — the setup portal is only needed the first time, or if
 you want to change your Gemini key.
 
-## Recording a thought
-
-> **Tagged recordings are off unless Keepsake was set up with them** (the setup file's
-> `"voice_notes": true`). This is separate from the simple [Voice notes](#voice-notes)
-> page, which is always there. Off, holding Record does nothing, and Home, Settings and
-> the lock screen leave out everything below about notes, todos, follow-ups and topics:
-> Home shows Books, Photos and Voice notes, Settings has no Todos or Topics, and the lock screen shows a
-> photo or the date. The rest of this section, and the Notes, Todos, Topics and Details
-> sections, describe Keepsake with voice notes on.
-
-With voice notes on, this is the core interaction:
-
-1. **Press and hold the Record button.** You'll hear a start cue.
-   Recording actually begins fractionally before the cue finishes, so
-   your first word isn't cut off — and Keepsake even keeps a rolling
-   one-second buffer while the button is held, so a beat of audio right
-   before you "properly" started holding it is still caught.
-2. **Speak.** Recordings are capped at **10 seconds** — Keepsake is built
-   for quick captures, not long dictation. If you keep holding past 10
-   seconds, it stops automatically.
-3. **Release the Record button.** You'll hear a stop cue, and Keepsake
-   immediately plays your recording back to you.
-4. **Choose a tag**, from a menu with five options:
-   - **Note** — a general thought.
-   - **Task** — something to do. (This is what shows up on the **Todos**
-     screen — the tag itself is called "Task," even though the screen
-     that lists them is called "Todos.")
-   - **Idea** — something to mull over later.
-   - **Topic** — doesn't save a note at all. Keepsake transcribes what
-     you said, distills it into a short name, and adds it as a new
-     [topic](#topics) (e.g. hold Record, say "kitchen renovation," pick
-     Topic — that project name now exists as a topic you can tag other
-     entries with). Nothing is saved to the SD card for this option,
-     same as Discard below.
-   - **Discard** — throws the recording away. Nothing is saved to the SD
-     card if you pick this — that's exactly why the review-then-tag order
-     exists: you get to hear it back before deciding.
-5. If you tagged it Note, Task, or Idea, and Keepsake has WiFi and a
-   Gemini key configured, it transcribes the recording in the
-   background — you'll see a brief "Transcribing recording..." message,
-   then either a transcript being saved or a note that transcription
-   failed. Topic and Discard skip this: Topic transcribes immediately to
-   produce its name (see above), and Discard has nothing to transcribe.
-
-**Without a Gemini key** (the default), every recording is simply a voice
-note: it saves to the SD card, its details page offers **Play** and reads
-"A voice note. Press Play to listen.", and nothing ever shows as waiting.
-Topic pages don't offer **Summarize**, and the first-time introduction doesn't
-mention AI.
-
-**If you're offline when you record** (with a Gemini key set), the clip still
-saves to the SD card — it just gets marked as pending. The moment Keepsake
-reconnects to WiFi, it automatically retries every pending recording. A small
-badge on the status bar shows how many are waiting.
-
 ## The Home screen
 
 Home is Keepsake's dashboard. Near the top you'll see:
 
-- A **task tracker** (with voice notes on) — "`done`/`total` completed" with a progress bar, or
+- A **task tracker** (with [tagged recordings](#tagged-recordings-optional) on) — "`done`/`total` completed" with a progress bar, or
   "No tasks yet" if you haven't tagged anything as a Task.
 - Today's date and a rotating welcome message. When Keepsake was set up with your
   name, it also greets you ("Good evening, Sam"), and on your birthday it says so all
@@ -199,7 +145,7 @@ Below that is the main menu, in this order:
 - **Voice notes** — [record a short note](#voice-notes), play it back and read what you
   said.
 
-With voice notes on, four more:
+With [tagged recordings](#tagged-recordings-optional) on, four more:
 
 - **Follow up** — anything you've flagged for later, regardless of what
   it's tagged as (badge shows how many).
@@ -211,108 +157,6 @@ With voice notes on, four more:
 Move between them by tilting the rocker and pressing it in to **Select**. When
 they don't all fit above the buttons at the bottom, the list scrolls as you move,
 and a small arrow shows there's more above or below.
-
-## Notes, Todos, and Follow-up
-
-These three screens share the same layout: recordings are grouped by the
-day they were made. Select a day to open it, and you'll see the individual
-recordings inside — each showing a snippet of its transcript (or "Audio
-only" if it hasn't been transcribed yet), its time, and its length. Tap the
-Record button to back out of an opened day and return to the list of days.
-
-What shows up where:
-
-- **Notes** — everything tagged Note or Idea.
-- **Todos** — everything tagged Task.
-- **Follow-up** — anything you've flagged as a follow-up, whatever its tag,
-  shown with its actual tag labeled on the row.
-
-Selecting an item opens an actions menu. The exact options depend on the
-screen:
-
-| Action | Notes | Todos | Follow-up |
-|---|:---:|:---:|:---:|
-| Play recording *(only if audio still exists)* | ✓ | ✓ | ✓ |
-| View details | ✓ | ✓ | ✓ |
-| Follow up / Remove follow-up | ✓ | ✓ | — |
-| Turn to task | ✓ | — | — |
-| Complete / Mark incomplete | — | ✓ | — |
-| Complete follow-up | — | — | ✓ |
-| Archive now *(only once completed)* | — | ✓ | — |
-| Delete | ✓ | ✓ | ✓ |
-
-A couple of notes on these:
-
-- **Turn to task** (on Notes) is how you promote a Note or Idea into a
-  Todo after the fact, without re-recording it.
-- **Complete follow-up** (on the Follow-up screen) is one-way — it marks
-  the item done and clears the follow-up flag, rather than toggling back
-  and forth.
-- **Delete removes the recording for good** — there's no separate
-  "archive vs. delete" distinction here; that's a different feature (see
-  next).
-
-### Archiving completed Todos
-
-At the top of the Todos screen is a **Current / Archived** switch. Select
-it and tilt the rocker to flip between the two views.
-
-A completed Task doesn't disappear right away — it stays visible (checked
-off) in Current for a while, so you can see what you've gotten done.
-After it's been completed for a configurable number of days (7 by
-default — see [Settings](#settings)), Keepsake automatically **archives**
-it: the audio recording is deleted to free up SD card space, but the
-transcript text is kept, and the item moves to the Archived view where you
-can still read it. You can also archive a completed item immediately with
-**Archive now** from its actions menu, rather than waiting.
-
-Un-completing an archived item (via "Mark incomplete") brings it back to
-Current — but the deleted audio does not come back.
-
-## Viewing a recording's details
-
-"View details" opens the full transcript for a recording, scrollable if
-it's long — select the scroll area and tilt the rocker to move through it
-in 10% steps. Below that:
-
-- **Edit topics** opens a checklist of your [topics](#topics) — select
-  one to check or uncheck it, then select **Done** to save. Multiple
-  topics can be checked at once.
-- **Back** returns you to wherever you came from.
-- The last button is either **Play** (if a transcript exists) or
-  **Transcribe** (if it doesn't yet). If the transcript exists but the
-  audio file itself is gone (for example, after archiving, or if you
-  removed files over USB), this button disappears entirely rather than
-  offering to play nothing.
-
-## Topics
-
-Topics are labels — a project name, say — you can attach to any Note, Idea,
-or Todo, independent of its type (see [Recording a
-thought](#recording-a-thought) for creating one by voice, and [Manage
-topics](#manage-topics) for renaming/deleting one). The Home screen's
-**Topics** item is where you browse by them:
-
-1. Select a topic from the list.
-2. You'll see everything tagged with it — Notes, Ideas, and Todos mixed
-   together — grouped by day, the same way the Notes/Todos/Follow-up
-   screens group their own timelines. Each row shows which type it is
-   (Note/Idea/Task) so you can tell them apart.
-3. Select an entry to open its [Details](#viewing-a-recordings-details).
-4. Once the topic has at least one entry, a **Summarize** button appears
-   next to **Back**. Select it for a Gemini-written recap of everything
-   ever tagged with this topic — unlike Notes/Todos there's no recent-only
-   time window, since a topic can be revisited months apart. Press **Get
-   summary** to generate one; the result appears in the scrollable area
-   above (same 10%-step scrolling as the Details page). Revisiting a
-   topic's summary later shows the one you already generated, without
-   regenerating it — press **Refresh summary** for a new one. If Gemini
-   isn't connected yet, you'll see a prompt to set it up instead.
-5. **Back** returns you to the topic list — or, from a topic's summary,
-   to that topic's entries.
-
-If a topic has nothing tagged with it yet, you'll see "No entries tagged
-with this topic yet" and no Summarize button.
 
 ## Books
 
@@ -341,7 +185,8 @@ show up here (see [Copying books and photos from a computer](#copying-books-and-
   you're already there, the one before). Each book remembers where you were, so leaving and reopening it picks up
   where you stopped.
 - The reading view has no Home or mic icons at the bottom, so the page gets that room.
-  A quick press of Record goes back to your books; holding it still records a note.
+  A quick press of Record goes back to your books (holding it records a tagged note, if
+  those are on).
 - **EPUB books** show their title at the top and, at the bottom, the chapter name,
   the page within that chapter, and how far through the whole book you are (for
   example `Chapter Two - 3/12 - 41%`; a long chapter counts for more of the book
@@ -484,7 +329,7 @@ Storage.
 ## Settings
 
 Settings is a hub, like a phone's settings app: a list of headings, each
-opening its own page (Todos and Topics only with voice notes on):
+opening its own page (Todos and Topics only with tagged recordings on):
 
 - **Network** — WiFi and Access Point.
 - **Saved Wi-Fi** — the networks Keepsake remembers; forget one you no
@@ -578,7 +423,7 @@ Select a setting and it changes right away, no extra screen.
   doesn't update. With the clock showing, Keepsake doesn't switch itself off
   after 2 hours (a switched-off clock would show the wrong time), so it uses a
   little more battery.
-- **Date**: the day and date, plus your pending Todos when voice notes are on.
+- **Date**: the day and date, plus your pending Todos when tagged recordings are on.
 
 **Auto-lock** — how long Keepsake waits, left alone, before it locks
 itself: **5 min**, **10 min** (the default), **30 min** or **Never**. Each
@@ -639,9 +484,9 @@ thought](#recording-a-thought).
 **Locking**: a short press of PWR locks the screen. Locking also puts the
 display straight to sleep — it doesn't wait out the usual inactivity
 timer — so a locked device you drop in a pocket or bag goes dark right
-away rather than staying lit for a few more minutes. The frozen screen
-you'll see while locked is a quick summary of your pending Todos (see
-below), not a clock.
+away rather than staying lit for a few more minutes. What the lock screen
+shows is up to you (see below): a photo, a clock or the date. Locking while
+a voice note is recording stops and saves it.
 
 While locked, **jostling the device does not wake it** — only a real
 button press does. This is deliberate: motion alone (walking, being carried
@@ -656,19 +501,20 @@ to shut down, or while it's a USB drive.
 **Unlocking**: press PWR again. Unlike locking, it lands you straight back
 on the Home screen in one step rather than needing a second press.
 
-**The lock screen itself** is a photo (see below). Without one it shows
-the day and date, big, in the middle (or, before the clock has ever been set
-over Wi-Fi, a hello and a note that the date comes with Wi-Fi); with voice notes
-on it shows instead:
-- The current weekday and date.
-- A **"TO-DO"** heading — or **"TO-DO - N PENDING"** if you have pending
-  Todos — followed by up to five of them (anything flagged as a
-  follow-up is shown first). If there are more than five, you'll see a
-  "+N more pending" line instead of a longer list. If you're all caught
-  up, it just says so.
-
-With **Settings → Display & sound → Lock screen** on **Photo** (the default), the
-lock screen is a random photo, with the battery and lock icon on top.
+**The lock screen itself** is set in **Settings → Display & sound → Lock
+screen** (see [Display & sound](#display--sound)):
+- **Photo** (the default): a random photo from your `photos` folder, with the
+  battery and lock icon on top.
+- **Clock**: the time, date, weather and this month, kept up to date while
+  Keepsake rests.
+- **Date**, or Photo with no photos: the day and date, big, in the middle (or,
+  before the clock has ever been set over Wi-Fi, a hello and a note that the
+  date comes with Wi-Fi). With tagged recordings on, the Date screen shows
+  instead the weekday and date and a **"TO-DO"** heading — or **"TO-DO - N
+  PENDING"** if you have pending Todos — followed by up to five of them
+  (anything flagged as a follow-up is shown first). If there are more than
+  five, you'll see a "+N more pending" line instead of a longer list. If
+  you're all caught up, it just says so.
 
 **Auto-sleep** (when you're not locked, but the device has just been left
 alone): after about 3 minutes of no motion, the screen goes to sleep (and
@@ -720,9 +566,181 @@ jitter: on battery it only goes down, and while charging it only goes up.
 Charging re-arms them. Updates wait for you to plug in when the battery is
 below 30%.
 
+## Tagged recordings (optional)
+
+Keepsake grew out of a voice notebook, and that part is still there:
+press and hold Record to capture a short thought, tag it, and find it again
+in Notes, Todos, Follow up and Topics.
+
+> **Tagged recordings are off unless Keepsake was set up with them** (the setup file's
+> `"voice_notes": true`). This is separate from the simple [Voice notes](#voice-notes)
+> page, which is always there. Off, holding Record does nothing, and Home, Settings and
+> the lock screen leave out everything below about notes, todos, follow-ups and topics:
+> Home shows Books, Photos and Voice notes, Settings has no Todos or Topics, and the lock
+> screen shows a photo, the clock or the date. Everything in this part describes Keepsake
+> with tagged recordings on.
+
+### Recording a thought
+
+With tagged recordings on, this is the core interaction:
+
+1. **Press and hold the Record button.** You'll hear a start cue.
+   Recording actually begins fractionally before the cue finishes, so
+   your first word isn't cut off — and Keepsake even keeps a rolling
+   one-second buffer while the button is held, so a beat of audio right
+   before you "properly" started holding it is still caught.
+2. **Speak.** Recordings are capped at **10 seconds** — Keepsake is built
+   for quick captures, not long dictation. If you keep holding past 10
+   seconds, it stops automatically.
+3. **Release the Record button.** You'll hear a stop cue, and Keepsake
+   immediately plays your recording back to you.
+4. **Choose a tag**, from a menu with five options:
+   - **Note** — a general thought.
+   - **Task** — something to do. (This is what shows up on the **Todos**
+     screen — the tag itself is called "Task," even though the screen
+     that lists them is called "Todos.")
+   - **Idea** — something to mull over later.
+   - **Topic** — doesn't save a note at all. Keepsake transcribes what
+     you said, distills it into a short name, and adds it as a new
+     [topic](#topics) (e.g. hold Record, say "kitchen renovation," pick
+     Topic — that project name now exists as a topic you can tag other
+     entries with). Nothing is saved to the SD card for this option,
+     same as Discard below.
+   - **Discard** — throws the recording away. Nothing is saved to the SD
+     card if you pick this — that's exactly why the review-then-tag order
+     exists: you get to hear it back before deciding.
+5. If you tagged it Note, Task, or Idea, and Keepsake has WiFi and a
+   Gemini key configured, it transcribes the recording in the
+   background — you'll see a brief "Transcribing recording..." message,
+   then either a transcript being saved or a note that transcription
+   failed. Topic and Discard skip this: Topic transcribes immediately to
+   produce its name (see above), and Discard has nothing to transcribe.
+
+**Without a Gemini key** (the default), every recording is simply a voice
+note: it saves to the SD card, its details page offers **Play** and reads
+"A voice note. Press Play to listen.", and nothing ever shows as waiting.
+Topic pages don't offer **Summarize**, and the first-time introduction doesn't
+mention AI.
+
+**If you're offline when you record** (with a Gemini key set), the clip still
+saves to the SD card — it just gets marked as pending. The moment Keepsake
+reconnects to WiFi, it automatically retries every pending recording. A small
+badge on the status bar shows how many are waiting.
+
+### Notes, Todos, and Follow-up
+
+These three screens share the same layout: recordings are grouped by the
+day they were made. Select a day to open it, and you'll see the individual
+recordings inside — each showing a snippet of its transcript (or "Audio
+only" if it hasn't been transcribed yet), its time, and its length. Tap the
+Record button to back out of an opened day and return to the list of days.
+
+What shows up where:
+
+- **Notes** — everything tagged Note or Idea.
+- **Todos** — everything tagged Task.
+- **Follow-up** — anything you've flagged as a follow-up, whatever its tag,
+  shown with its actual tag labeled on the row.
+
+Selecting an item opens an actions menu. The exact options depend on the
+screen:
+
+| Action | Notes | Todos | Follow-up |
+|---|:---:|:---:|:---:|
+| Play recording *(only if audio still exists)* | ✓ | ✓ | ✓ |
+| View details | ✓ | ✓ | ✓ |
+| Follow up / Remove follow-up | ✓ | ✓ | — |
+| Turn to task | ✓ | — | — |
+| Complete / Mark incomplete | — | ✓ | — |
+| Complete follow-up | — | — | ✓ |
+| Archive now *(only once completed)* | — | ✓ | — |
+| Delete | ✓ | ✓ | ✓ |
+
+A couple of notes on these:
+
+- **Turn to task** (on Notes) is how you promote a Note or Idea into a
+  Todo after the fact, without re-recording it.
+- **Complete follow-up** (on the Follow-up screen) is one-way — it marks
+  the item done and clears the follow-up flag, rather than toggling back
+  and forth.
+- **Delete removes the recording for good** — there's no separate
+  "archive vs. delete" distinction here; that's a different feature (see
+  next).
+
+#### Archiving completed Todos
+
+At the top of the Todos screen is a **Current / Archived** switch. Select
+it and tilt the rocker to flip between the two views.
+
+A completed Task doesn't disappear right away — it stays visible (checked
+off) in Current for a while, so you can see what you've gotten done.
+After it's been completed for a configurable number of days (7 by
+default — see [Settings](#settings)), Keepsake automatically **archives**
+it: the audio recording is deleted to free up SD card space, but the
+transcript text is kept, and the item moves to the Archived view where you
+can still read it. You can also archive a completed item immediately with
+**Archive now** from its actions menu, rather than waiting.
+
+Un-completing an archived item (via "Mark incomplete") brings it back to
+Current — but the deleted audio does not come back.
+
+### Viewing a recording's details
+
+"View details" opens the full transcript for a recording, scrollable if
+it's long — select the scroll area and tilt the rocker to move through it
+in 10% steps. Below that:
+
+- **Edit topics** opens a checklist of your [topics](#topics) — select
+  one to check or uncheck it, then select **Done** to save. Multiple
+  topics can be checked at once.
+- **Back** returns you to wherever you came from.
+- The last button is either **Play** (if a transcript exists) or
+  **Transcribe** (if it doesn't yet). If the transcript exists but the
+  audio file itself is gone (for example, after archiving, or if you
+  removed files over USB), this button disappears entirely rather than
+  offering to play nothing.
+
+### Topics
+
+Topics are labels — a project name, say — you can attach to any Note, Idea,
+or Todo, independent of its type (see [Recording a
+thought](#recording-a-thought) for creating one by voice, and [Manage
+topics](#manage-topics) for renaming/deleting one). The Home screen's
+**Topics** item is where you browse by them:
+
+1. Select a topic from the list.
+2. You'll see everything tagged with it — Notes, Ideas, and Todos mixed
+   together — grouped by day, the same way the Notes/Todos/Follow-up
+   screens group their own timelines. Each row shows which type it is
+   (Note/Idea/Task) so you can tell them apart.
+3. Select an entry to open its [Details](#viewing-a-recordings-details).
+4. Once the topic has at least one entry, a **Summarize** button appears
+   next to **Back**. Select it for a Gemini-written recap of everything
+   ever tagged with this topic — unlike Notes/Todos there's no recent-only
+   time window, since a topic can be revisited months apart. Press **Get
+   summary** to generate one; the result appears in the scrollable area
+   above (same 10%-step scrolling as the Details page). Revisiting a
+   topic's summary later shows the one you already generated, without
+   regenerating it — press **Refresh summary** for a new one. If Gemini
+   isn't connected yet, you'll see a prompt to set it up instead.
+5. **Back** returns you to the topic list — or, from a topic's summary,
+   to that topic's entries.
+
+If a topic has nothing tagged with it yet, you'll see "No entries tagged
+with this topic yet" and no Summarize button.
+
 ## Tips and things that surprise people
 
-- **Recordings are short on purpose** — 10 seconds max. Think "quick
+- **A locked, sleeping screen isn't broken** — e-paper stays on whatever
+  it last drew when it sleeps; that's expected, not a bug.
+- **A quick PWR tap doesn't switch it on** once it's off (after a shut-down,
+  or after 2 hours left alone on battery) — hold PWR for about a second.
+- **Voice notes can be up to 45 seconds**; a press shorter than a second
+  isn't kept.
+
+With [tagged recordings](#tagged-recordings-optional) on:
+
+- **Tagged recordings are short on purpose** — 10 seconds max. Think "quick
   capture," not dictation.
 - **Discard really discards** — nothing touches the SD card until you
   pick a tag other than Discard.
@@ -733,5 +751,3 @@ below 30%.
   readable in the Archived view; only its audio goes away, and only after
   it's already been marked complete for a while (or you archive it
   yourself).
-- **A locked, sleeping screen isn't broken** — e-paper stays on whatever
-  it last drew when it sleeps; that's expected, not a bug.

@@ -215,7 +215,7 @@ footer_runtime::LayoutState FooterLayoutForScreen(display_service::ScreenId scre
     layout.show_settings = is_home;
     layout.show_wifi = false;
     layout.show_time = false;
-    // Voice notes off (#193): no mic, and no sticky-note (follow-ups) button on Home.
+    // Tagged voice notes off (#193): no mic, and no sticky-note (follow-ups) button on Home.
     const bool voice_notes = app_state_service::VoiceNotesEnabled();
     layout.show_sticky = is_home && voice_notes;
     layout.show_home = !is_home;
@@ -1915,7 +1915,7 @@ void HandleDispatchedButtonEvent(const button_service::ButtonEventInfo& event)
     // stop/cancel on release) is a global recording control, so it must be
     // evaluated before per-screen page input. Taps (single/double click) fall
     // through the switch's default below and are routed to the page handlers.
-    // With voice notes off (#193) a hold does nothing; a quick press still goes back.
+    // With the tagged voice notes off (#193) a hold does nothing; a quick press still goes back.
     // On the Voice notes page (#207) Record is only Back (and stops a take): holding it there
     // must not arm the other recorder flow under a voice note.
     if (event.button == button_service::ButtonId::kAction &&

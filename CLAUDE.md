@@ -8,7 +8,7 @@
 > - **Workflow:** one issue → one branch (`NN-short-name`) → one PR with `Closes #NN`. End every session with a
 >   comment on the issue saying what's done and what's left.
 > - **Never commit personal data or secrets** (the friend's name, birthday, Wi-Fi, API keys). The repo is public.
-> - Ignore the `v2-dev` / `docs/specs/v2/` process below; it's Chroninkle's, not Keepsake's.
+> - Ignore Chroninkle's `v2-dev` / `docs/specs/v2/` process; it isn't Keepsake's.
 > - **`docs/guide.md`** is the feature list (✅/🚧/📋/🎁/💤, linked to issues) + how-tos. A PR that changes
 >   user-visible behavior updates it (and the feature's status) in the same PR.
 > - **Repo layout (#7):** the ESP-IDF project lives in `firmware/` (run `idf.py` there, or `idf.py -C firmware …`
@@ -26,44 +26,33 @@
 > - **Board tests:** when the board is plugged into the computer, `python3 tools/board/run_board_tests.py`
 >   runs the on-device checks (self-test, screenshots, UI tour; `--interactive`, `--destructive`, `--flash`).
 >   See `docs/board-tests.md` and the `board-check` skill. New hardware features get a self-test check.
-> - The rest of this file is Chroninkle's original guide. It's still accurate for the inherited code until the
->   "Agent docs" issue rewrites it.
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## What this is
 
-Chroninkle is an ESP-IDF C++17 firmware application for the [Waveshare
-ESP32-S3-ePaper-3.97](https://docs.waveshare.com/ESP32-S3-ePaper-3.97) (800x480
-mono e-paper, buttons only — no touch controller, ES8311 audio codec + NS4150B
-amp, AXP2101 PMIC, QMI8658 IMU, PCF85063 RTC, microSD over SDMMC). Chroninkle
-is a voice-first thought-capture app: press and hold to record, tag it as
-Idea/To-do/Note, Gemini transcribes/summarizes it over Wi-Fi, everything is
-stored on the SD card, and follow-ups are pinned to the e-paper as stickies.
+Keepsake is ESP-IDF v5.5 C++ firmware for the [Waveshare
+ESP32-S3-ePaper-3.97](https://docs.waveshare.com/ESP32-S3-ePaper-3.97) (800x480 mono e-paper,
+buttons only: no touch controller; ES8311 audio codec + NS4150B amp, AXP2101 PMIC, QMI8658 IMU,
+PCF85063 RTC, SHTC3 temperature/humidity sensor, microSD over SDMMC). It's a gift for a
+non-technical friend who reads a lot, so it's a cozy e-paper **reader first**: Books (EPUB and
+`.txt`) with a Continue reading card on Home, Photos, simple voice notes, a lock screen that
+shows a photo, a clock or the date, weather, special days, and setup from a provisioning file
+so nothing needs a computer or an API key. `docs/guide.md` has the feature list with statuses.
 
-The codebase began as a port targeting the Seeed reTerminal Sticky (see the
-`folloup-sticky` branch/fork for that target) and parts of the docs still
-describe that lineage where the design rationale carried over, but **Waveshare
-is the only target this firmware builds for today**.
+It's forked from Chroninkle, a voice-first thought-capture app (hold Record, tag the note,
+Gemini transcribes it). That whole system is still in the code, **off by default** behind the
+setup file's `"voice_notes": true` (see "Voice recording: two flows" below). Names from that
+lineage remain on purpose: the `CONFIG_CHRONINKLE_*` Kconfig namespace (menu "Chroninkle
+Settings"), `chroninkle_task_config.h`, and the `kFollowupLogo` asset (the original Followup
+wordmark, credited on the About page). Don't rename them in passing.
 
-Chroninkle was renamed from **Followup** (2026-09-13). Docs, the README, the
-boot splash, the `CMakeLists.txt` project name, the `CONFIG_CHRONINKLE_*`
-Kconfig namespace, and source comments/log strings all lead with the new name
-now (see `docs/todo-archive.md` for that pass). The **GitHub repo** is the one
-piece still deliberately deferred — it's still `mach1na/folloup`, tracked in
-`docs/todo.md`. The `kFollowupLogo` asset symbol is an intentional exception:
-it's the actual original Followup wordmark, not a stale identifier to rename
-(Keepsake's boot splash shows only the Keepsake logo; the credits live on the
-About page).
-
-Read `docs/app-architecture.md` before changing firmware architecture,
-component boundaries, AXP2101/PMIC integration, board wiring, partition
-layout, or ESP-IDF configuration — it is the authoritative, very detailed spec
-(component boundaries, screen/overlay model, refresh policy, task mapping,
-GPIO map, dependency direction, and a Sticky-vs-Waveshare differences table up
-top). This CLAUDE.md is a condensed map; when the two disagree,
-`docs/app-architecture.md` wins. Board-specific pin/electrical detail also
-lives in `docs/waveshare-epaper-hardware-spec.md`.
+Read `docs/app-architecture.md` before changing firmware architecture, component boundaries,
+AXP2101/PMIC integration, board wiring, partition layout, or ESP-IDF configuration: it's the
+detailed spec (screen/overlay model, refresh policy, task mapping, GPIO map, dependency
+direction). This file is the condensed map; when the two disagree, `docs/app-architecture.md`
+wins. Board pin/electrical detail is in `docs/waveshare-epaper-hardware-spec.md`; sleep in
+`docs/auto-sleep.md`; battery measurements in `docs/power.md`.
 
 ## Commands
 
@@ -73,6 +62,9 @@ lives in `docs/waveshare-epaper-hardware-spec.md`.
 ```bash
 cmake -S tests -B build/tests -G Ninja && cmake --build build/tests && ctest --test-dir build/tests --output-on-failure
 ```
+
+(With CMake 4, add `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` to the first command: the fetched doctest
+still asks for an old CMake.)
 
 The same build renders the **screen gallery** (`tests/gallery/`): every screen as a PNG, with
 golden hashes checked by ctest. A UI change updates `tests/gallery/golden.txt` (see
@@ -161,25 +153,36 @@ feature controllers/API helpers).
   hardware/protocol/display/power logic (see `AGENTS.md`). Everything else
   under `firmware/main/` is an "app-runtime helper" that composes service state into
   neutral UI/interaction contracts; each feature page has a
-  `{runtime, coordinator, interactions}` trio (older pages — settings/wifi/time
-  — predate the coordinator split).
-- `firmware/components/{core,drivers,services}/` — `core/` holds the portable,
-  ESP-IDF-free UI pieces (`epaper_ui`, `design_tokens`, `project_assets`,
-  `page_navigation`); `drivers/` holds hardware drivers; `services/` holds the
-  `*_service` components and `task_config`. Generic hardware drivers (`pcf85063`, `qmi8658`, `sd_card`,
-  `epaper_panel`) are board-agnostic and must not depend on `board`. `board`
-  (`waveshare_board`) centralizes Waveshare-specific pin/bus assignments, PMIC
-  rail bring-up, and the shared audio codec instance. App-facing `*_service`
-  components compose `board` + a driver into product policy (e.g.
-  `display_service` = `board` + `epaper_panel`; `power_service` = `board` +
-  `axp2101` + `pcf85063`).
-- `epaper_ui` — reusable e-paper presentation primitives (status bar, footer,
-  modals, toast, keyboard, timeline list, sticky note, ~55 widgets) *and* all
-  full page renderers. It depends on `design_tokens` + `project_assets` only,
-  never on app services — page renderers live here (not in `firmware/main/`) because
-  `display_service`, a component, draws them and cannot depend on `main`.
-- `design_tokens` — header-only shared spacing/grayscale/typography/sizing
-  constants.
+  `{runtime, coordinator, interactions}` trio (`book_list_page_*`, `book_reader_page_*`,
+  `voice_notes_page_*`, `settings_display_page_*`, ...; `photo_page_runtime` is a runtime
+  only). Cross-cutting helpers: `lock_screen_runtime` (photo/clock/date lock screen),
+  `power_key_runtime` (PWR decode), `power_log_runtime` (#5), `battery_runtime` (#84),
+  `special_days_runtime` (#85), `saved_networks_runtime` (#43), `test_console_runtime`
+  (the `kst` board-test console).
+- `firmware/components/core/` — portable, ESP-IDF-free code, built and unit-tested on the
+  host (`tests/`): the UI (`epaper_ui`, `design_tokens`, `project_assets`, `page_navigation`)
+  and the logic behind Keepsake's features (`book_formats`, `book_layout`, `book_reader`,
+  `epub_engine`, `library`, `cover_image`, `photo`, `voice_notes`, `ambient`, `weather`,
+  `greeting`, `battery_ux`, `net_jobs`, `provisioning`, `wifi_networks`, `firmware_update`,
+  `crash_report`, `board_test`). New logic goes here when it can, with tests.
+- `firmware/components/drivers/` — hardware drivers. Generic ones (`pcf85063`, `qmi8658`,
+  `shtc3`, `sd_card`, `epaper_panel`, `i2c_device`) are board-agnostic and must not depend on
+  `board`. `board` (`waveshare_board`) centralizes Waveshare-specific pin/bus assignments,
+  PMIC rail bring-up, and the shared audio codec instance (including putting it to sleep).
+- `firmware/components/services/` — the `*_service` components that compose `board` + a
+  driver (or a `core/` component) into product policy, e.g. `display_service` = `board` +
+  `epaper_panel`, `power_service` = `board` + `axp2101` + `pcf85063`, `photo_service` =
+  `storage_service` + `photo`. Plus `task_config` (task priorities/cores), `cpu_boost` (#16),
+  `big_stack` (#203), `net_jobs_service` (#17), `ota_service` (#40),
+  `crash_report_service` (#41), `provisioning_service` (#42), `weather_service` (#37),
+  `climate_service` (#38) and `app_state_service` (device settings in NVS).
+- `epaper_ui` — reusable e-paper presentation primitives (status bar, footer, modals, toast,
+  keyboard, timeline list, sticky note, menus, cards, the mascots) *and* all full page
+  renderers. It depends on `design_tokens` + `project_assets` only, never on app services —
+  page renderers live here (not in `firmware/main/`) because `display_service`, a component,
+  draws them and cannot depend on `main`. The screen gallery (`tests/gallery/`) renders them
+  on the host.
+- `design_tokens` — header-only shared spacing/grayscale/typography/sizing constants.
 
 ### Dependency direction
 
@@ -189,26 +192,33 @@ app/main -> power_service -> board -> axp2101 / pcf85063 -> ESP-IDF I2C/GPIO dri
          -> storage_service -> sd_card -> ESP-IDF SDMMC/FATFS drivers
          -> recording_service -> board (GetAudioCodec) -> audio_hal
          -> playback_service -> board (GetAudioCodec) -> audio_hal
+         -> voice_memo_service -> recording_service / playback_service / gemini_service
          -> display_service -> board -> epaper_panel -> ESP-IDF SPI/GPIO drivers
          -> imu_service -> board -> qmi8658 -> ESP-IDF I2C driver
+         -> climate_service -> board -> shtc3
+         -> *_service -> core/* (portable logic)
 ```
 
-`epaper_ui` -> `design_tokens` + `project_assets` (never app services).
-Full detail: "Dependency Direction" in `docs/app-architecture.md`.
+`epaper_ui` -> `design_tokens` + `project_assets` (never app services). `core/` components
+never include ESP-IDF headers. Full detail: "Dependency Direction" in
+`docs/app-architecture.md`.
 
 ### Screens, overlays, and the refresh system (the trickiest part of this codebase)
 
-- Screens (`ScreenId`) are mutually exclusive full-screen underlays: `kHome`
-  (dashboard), `kOnboarding`, `kVibeCheck`, `kSummarize`, `kNotes`/`kTodos`/
-  `kFollowUp` (two-level timelines), `kDetails`, `kSettings`, `kWifi`, `kTime`,
-  `kLockScreen`.
+- Screens (`display_service::ScreenId`) are mutually exclusive full-screen underlays:
+  `kHome` (the dashboard: greeting, Continue reading card, menu), `kBookList`,
+  `kBookReader`, `kPhotos`, `kVoiceNotes`, `kOnboarding`, `kLockScreen`, the Settings hub
+  `kSettings` and its pages (`kWifi`, `kTime`, `kSettingsStorage`, `kSettingsDisplay`,
+  `kSettingsAbout`, `kSettingsTodos`, `kSettingsTopics`), and the tagged-notes pages
+  (`kNotes`/`kTodos`/`kFollowUp` two-level timelines, `kDetails`, `kTopicsBrowse`,
+  `kTopicEntries`, `kTopicSummary`).
 - Overlays composite on top, z-order keyboard → toast → select modal → card
-  modal → sticky note. Every page-owned screen implements a shared touch
-  contract: `resolve_touch_target` / `focus_touch_target` /
-  `activate_touch_target`, dispatched centrally in `firmware/main/page_input_runtime.cpp`
-  — this contract is vestigial UI-focus plumbing inherited from the Sticky
-  port (**this board has no touch controller**, so nothing dispatches real
-  touch events; all input is buttons only).
+  modal → sticky note. Cards such as the welcome note, special days, Charging/low battery,
+  "Keepsake updated" and "Let's reconnect" are card modals. Every page-owned screen implements
+  a shared target contract (`resolve_touch_target` / `focus_touch_target` /
+  `activate_touch_target`, dispatched centrally in `firmware/main/page_input_runtime.cpp`);
+  the "touch" names are vestigial from the Sticky port — **this board has no touch
+  controller**, so it's only roving-focus plumbing for the buttons.
 - All repaints route through `firmware/main/ui_refresh_runtime.cpp`, a keyed
   latest-wins worker (one `SurfaceKey` per page + `kOverlay`/`kLockScreen`/
   `kStatusBar`/`kFooter`). **The overlay rule**: while `overlay_runtime::
@@ -220,7 +230,8 @@ Full detail: "Dependency Direction" in `docs/app-architecture.md`.
 - **Boot refresh policy**: the very first panel paint must be a single full
   refresh of the first screen (onboarding or home). Every service-event
   handler that could repaint during startup must gate on `s_startup_complete`
-  (via `ScreenActiveForRefresh`) so nothing partial-refreshes before that.
+  (via `ScreenActiveForRefresh`) so nothing partial-refreshes before that. Home's first paint
+  skips the Continue reading card (#203), so a bad book can't stop start-up.
 - **The SSD1677 panel cannot do windowed/region partial refresh** — this was
   proven empirically and against the datasheet. "Partial refresh" here always
   means change-detected *whole-screen* partial (diff against a retained shadow
@@ -228,103 +239,138 @@ Full detail: "Dependency Direction" in `docs/app-architecture.md`.
   windowed refresh. Portrait `x` maps onto the panel's gate line
   (`raw_y = height - 1 - x`), which is why a large fill with a gate-periodic
   dither pattern produces visible banding on a partial refresh.
-- Input precedence: overlay focus first, then footer, then page targets.
-  `UP`/`DOWN` press-down move roving focus; a quick `ACTION`/BOOT press is the
-  app-wide "exit entered control"/back gesture (`button_service::
-  IsBackGesture`), and when the page has nothing entered `app_shell`'s
-  `NavigateUpFromCurrentScreen` takes it up a level (Home for most pages);
-  the rocker-middle `FN` single-click is the dedicated select/confirm button (`button_service::IsSelectButton`); press-and-hold
-  `ACTION` arms/starts/stops a recording. Long-press `DOWN` is deliberately
-  *not* part of the back gesture — that hold is reserved for continuous
-  scrolling within an entered control. `PWR` is not a GPIO button — it's wired
-  to the AXP2101 and surfaces as PMIC interrupts (short press, long press, and
-  a hardware-forced 6s rail cut).
+- **Image decoding** (covers, photos) runs through `big_stack::Run()` (#203): stb_image and
+  TJpgDec need more stack than the 8 KB UI tasks have. The work must not touch flash (NVS,
+  OTA) because the worker's stack is in PSRAM.
 
-### Recording flow (press-and-hold, with review playback)
+### Input
 
-`recording_session_service` owns the whole take, as a phase machine:
+Three controls: the rocker (`UP`/`DOWN` tilt, `FN` press in), the **Record** button
+(`ACTION`, the BOOT/GPIO0 strap; called **Back** in the user docs and the printed guide) and
+**PWR**.
 
-```
-kIdle -> kArmed -> kStartCue -> kRecording -> kStopCue -> kPlayingBack
-      -> kAwaitingTagSelection -> kSaving -> kTranscribing -> kComplete
-```
+- Input precedence: overlay focus first, then footer, then page targets. `UP`/`DOWN`
+  press-down move roving focus; holding keeps moving (continuous scrolling in an entered
+  control, page turns in the reader, chapter skips in an EPUB). The rocker press is
+  select/confirm (`button_service::IsSelectButton`).
+- A quick Record press is the app-wide Back (`button_service::IsBackGesture`, #201): it
+  closes an open menu/list without choosing, answers a question with its safe choice
+  (Cancel / Not now), exits an entered control, and otherwise `app_shell`'s
+  `NavigateUpFromCurrentScreen` goes up a level (a Settings page → Settings, anything else →
+  Home). On the Voice notes page it also stops a take.
+- Holding Record records a tagged note only with the tagged voice notes on, and never on the
+  Voice notes page.
+- `PWR` is not a GPIO button: it's wired to the AXP2101 and surfaces as PMIC interrupts.
+  `power_key_runtime` decodes them on the PMIC driver's IRQ task into a short press
+  (lock/unlock) or a long press (the shut-down question); a press that wakes the device only
+  wakes it. `app_shell` then hands the press to the input task (`InputCallbackDispatcher`,
+  #199): the IRQ task's small stack overflowed doing the work itself. A 6 s hold is a hardware
+  rail cut that never reaches the firmware.
+  `kst press pwr short|long` injects presses for board tests.
 
-Capture starts *before* the start cue finishes playing (waiting would swallow
-the speaker's first word) — a release during `kStartCue` defers the finish
-instead of dropping it. After the stop cue, the take is replayed to the user
-from PSRAM via `playback_service::PlayClip` *before* it's saved — this is why
-review comes before save: the `Discard` option in the tag menu can throw away a
-bad take without it ever reaching SD. Auto-sleep is blocked while
-`playback_service::IsPlaying()`.
+### Voice recording: two flows
 
-### No touch controller
+Both share one recorder (`recording_service`, PSRAM chunks, 16 kHz mono) and
+`playback_service`. `app_shell` routes the recorder's events to whichever flow owns the take:
+`voice_memo_service` while `voice_memo_service::OwnsRecorder()`, else
+`recording_session_service`.
 
-This board has no touch hardware. Some widget code still carries `kTouch*`
-hit-slop constants and a `kTouchContact` feedback cue inherited from the
-Sticky port — they're vestigial and nothing dispatches real touch events. Do
-not build new interaction paths on the touch contract; all real input on this
-board comes through `button_service`.
+- **Simple voice notes (#207), always on.** Home → Voice notes → **+ New note**: a press
+  starts (`voice_memo_service::StartRecording`, start cue over the first moment), the next
+  rocker press or Record press stops, 45 s cap (`voice_notes::kMaxNoteMs`; the cap is per take
+  via `recording_service::Arm(max_ms)`). Saved straight to `/voice-notes/<YYYYMMDD-HHMMSS>.wav`
+  (named from UTC when the clock isn't set, #209). With a Gemini key a `net_jobs` job
+  transcribes notes without text into `<id>.txt` (three tries per note per start-up); without
+  a key nothing AI shows. Locking stops a take (it's saved) or a playback. Portable naming,
+  lengths and labels are in `core/voice_notes`; the page is `voice_notes_page_*`.
+- **Tagged voice notes (Chroninkle's), off by default** (#193):
+  `app_state_service::VoiceNotesEnabled()`, set only by the setup file's `"voice_notes"`.
+  When off: Home's menu is Books, Photos, Voice notes (no task bar), the footer has no mic or
+  sticky-note icons, Settings has no Todos/Topics, holding Record does nothing, and the lock
+  screen has no todo list. When on, `recording_session_service` owns a press-and-hold take as
+  a phase machine:
 
-### Power / shutdown (AXP2101)
+  ```
+  kIdle -> kArmed -> kStartCue -> kRecording -> kStopCue -> kPlayingBack
+        -> kAwaitingTagSelection -> kSaving -> kTranscribing -> kComplete
+  ```
 
-There is no power latch on this board and no shared SPI bus to arbitrate — the
-AXP2101 PMIC holds every rail (DC1/ALDO1-3), and the e-paper panel owns a
-dedicated `SPI3_HOST` outright (no bus guard needed, unlike the Sticky's shared
-SPI2). `power_service::RequestShutdown()` clears PCF85063 alarm/timer
-interrupts, then calls `Axp2101::PowerOff()`, which cuts every rail. On battery
-the board goes dark immediately. It was thought that USB (VBUS) kept the rail fed, but on
-the board (2026-12) a shut-down with USB plugged in switched fully off and needed a ~1 s PWR
-hold to start again (`SetPowerKeyPressOnTime(k512Ms)`), so don't rely on staying powered. Light sleep needs no latch preservation either:
-the AXP2101 holds rails across `esp_light_sleep_start()` on its own.
+  Capture starts *before* the start cue finishes (waiting would swallow the first word); a
+  release during `kStartCue` defers the finish instead of dropping it. After the stop cue the
+  take is replayed from PSRAM (`playback_service::PlayClip`) *before* it's saved, so the tag
+  menu's `Discard` never touches the SD card. The cap is 10 s. `recording_archive_service`
+  owns `/recordings` and `/todos` (Notes, Todos, Follow up, the lock screen's todos),
+  `topic_service` the topics, `transcription_service`/`transcription_retry_service`/
+  `summary_service` the Gemini work.
+
+Auto-sleep is blocked while recording or `playback_service::IsPlaying()`.
+
+### Power, sleep and locking
+
+- The CPU idles at 80 MHz; see the `cpu_boost` note at the top.
+- There is no power latch: the AXP2101 holds every rail (DC1/ALDO1-3), and the e-paper panel
+  owns a dedicated `SPI3_HOST` (no bus guard). `power_service::RequestShutdown()` clears
+  PCF85063 alarm/timer interrupts, then `Axp2101::PowerOff()` cuts every rail, also with USB
+  plugged in (checked on the board, 2026-12). Switching on needs a ~1 s PWR hold
+  (`SetPowerKeyPressOnTime(k512Ms)`). The rails stay up across `esp_light_sleep_start()`
+  with no latch to preserve.
+- Sleep stages (`docs/auto-sleep.md`): `device_sleep_service` owns policy, timers and
+  blockers only; `firmware/main/device_sleep_runtime.cpp` owns IMU polling (QMI8658), display
+  sleep and light sleep. Defaults: display rests after 3 min, auto-lock at 10 min (Settings →
+  Display & sound → Auto-lock, #190), light sleep at 10 min or the auto-lock time if longer,
+  and on battery a full power-off after 2 h (#81, via a timer wake from light sleep; skipped
+  while the clock lock screen shows). The codec and amp are off during light sleep (#57).
+- The lock screen (`lock_screen_runtime`) is Photo (default), Clock (#38: repaints every
+  5 min while resting, via a timer wake in light sleep; "Good night" 23:00-07:00) or Date
+  (with the tagged notes on, plus pending todos).
+- The power log (#5, `power_log_runtime`) appends rows to `.keepsake/power.csv`; see
+  `docs/power.md`.
 
 ### Task/core mapping
 
 App FreeRTOS tasks use the shared table in
-`firmware/components/services/task_config/include/chroninkle_task_config.h`. CPU0 = system/network
-(Wi-Fi, timezone sync — alongside ESP-IDF's own main task/esp_timer/Wi-Fi
-driver); CPU1 = product hardware/UI (audio capture, storage, sound feedback,
-sleep-driven display transitions, PMIC IRQ servicing). Add new tasks to
-`task_config` with a one-line ownership rationale rather than hardcoding
-priority/core literals. Full priority table: "Task Mapping" in
-`docs/app-architecture.md`.
-
-### Auto-sleep
-
-`device_sleep_service` (component) owns policy/state/timers only — no display,
-GPIO, or ESP sleep hardware. `firmware/main/device_sleep_runtime.cpp` owns the actual
-IMU-polling (QMI8658, via `imu_service`), display-sleep, and light-sleep
-mechanics. See `docs/auto-sleep.md`.
+`firmware/components/services/task_config/include/chroninkle_task_config.h`. CPU0 =
+system/network (Wi-Fi, timezone sync, net jobs — alongside ESP-IDF's own main
+task/esp_timer/Wi-Fi driver); CPU1 = product hardware/UI (audio capture, storage, sound
+feedback, sleep-driven display transitions, PMIC IRQ servicing). Add new tasks to
+`task_config` with a one-line ownership rationale rather than hardcoding priority/core
+literals. Internal RAM is tight (#150): stacks that never touch flash can live in PSRAM.
+Full priority table: "Task Mapping" in `docs/app-architecture.md`.
 
 ### Audio (ES8311 codec, full duplex)
 
-`audio_hal` wraps the ES8311 codec over I2S0 at a single 16 kHz full-duplex
-clock, chosen to match the recording/Gemini pipeline so nothing needs
-resampling. `board` keeps codec output (and the NS4150B power-amp enable) on
-for the codec's lifetime — per-event PA toggling was rejected because cues and
-clip playback share the one output and toggling clipped whichever stream
-started second. `system_sound_service` owns the decoded sound-cue catalog and
-serializes cue playback; `feedback_service` maps app-level events (startup,
-lock/unlock, button clicks, shutdown, errors) onto those cues without exposing
-codec details to `app_shell`. `playback_service` streams a recorded clip to
-the codec (from SD or straight from `recording_service`'s PSRAM chunks) for
-the Details-page Play button and the post-recording review step.
+`audio_hal` wraps the ES8311 codec over I2S0 at a single 16 kHz full-duplex clock, chosen to
+match the recording/Gemini pipeline so nothing needs resampling. While awake, `board` keeps
+codec output (and the NS4150B power-amp enable) on — per-event PA toggling was rejected
+because cues and clip playback share the one output and toggling clipped whichever stream
+started second. Light sleep is the exception: `waveshare_board::SetAudioSleeping()` closes the
+codec and drops the amp, and reopens them on wake (amp last). Volume (Low/Medium/High,
+#205) is a codec setting from `app_state_service`. `system_sound_service` owns the decoded
+sound-cue catalog and serializes cue playback; `feedback_service` maps app-level events
+(startup, lock/unlock, button clicks, shutdown, errors) onto those cues without exposing
+codec details to `app_shell`. `playback_service` streams a clip to the codec (from SD or
+straight from `recording_service`'s PSRAM chunks).
 
-### Gemini integration
+### Gemini (optional)
 
-`gemini_service` owns API key precedence/readiness; `transcription_service`
-and `summary_service` are separate components (not nested inside
-`gemini_service`) that own the actual Gemini-backed flows. See
-`docs/gemini-service.md`.
+Keepsake must be fully usable with no Gemini key. `gemini_service` owns API key
+precedence/readiness; `transcription_service` and `summary_service` own the tagged notes'
+Gemini flows, and `voice_memo_service` transcribes simple voice notes itself through
+`gemini_service`. See `docs/gemini-service.md`.
 
 ### NVS namespaces / build-time Kconfig
 
-Runtime settings persist under service-owned NVS namespaces: `wifi`
-(`ssid`, `password`), `timezone` (`enabled`, `tz_name`, `location`, `time_src`,
-`ntp_sync`, `ntp_epoch`). Build-time defaults live under `Chroninkle Settings`
-(`idf.py menuconfig`): `CONFIG_CHRONINKLE_WIFI_*`, `CONFIG_CHRONINKLE_TIME_SYNC_DEFAULT_ENABLED`,
+Runtime settings persist under service-owned NVS namespaces: `wifi` (saved networks, up to
+5), `timezone` (`enabled`, `tz_name`, `location`, `time_src`, `ntp_sync`, `ntp_epoch`),
+`app_state` (onboarding, reader text size, lock screen mode, button sounds, voice notes,
+auto-lock, volume, personal settings from the setup file), `photos`, `weather` and `ota`.
+Build-time defaults live under `Chroninkle Settings` (`idf.py menuconfig`):
+`CONFIG_CHRONINKLE_WIFI_*`, `CONFIG_CHRONINKLE_TIME_SYNC_DEFAULT_ENABLED`,
 `CONFIG_CHRONINKLE_DEFAULT_TIMEZONE_NAME`, `CONFIG_CHRONINKLE_GEMINI_API_KEY`,
-`CONFIG_CHRONINKLE_AUTO_SLEEP_*_TIMEOUT_SECONDS`. Saved NVS Wi-Fi credentials
-always take precedence over built-in sdkconfig credentials.
+`CONFIG_CHRONINKLE_AUTO_SLEEP_*_TIMEOUT_SECONDS`, `CONFIG_CHRONINKLE_AUTO_SLEEP_POWER_OFF_MINUTES`,
+`CONFIG_KEEPSAKE_TEST_CONSOLE`; `CONFIG_KEEPSAKE_WIFI_ON_DEMAND` is in `net_jobs_service`'s
+Kconfig. Saved NVS Wi-Fi credentials always take precedence over built-in sdkconfig
+credentials.
 
 **Local test builds vs. release builds**: the project's `firmware/sdkconfig` (gitignored, tied to
 the default `firmware/build/` directory) is a personal dev config -- it's fine to hand-edit real
@@ -349,8 +395,8 @@ personal credentials afterward, and no risk of a release accidentally shipping t
 - Keep `firmware/main/app_shell.cpp` an orchestration layer — before adding logic
   there, ask whether it belongs in a service/component or a focused runtime
   helper instead (`AGENTS.md`).
-- Generic drivers under `firmware/components/drivers/` (`pcf85063`, `qmi8658`, `sd_card`,
-  `epaper_panel`) must stay board-agnostic: take an already-initialized
+- Generic drivers under `firmware/components/drivers/` (`pcf85063`, `qmi8658`, `shtc3`,
+  `sd_card`, `epaper_panel`) must stay board-agnostic: take an already-initialized
   bus/device handle and pins/config from the caller, never read `board`
   directly. `axp2101` and `audio_hal` stay app-agnostic in the same sense —
   what a power-key press or a sound cue *means* belongs in `firmware/main/` or
@@ -362,31 +408,22 @@ personal credentials afterward, and no risk of a release accidentally shipping t
 - `GPIO0` (`ACTION`/BOOT button) is the boot/download strap pin and must read
   high at reset — it's only ever pulled low by a button press, never held
   during startup.
-- `docs/user-manual.md` is the end-user manual and must stay in sync with
-  behavior: whenever a change adds, removes, or changes user-visible
-  functionality (a new screen, a changed control/gesture, a renamed
-  button, a different flow), update the relevant section of the manual as
-  part of that change, not as a follow-up. It describes actual behavior,
-  not code — write it in plain, user-facing terms.
-- Every fix, feature, or `docs/todo.md` item gets its own branch — don't
-  stack unrelated work onto an existing branch or work directly on `main`
-  (the user-manual and todo-cleanup docs-only pushes are the narrow,
-  explicitly-requested exception, not the default).
-- V2 work (see `docs/specs/v2/`) branches off `v2-dev`, not `main`, and
-  merges back into `v2-dev`, not `main` — `v2-dev` is a long-lived
-  integration branch so v1 (`main`) stays independently shippable while V2
-  is in progress. The per-item-own-branch rule above still applies on top
-  of this: don't stack multiple spec implementations onto `v2-dev` directly
-  either. `v2-dev` merges into `main` as the `2.0.0` release once V2 is
-  feature-complete.
-- Chroninkle uses Semantic Versioning — see `docs/versioning.md`. Every fix or
-  feature branch that changes firmware/webapp behavior bumps `version.txt`
-  (MINOR for a feature, PATCH for a bug fix) and adds a `CHANGELOG.md` entry
-  under `## [Unreleased]` as part of that same change.
-- When a `docs/todo.md` item is resolved, move its entry to
-  `docs/todo-archive.md` (verbatim, with a resolution note) as part of the
-  same change that resolves it, rather than just deleting or checking it
-  off in place.
+- `docs/user-manual.md` is the end-user manual and `docs/guide.md` the feature list; both
+  must stay in sync with behavior. Whenever a change adds, removes, or changes user-visible
+  functionality (a new screen, a changed control, a renamed button, a different flow),
+  update them in the same PR (and `tools/print/guide.html`, the printed guide, if it covers
+  it: rebuild `docs/print/keepsake-guide.pdf` with `tools/print/build_guide.py`). The manual
+  describes actual behavior in plain, user-facing terms; the setup file's fields are in
+  `docs/creator-manual.md`.
+- Keepsake uses Semantic Versioning (`docs/versioning.md`). Every branch that changes
+  firmware/webapp behavior bumps `firmware/version.txt` (MINOR for a feature, PATCH for a fix
+  or a behavior-neutral code change) and adds a `CHANGELOG.md` entry under
+  `## [Unreleased]`, in the existing `### Added` / `### Changed` / `### Fixed` headings
+  (don't start new duplicate ones). Docs-only changes don't bump.
+- A UI change updates the screen gallery's `tests/gallery/golden.txt` (see
+  `tests/README.md`) and says why in the PR.
+- `docs/todo.md` and `docs/todo-archive.md` are Chroninkle's; Keepsake tracks work as GitHub
+  issues (see the note at the top of `docs/todo.md`).
 
 ## Agent skills
 

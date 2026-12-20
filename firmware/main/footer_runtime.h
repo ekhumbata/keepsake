@@ -45,8 +45,6 @@ using ActivateHandler = app_interaction::InputResult (*)(FooterFocusItem item, v
 void SetActivateHandler(ActivateHandler handler, void* context);
 void SetLayoutState(const LayoutState& state);
 void SetProjectionState(const ProjectionState& state);
-LayoutState GetLayoutState();
-ProjectionState GetProjectionState();
 
 epaper_ui::GlobalFooterState BuildState();
 esp_err_t UpdateDisplayState();

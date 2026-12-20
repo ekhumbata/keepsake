@@ -3,8 +3,8 @@
 
 #include <cstdint>
 
-// The power log (#5): one CSV row on the SD card, `.keepsake/power.csv`, at start-up, around
-// every light sleep, on stage changes and every 15 minutes while awake or resting. Each row has
+// The power log (#5): one CSV row on the SD card, `.keepsake/power.csv`, at start-up, before a
+// shutdown, around every light sleep and every 15 minutes while awake or resting. Each row has
 // the battery (mV, %), USB, and how long Keepsake has spent awake, resting (display sleep) and in
 // light sleep since start-up, so a night's drain per stage can be read off without lab gear.
 // See docs/power.md. Writes are one short append each; nothing is kept open.
