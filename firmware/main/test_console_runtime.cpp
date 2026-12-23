@@ -28,8 +28,6 @@
 #include "display_service.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_app_desc.h"
-#include "esp_private/periph_ctrl.h"
-#include "hal/usb_serial_jtag_ll.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
@@ -721,29 +719,9 @@ void CommandPmicIrq()
               .Add("interrupts", static_cast<int>(count)).Finish());
 }
 
-bool InstallUsbDriver()
-{
-    usb_serial_jtag_driver_config_t config = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
-    config.rx_buffer_size = 2048;
-    return usb_serial_jtag_driver_install(&config) == ESP_OK;
-}
-
-// Starts the USB serial port over, as if the cable had been replugged. After light sleep it can
-// stay silent otherwise (ESP-IDF fixed one cause of that after v5.5, 5677b88bd). Only from the
-// console's own task, which is the driver's only reader.
-void RestartUsbPort()
-{
-    (void)usb_serial_jtag_driver_uninstall();
-    usb_serial_jtag_ll_phy_enable_pad(false);
-    vTaskDelay(pdMS_TO_TICKS(300));  // long enough for the computer to notice
-    PERIPH_RCC_ATOMIC() {
-        usb_serial_jtag_ll_reset_register();
-    }
-    (void)InstallUsbDriver();  // switches the pad back on
-}
-
-// kst sleep-test [N]: light sleep and wake N times with no computer involved (#231), since the
-// USB port goes away while asleep. After each wake, once Wi-Fi is back, it pulses the power
+// kst sleep-test [N]: light sleep and wake N times with no computer involved (#231): the USB port
+// goes away while asleep and stays silent afterwards until the cable is replugged (one cause is
+// fixed in ESP-IDF after v5.5, 5677b88bd). After each wake, once Wi-Fi is back, it pulses the power
 // chip's IRQ line as a PWR tap would. Each cycle adds a line to /.keepsake/sleep-test.txt, so a
 // restart shows as a list that stops short.
 void CommandSleepTest(const std::vector<std::string>& args)
@@ -780,7 +758,6 @@ void CommandSleepTest(const std::vector<std::string>& args)
         note("ab", "cycle " + std::to_string(i) + " interrupts " + std::to_string(interrupts));
     }
     note("ab", "done");
-    RestartUsbPort();
 }
 
 void CommandHelp()
@@ -858,7 +835,9 @@ void ConsoleTask(void*)
 
 void Start()
 {
-    if (!InstallUsbDriver()) {
+    usb_serial_jtag_driver_config_t config = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
+    config.rx_buffer_size = 2048;
+    if (usb_serial_jtag_driver_install(&config) != ESP_OK) {
         ESP_LOGW(kTag, "USB serial driver unavailable; board test console off");
         return;
     }

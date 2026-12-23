@@ -229,13 +229,14 @@ def check_ota_install(run: Run):
 
 def check_sleep_cycles(run: Run):
     """Light sleep and wake, over and over (#231). The board runs it alone and writes to the card,
-    because its USB port goes away while it sleeps; this waits, then reads the list. If the port
-    doesn't come back by itself, unplug the cable and plug it in again."""
+    because its USB port goes away while it sleeps and stays silent until the cable is replugged:
+    this waits, asks for that, then reads the list."""
     total = run.options.sleep
     run.board.command("sleep-test", str(total))
     seconds = total * 20
     print(f"    the board is on its own for about {seconds // 60 + 1} min; leave the buttons alone", flush=True)
     time.sleep(seconds)
+    print("    now unplug the USB cable and plug it back in", flush=True)
     lines, deadline = [], time.monotonic() + 600
     while time.monotonic() < deadline:
         try:
