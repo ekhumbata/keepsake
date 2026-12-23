@@ -53,6 +53,10 @@ std::vector<greeting::Occasion> Today(const app_state_service::PersonalSettings&
 
 void ShowCardIfDue()
 {
+    // Something else is up, e.g. the welcome note: wait for the next time Home shows (#227).
+    if (overlay_runtime::IsInputCaptured()) {
+        return;
+    }
     greeting::Date today;
     if (!LocalDate(&today)) {
         return;

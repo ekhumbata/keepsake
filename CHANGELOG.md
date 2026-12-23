@@ -340,6 +340,11 @@ via `git log`, not backfilled here.
 
 ### Fixed
 
+- **The welcome note waits for the gift start** (#227). With `"show_intro": true` the note showed,
+  and counted as seen, on the start that imports the setup file, so it was missing after the
+  introduction. It's now kept for after the introduction, also when no Wi-Fi is saved (the
+  "get online" card replaced it). A special day's card waits until the note is closed and Home
+  shows again, instead of being skipped.
 - **Weather right after Wi-Fi connects** (#225). The forecast waited for the weather timer's
   first 10-minute look, so Home had no weather for up to 10 minutes after a start-up or a wake.
   It now checks a few seconds after Wi-Fi connects.

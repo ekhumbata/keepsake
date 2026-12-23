@@ -831,11 +831,13 @@ void HandleOnboardingDismissIfRequested()
         }
         return;
     }
-    app_state_service::MarkOnboardingViewed();
+    // Marked after Home is up: once it's marked, ShowHomeScreen shows the welcome note itself, and
+    // the "get online" card below would replace it (#227).
     const esp_err_t err = ShowHomeScreen(display_service::RefreshMode::kFull);
     if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
         ESP_LOGW(kTag, "Onboarding dismiss -> home failed: %s", esp_err_to_name(err));
     }
+    app_state_service::MarkOnboardingViewed();
     // No Wi-Fi yet (no provisioning file): offer the phone setup first (#86). The welcome note
     // waits behind it, and shows after "Later" or when Home comes back after the setup.
     if (wifi_service::SavedNetworks().empty() && !wifi_service::IsAccessPointMode()) {
@@ -2744,8 +2746,10 @@ void Run()
     }
     s_startup_complete.store(true, std::memory_order_relaxed);
     dashboard_page_runtime::EnableContinueCard();  // after start-up (#203)
-    if (!show_onboarding) {
-        ShowWelcomeNoteIfDue();  // after onboarding instead, when it's showing
+    // After the introduction instead, when it's showing now or saved for the next start: the
+    // start that imports a "show_intro" setup file mustn't use these up (#227).
+    if (app_state_service::OnboardingViewed()) {
+        ShowWelcomeNoteIfDue();
         special_days_runtime::ShowCardIfDue();
     }
     ShowProvisioningOutcome();
