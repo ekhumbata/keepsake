@@ -18,6 +18,7 @@ It exits non-zero if anything failed.
 | `--interactive` | asks you to press each real button and checks the firmware saw it |
 | `--ota` | rehearses an update from GitHub Releases: a forced rollback, then a real install (needs Wi-Fi and a release newer than the board's firmware, so flash an older build first) |
 | `--destructive` | crashes the board on purpose (checks the crash report, #41) and tries a broken provisioning file (#42); both reboot it |
+| `--sleep N` | sleeps and wakes it N times (about 20 s each), checking it doesn't restart after waking. The USB port goes away meanwhile: replug the cable at the end when it asks |
 | `--port /dev/…` | when there's more than one board, or detection picks the wrong port |
 
 **From Windows** (e.g. WSL, where the board's USB isn't visible): run the same scripts with
@@ -85,6 +86,8 @@ mistaken for logs (`core/board_test` has the format):
 | `press pwr [short\|long]` | simulates the power key (short = lock/unlock, long = the shut-down prompt), as the PMIC would report it |
 | `time YYYY-MM-DD HH:MM [timezone]` | sets the clock (local time), like Settings → Time, optionally switching the time zone first (`America/Edmonton`, `Alberta`, ...); the RTC keeps it |
 | `ls [/path]`, `get /path`, `put /path <base64>`, `rm /path` | small files on the SD card (16 KB max; no `..`) |
+| `sleep-test [N]` | sleeps and wakes N times (default 20) on its own, pulsing the power chip's IRQ line after each wake; results in `/.keepsake/sleep-test.txt` |
+| `pmic-irq` | pulls the power chip's IRQ line low briefly, as a PWR tap does, and counts the interrupts (2 is right) |
 | `reboot`, `crash yes` | restart; crash on purpose (for the crash report test) |
 | `ota`, `ota check`, `ota restart`, `ota fail-next yes`, `ota clear-bad` | update state; check/download now; start a downloaded update; make the next update roll back on purpose; offer a rolled-back version again |
 

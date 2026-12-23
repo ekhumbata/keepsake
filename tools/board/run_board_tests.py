@@ -227,6 +227,41 @@ def check_ota_install(run: Run):
     ota_update(run, "ota/install", rollback=False)
 
 
+def check_sleep_cycles(run: Run):
+    """Light sleep and wake, over and over (#231). The board runs it alone and writes to the card,
+    because its USB port goes away while it sleeps and stays silent until the cable is replugged:
+    this waits, asks for that, then reads the list."""
+    total = run.options.sleep
+    run.board.command("sleep-test", str(total))
+    seconds = total * 20
+    print(f"    the board is on its own for about {seconds // 60 + 1} min; leave the buttons alone", flush=True)
+    time.sleep(seconds)
+    print("    now unplug the USB cable and plug it back in", flush=True)
+    lines, deadline = [], time.monotonic() + 600
+    while time.monotonic() < deadline:
+        try:
+            run.board.reconnect(60.0)
+            data = run.board.get_file("/.keepsake/sleep-test.txt")
+            lines = (data or b"").decode().split("\n")
+            break
+        except (BoardError, OSError):
+            time.sleep(5)
+    status, detail = sleep_test_result([line for line in lines if line], total)
+    run.add("sleep/cycles", status, detail)
+
+
+def sleep_test_result(lines: list, total: int) -> tuple:
+    if not lines:
+        return "fail", "couldn't read the result (replug the cable, then: get /.keepsake/sleep-test.txt)"
+    cycles = [line.split() for line in lines if line.startswith("cycle ")]
+    storms = [words[1] for words in cycles if words[2] == "interrupts" and not 1 <= int(words[3]) <= 4]
+    if lines[-1] != "done":
+        return "fail", f"stopped after {len(cycles)} of {total} sleeps: it restarted, or is still going"
+    if storms or len(cycles) != total or cycles[-1][2] != "interrupts":
+        return "fail", f"{len(cycles)} of {total} sleeps; wrong interrupt count after {storms}; last: {lines[-2]}"
+    return "pass", f"{total} sleeps, no restarts, one power-key signal each time"
+
+
 def check_provisioning_refusal(run: Run):
     """A broken provisioning file must import nothing and explain itself."""
     bad = b'{ "wifi": [ { "ssid": "BoardTest", "password": "short" } ] }'
@@ -278,6 +313,8 @@ def main(argv: list) -> int:
     parser.add_argument("--ota", action="store_true",
                         help="also rehearse an update from GitHub Releases: a forced rollback, then a real "
                              "install (needs Wi-Fi and a release newer than the board's firmware)")
+    parser.add_argument("--sleep", type=int, default=0, metavar="N",
+                        help="also sleep and wake it N times (about 20 s each), checking it doesn't restart")
     parser.add_argument("--out", type=Path, help="where to write the report (default build/board-tests/<time>)")
     options = parser.parse_args(argv)
 
@@ -296,6 +333,8 @@ def main(argv: list) -> int:
         checks.append(check_buttons_by_hand)
     if options.destructive:
         checks += [check_crash_report, check_provisioning_refusal]
+    if options.sleep:
+        checks.append(check_sleep_cycles)
     if options.ota:
         checks += [check_ota_rollback, check_ota_install]
     try:

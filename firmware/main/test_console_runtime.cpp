@@ -24,6 +24,7 @@
 #include "timezone_service.h"
 #include "chroninkle_task_config.h"
 #include "climate_service.h"
+#include "device_sleep_runtime.h"
 #include "display_service.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_app_desc.h"
@@ -57,8 +58,12 @@ using board_test::JsonWriter;
 
 void Reply(const std::string& json)
 {
-    // One printf per line, so a log line from another task can't land in the middle.
-    std::printf("%s%s\n", std::string(board_test::kReplyPrefix).c_str(), json.c_str());
+    // One printf per line, so a log line from another task can't land in the middle. The console
+    // sends "\r\n"; a line that exactly fills USB packets (64 bytes) sits unseen in the computer
+    // until something follows it, so pad that one.
+    const std::string prefix(board_test::kReplyPrefix);
+    const bool fills_packet = (prefix.size() + json.size() + 2) % 64 == 0;
+    std::printf("%s%s%s\n", prefix.c_str(), json.c_str(), fills_packet ? " " : "");
     std::fflush(stdout);
 }
 
@@ -701,6 +706,60 @@ void CommandOta(const std::vector<std::string>& args)
               .Finish());
 }
 
+// kst pmic-irq: pulls the power chip's IRQ line low briefly and counts the interrupts (#231).
+void CommandPmicIrq()
+{
+    Axp2101* pmic = waveshare_board::GetPmic();
+    if (pmic == nullptr) {
+        ReplyError("pmic-irq", "no PMIC");
+        return;
+    }
+    const uint32_t count = pmic->PulseInterruptLineForTest(20);
+    Reply(JsonWriter().Add("cmd", "pmic-irq").Add("ok", true)
+              .Add("interrupts", static_cast<int>(count)).Finish());
+}
+
+// kst sleep-test [N]: light sleep and wake N times with no computer involved (#231): the USB port
+// goes away while asleep and stays silent afterwards until the cable is replugged (one cause is
+// fixed in ESP-IDF after v5.5, 5677b88bd). After each wake, once Wi-Fi is back, it pulses the power
+// chip's IRQ line as a PWR tap would. Each cycle adds a line to /.keepsake/sleep-test.txt, so a
+// restart shows as a list that stops short.
+void CommandSleepTest(const std::vector<std::string>& args)
+{
+    const int cycles = args.size() > 1 ? std::atoi(args[1].c_str()) : 20;
+    Axp2101* pmic = waveshare_board::GetPmic();
+    if (cycles < 1 || cycles > 1000 || pmic == nullptr) {
+        ReplyError("sleep-test", "usage: sleep-test [1 to 1000]");
+        return;
+    }
+    const std::string path = CardPath("/.keepsake/sleep-test.txt");
+    const auto note = [&path](const char* mode, const std::string& line) {
+        if (FILE* file = std::fopen(path.c_str(), mode); file != nullptr) {
+            std::fprintf(file, "%s\n", line.c_str());
+            std::fclose(file);
+        }
+    };
+    note("wb", "start " + std::to_string(cycles));
+    Reply(JsonWriter().Add("cmd", "sleep-test").Add("ok", true).Add("cycles", cycles).Finish());
+    vTaskDelay(pdMS_TO_TICKS(500));
+    for (int i = 1; i <= cycles; ++i) {
+        // Busy (drawing, syncing the time): try again. Anything longer than a minute is a fault.
+        int tries = 0;
+        while (!device_sleep_runtime::TestLightSleep(2000) && ++tries < 60) {
+            vTaskDelay(pdMS_TO_TICKS(1000));
+        }
+        if (tries >= 60) {
+            note("ab", "cycle " + std::to_string(i) + " wouldn't sleep");
+            break;
+        }
+        vTaskDelay(pdMS_TO_TICKS(12000));  // asleep for 2 s, then the screen, card and Wi-Fi
+        const uint32_t interrupts = pmic->PulseInterruptLineForTest(20);
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        note("ab", "cycle " + std::to_string(i) + " interrupts " + std::to_string(interrupts));
+    }
+    note("ab", "done");
+}
+
 void CommandHelp()
 {
     Reply(JsonWriter()
@@ -710,7 +769,7 @@ void CommandHelp()
                       R"(["help","version","selftest","screen","screenshot",)"
                       R"("press <action|fn|up|down> [click|hold|double]","ls [/path]",)"
                       R"("press pwr [short|long]","time YYYY-MM-DD HH:MM [timezone]",)"
-                      R"("get /path","put /path <base64>","rm /path","reboot","crash yes",)"
+                      R"("get /path","put /path <base64>","rm /path","reboot","crash yes","sleep-test [N]","pmic-irq",)"
                       R"("ota [check|restart|fail-next yes|clear-bad]"])")
               .Finish());
 }
@@ -730,6 +789,8 @@ void Run(const std::vector<std::string>& args)
     else if (command == "put") CommandPut(args);
     else if (command == "rm") CommandRemove(args);
     else if (command == "ota") CommandOta(args);
+    else if (command == "sleep-test") CommandSleepTest(args);
+    else if (command == "pmic-irq") CommandPmicIrq();
     else if (command == "reboot") {
         Reply(JsonWriter().Add("cmd", "reboot").Add("ok", true).Finish());
         vTaskDelay(pdMS_TO_TICKS(100));

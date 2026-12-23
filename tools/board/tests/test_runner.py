@@ -109,6 +109,13 @@ class FakeOtaBoard:
 
 
 class RunnerTest(unittest.TestCase):
+    def test_sleep_test_result(self):
+        good = ["start 2", "cycle 1 interrupts 2", "cycle 2 interrupts 2", "done"]
+        self.assertEqual(runner.sleep_test_result(good, 2)[0], "pass")
+        self.assertIn("stopped after 1 of 2", runner.sleep_test_result(good[:2], 2)[1])  # restarted
+        for bad in ([], ["start 1", "cycle 1 interrupts 40000", "done"], ["start 1", "cycle 1 wouldn't sleep", "done"]):
+            self.assertEqual(runner.sleep_test_result(bad, 1)[0], "fail")
+
     def test_ota_rehearsal_rolls_back_then_installs(self):
         with tempfile.TemporaryDirectory() as folder:
             run = runner.Run(FakeOtaBoard(), Path(folder), types.SimpleNamespace())

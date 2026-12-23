@@ -150,12 +150,48 @@ void Axp2101::SetInterruptCallback(InterruptCallback callback) {
     interrupt_callback_ = std::move(callback);
 }
 
+void Axp2101::SuspendInterrupt() {
+    if (interrupt_pin_ != GPIO_NUM_NC) {
+        (void)gpio_intr_disable(interrupt_pin_);
+    }
+}
+
+void Axp2101::ResumeInterrupt() {
+    if (interrupt_pin_ == GPIO_NUM_NC) {
+        return;
+    }
+    (void)gpio_set_intr_type(interrupt_pin_, GPIO_INTR_ANYEDGE);
+    (void)gpio_intr_enable(interrupt_pin_);
+    // The line stays low until its status is read, so an IRQ from during the sleep (the PWR tap
+    // that woke it) has no edge left to announce it: have the task look.
+    const uint32_t level = 0;
+    if (interrupt_isr_queue_ != nullptr) {
+        (void)xQueueSend(interrupt_isr_queue_, &level, 0);
+    }
+}
+
+uint32_t Axp2101::PulseInterruptLineForTest(uint32_t milliseconds) {
+    if (interrupt_pin_ == GPIO_NUM_NC) {
+        return 0;
+    }
+    const uint32_t before = interrupt_count_.load(std::memory_order_relaxed);
+    (void)gpio_set_level(interrupt_pin_, 1);
+    (void)gpio_set_direction(interrupt_pin_, GPIO_MODE_INPUT_OUTPUT_OD);
+    (void)gpio_set_level(interrupt_pin_, 0);
+    vTaskDelay(pdMS_TO_TICKS(milliseconds));
+    (void)gpio_set_level(interrupt_pin_, 1);
+    (void)gpio_set_direction(interrupt_pin_, GPIO_MODE_INPUT);
+    vTaskDelay(pdMS_TO_TICKS(20));
+    return interrupt_count_.load(std::memory_order_relaxed) - before;
+}
+
 void IRAM_ATTR Axp2101::InterruptIsrHandler(void* arg) {
     auto* pmic = static_cast<Axp2101*>(arg);
     if (pmic == nullptr || pmic->interrupt_isr_queue_ == nullptr) {
         return;
     }
 
+    pmic->interrupt_count_.fetch_add(1, std::memory_order_relaxed);
     uint32_t level = 1;
     BaseType_t higher_priority_task_woken = pdFALSE;
     xQueueSendFromISR(pmic->interrupt_isr_queue_, &level, &higher_priority_task_woken);

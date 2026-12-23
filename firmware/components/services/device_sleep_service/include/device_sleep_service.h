@@ -99,6 +99,9 @@ void NotifyUserActivity(ActivitySource source = ActivitySource::kInteraction);
 bool NotifyLightSleepWake(TransitionReason reason = TransitionReason::kInteraction);
 void NotifyMotionDetected();
 bool ForceDisplaySleep();
+// Enters light sleep now rather than after the usual idle time, for board tests (#231). False
+// when something is keeping it awake (see BlockerReason) or it's already asleep.
+bool ForceLightSleep();
 // Seconds of idleness (no buttons, no motion; the same clock as the sleep stages) before
 // kAutoLock fires. 0 turns auto-lock off.
 void SetAutoLockTimeoutSeconds(uint32_t seconds);

@@ -10,6 +10,8 @@ via `git log`, not backfilled here.
 
 ### Added
 
+- **`kst sleep-test [N]`** and `run_board_tests.py --sleep N` (#231): the board sleeps and wakes
+  itself N times unattended, and checks the power key's signal after each wake.
 - **Your own words on personal days** (#229). The setup file's new `birthday_message`,
   `anniversary_message` and `first_date_message` replace the built-in line on those days' cards;
   the title, year count and picture stay. A message put in a date field by mistake now says which
@@ -357,6 +359,9 @@ via `git log`, not backfilled here.
 
 ### Fixed
 
+- **No restart after waking from sleep** (#231). Light sleep left the power chip's interrupt
+  level-triggered, so the first PWR tap or cable change after a wake flooded the processor with
+  interrupts until the watchdog restarted the board. It's edge-triggered again after each sleep.
 - **The day's card shows on unlock** (#229). Left on Home overnight, Keepsake unlocked on a special
   day without its card until Home was opened from another page.
 - **No crash while restarting** (#229). Restarting (after an update, or `kst reboot`) with Wi-Fi
