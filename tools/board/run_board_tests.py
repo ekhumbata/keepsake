@@ -228,57 +228,37 @@ def check_ota_install(run: Run):
 
 
 def check_sleep_cycles(run: Run):
-    """Light sleep and wake, over and over (#231). It must keep running for 14 s after
-    each wake: the restart that was seen came about 7 s after one, as Wi-Fi came back. Every other
-    cycle sleeps locked. After each wake the power chip's IRQ line is pulsed, as a PWR tap or a cable
-    does: before the fix that flooded the processor with interrupts and restarted the board."""
+    """Light sleep and wake, over and over (#231). The board runs it alone and writes to the card,
+    because its USB port goes away while it sleeps; this waits, then reads the list. If the port
+    doesn't come back by itself, unplug the cable and plug it in again."""
     total = run.options.sleep
-    # Long enough for the computer to notice the USB port going, or the link doesn't recover.
-    lengths = [3000, 5000, 4000, 8000]
-    restarts, done, last_uptime = [], 0, run.board.command("version")["uptime_ms"]
-    for i in range(total):
-        locked = i % 2 == 0
-        if locked != (run.board.command("screen").get("screen") == "lock_screen"):
-            run.board.command("press", "pwr", "short", timeout=20)
-            time.sleep(4)
-        deadline = time.monotonic() + 30
-        while not (reply := run.board.command("sleep", str(lengths[i % len(lengths)]))).ok:
-            if time.monotonic() > deadline:
-                run.add("sleep/cycles", "fail", f"cycle {i + 1}: won't sleep ({reply.get('error')})")
-                return
-            time.sleep(1)
-        time.sleep(1 + lengths[i % len(lengths)] / 1000)
-        run.board.reconnect(60.0)
-        uptime = 0
-        for check in range(7):
-            time.sleep(2)
-            try:
-                uptime = run.board.command("version")["uptime_ms"]
-            except (BoardError, OSError):
-                run.board.reconnect(60.0)
-                run.board.wait_ready(60.0)
-                uptime = run.board.command("version")["uptime_ms"]
-            if uptime < last_uptime:
-                break
-            if check == 0:
-                try:
-                    count = run.board.command("pmic-irq").get("interrupts", 0)
-                except (BoardError, OSError):
-                    count = -1  # restarted, or hung: the next uptime says
-                if count > 4 or count == 0:
-                    run.add("sleep/pmic-irq", "fail", f"cycle {i + 1}: {count} interrupts from one pulse")
-        done += 1
-        if uptime < last_uptime:
-            restarts.append(i + 1)
-            print(f"    cycle {i + 1}: RESTARTED ({'locked' if locked else 'unlocked'}, "
-                  f"{lengths[i % len(lengths)]} ms)", flush=True)
-            time.sleep(8)
-            uptime = run.board.command("version")["uptime_ms"]
-        elif done % 10 == 0:
-            print(f"    {done}/{total}", flush=True)
-        last_uptime = uptime
-    run.add("sleep/cycles", "fail" if restarts else "pass",
-            f"{done} sleeps, restarted after {restarts}" if restarts else f"{done} sleeps, no restarts")
+    run.board.command("sleep-test", str(total))
+    seconds = total * 20
+    print(f"    the board is on its own for about {seconds // 60 + 1} min; leave the buttons alone", flush=True)
+    time.sleep(seconds)
+    lines, deadline = [], time.monotonic() + 600
+    while time.monotonic() < deadline:
+        try:
+            run.board.reconnect(60.0)
+            data = run.board.get_file("/.keepsake/sleep-test.txt")
+            lines = (data or b"").decode().split("\n")
+            break
+        except (BoardError, OSError):
+            time.sleep(5)
+    status, detail = sleep_test_result([line for line in lines if line], total)
+    run.add("sleep/cycles", status, detail)
+
+
+def sleep_test_result(lines: list, total: int) -> tuple:
+    if not lines:
+        return "fail", "couldn't read the result (replug the cable, then: get /.keepsake/sleep-test.txt)"
+    cycles = [line.split() for line in lines if line.startswith("cycle ")]
+    storms = [words[1] for words in cycles if words[2] == "interrupts" and not 1 <= int(words[3]) <= 4]
+    if lines[-1] != "done":
+        return "fail", f"stopped after {len(cycles)} of {total} sleeps: it restarted, or is still going"
+    if storms or len(cycles) != total or cycles[-1][2] != "interrupts":
+        return "fail", f"{len(cycles)} of {total} sleeps; wrong interrupt count after {storms}; last: {lines[-2]}"
+    return "pass", f"{total} sleeps, no restarts, one power-key signal each time"
 
 
 def check_provisioning_refusal(run: Run):
@@ -333,7 +313,7 @@ def main(argv: list) -> int:
                         help="also rehearse an update from GitHub Releases: a forced rollback, then a real "
                              "install (needs Wi-Fi and a release newer than the board's firmware)")
     parser.add_argument("--sleep", type=int, default=0, metavar="N",
-                        help="also sleep and wake it N times (about 25 s each), checking it doesn't restart")
+                        help="also sleep and wake it N times (about 20 s each), checking it doesn't restart")
     parser.add_argument("--out", type=Path, help="where to write the report (default build/board-tests/<time>)")
     options = parser.parse_args(argv)
 

@@ -108,39 +108,13 @@ class FakeOtaBoard:
         return True
 
 
-class FakeSleepyBoard:
-    """Sleeps and wakes; restarts (its uptime starts over) after the wakes in `restart_on`."""
-
-    def __init__(self, restart_on=()):
-        self.uptime, self.sleeps, self.restart_on, self.screen = 100000, 0, restart_on, "home"
-
-    def command(self, *words, timeout=10.0):
-        if words[0] == "press":
-            self.screen = "home" if self.screen == "lock_screen" else "lock_screen"
-        if words[0] == "sleep":
-            self.sleeps += 1
-            if self.sleeps in self.restart_on:
-                self.uptime, self.screen = 0, "home"
-        self.uptime += 1000
-        return kb.Reply({"cmd": words[0], "ok": True, "uptime_ms": self.uptime, "screen": self.screen,
-                         "interrupts": 2})
-
-    def reconnect(self, timeout=30.0):
-        pass
-
-    def wait_ready(self, timeout=40.0):
-        return True
-
-
 class RunnerTest(unittest.TestCase):
-    def test_sleep_cycles_notice_a_restart(self):
-        for restart_on, status in (((), "pass"), ((3,), "fail")):
-            run = runner.Run(FakeSleepyBoard(restart_on), Path("."), types.SimpleNamespace(sleep=6))
-            with mock.patch.object(runner.time, "sleep", lambda _seconds: None):
-                runner.check_sleep_cycles(run)
-            self.assertEqual(run.results[0].status, status)
-            self.assertIn("6 sleeps", run.results[0].detail)
-            self.assertEqual("[3]" in run.results[0].detail, status == "fail")
+    def test_sleep_test_result(self):
+        good = ["start 2", "cycle 1 interrupts 2", "cycle 2 interrupts 2", "done"]
+        self.assertEqual(runner.sleep_test_result(good, 2)[0], "pass")
+        self.assertIn("stopped after 1 of 2", runner.sleep_test_result(good[:2], 2)[1])  # restarted
+        for bad in ([], ["start 1", "cycle 1 interrupts 40000", "done"], ["start 1", "cycle 1 wouldn't sleep", "done"]):
+            self.assertEqual(runner.sleep_test_result(bad, 1)[0], "fail")
 
     def test_ota_rehearsal_rolls_back_then_installs(self):
         with tempfile.TemporaryDirectory() as folder:

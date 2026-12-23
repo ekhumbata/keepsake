@@ -25,10 +25,10 @@
 #include "chroninkle_task_config.h"
 #include "climate_service.h"
 #include "device_sleep_runtime.h"
-#include "device_sleep_service.h"
 #include "display_service.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_app_desc.h"
+#include "esp_private/periph_ctrl.h"
 #include "hal/usb_serial_jtag_ll.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -721,21 +721,66 @@ void CommandPmicIrq()
               .Add("interrupts", static_cast<int>(count)).Finish());
 }
 
-// kst sleep [ms]: light sleep now, waking by itself after `ms` as a press would (#231). The USB
-// port drops while it sleeps.
-void CommandSleep(const std::vector<std::string>& args)
+bool InstallUsbDriver()
 {
-    const int milliseconds = args.size() > 1 ? std::atoi(args[1].c_str()) : 3000;
-    if (milliseconds < 50 || milliseconds > 600000) {
-        ReplyError("sleep", "usage: sleep [ms, 50 to 600000]");
+    usb_serial_jtag_driver_config_t config = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
+    config.rx_buffer_size = 2048;
+    return usb_serial_jtag_driver_install(&config) == ESP_OK;
+}
+
+// Starts the USB serial port over, as if the cable had been replugged. After light sleep it can
+// stay silent otherwise (ESP-IDF fixed one cause of that after v5.5, 5677b88bd). Only from the
+// console's own task, which is the driver's only reader.
+void RestartUsbPort()
+{
+    (void)usb_serial_jtag_driver_uninstall();
+    usb_serial_jtag_ll_phy_enable_pad(false);
+    vTaskDelay(pdMS_TO_TICKS(300));  // long enough for the computer to notice
+    PERIPH_RCC_ATOMIC() {
+        usb_serial_jtag_ll_reset_register();
+    }
+    (void)InstallUsbDriver();  // switches the pad back on
+}
+
+// kst sleep-test [N]: light sleep and wake N times with no computer involved (#231), since the
+// USB port goes away while asleep. After each wake, once Wi-Fi is back, it pulses the power
+// chip's IRQ line as a PWR tap would. Each cycle adds a line to /.keepsake/sleep-test.txt, so a
+// restart shows as a list that stops short.
+void CommandSleepTest(const std::vector<std::string>& args)
+{
+    const int cycles = args.size() > 1 ? std::atoi(args[1].c_str()) : 20;
+    Axp2101* pmic = waveshare_board::GetPmic();
+    if (cycles < 1 || cycles > 1000 || pmic == nullptr) {
+        ReplyError("sleep-test", "usage: sleep-test [1 to 1000]");
         return;
     }
-    if (!device_sleep_runtime::TestLightSleep(static_cast<uint32_t>(milliseconds))) {
-        ReplyError("sleep", device_sleep_service::BlockerReasonName(
-                                device_sleep_service::GetSnapshot().runtime.blocker_reason));
-        return;
+    const std::string path = CardPath("/.keepsake/sleep-test.txt");
+    const auto note = [&path](const char* mode, const std::string& line) {
+        if (FILE* file = std::fopen(path.c_str(), mode); file != nullptr) {
+            std::fprintf(file, "%s\n", line.c_str());
+            std::fclose(file);
+        }
+    };
+    note("wb", "start " + std::to_string(cycles));
+    Reply(JsonWriter().Add("cmd", "sleep-test").Add("ok", true).Add("cycles", cycles).Finish());
+    vTaskDelay(pdMS_TO_TICKS(500));
+    for (int i = 1; i <= cycles; ++i) {
+        // Busy (drawing, syncing the time): try again. Anything longer than a minute is a fault.
+        int tries = 0;
+        while (!device_sleep_runtime::TestLightSleep(2000) && ++tries < 60) {
+            vTaskDelay(pdMS_TO_TICKS(1000));
+        }
+        if (tries >= 60) {
+            note("ab", "cycle " + std::to_string(i) + " wouldn't sleep");
+            break;
+        }
+        vTaskDelay(pdMS_TO_TICKS(12000));  // asleep for 2 s, then the screen, card and Wi-Fi
+        const uint32_t interrupts = pmic->PulseInterruptLineForTest(20);
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        note("ab", "cycle " + std::to_string(i) + " interrupts " + std::to_string(interrupts));
     }
-    Reply(JsonWriter().Add("cmd", "sleep").Add("ok", true).Add("ms", milliseconds).Finish());
+    note("ab", "done");
+    RestartUsbPort();
 }
 
 void CommandHelp()
@@ -747,7 +792,7 @@ void CommandHelp()
                       R"(["help","version","selftest","screen","screenshot",)"
                       R"("press <action|fn|up|down> [click|hold|double]","ls [/path]",)"
                       R"("press pwr [short|long]","time YYYY-MM-DD HH:MM [timezone]",)"
-                      R"("get /path","put /path <base64>","rm /path","reboot","crash yes","sleep [ms]","pmic-irq",)"
+                      R"("get /path","put /path <base64>","rm /path","reboot","crash yes","sleep-test [N]","pmic-irq",)"
                       R"("ota [check|restart|fail-next yes|clear-bad]"])")
               .Finish());
 }
@@ -767,7 +812,7 @@ void Run(const std::vector<std::string>& args)
     else if (command == "put") CommandPut(args);
     else if (command == "rm") CommandRemove(args);
     else if (command == "ota") CommandOta(args);
-    else if (command == "sleep") CommandSleep(args);
+    else if (command == "sleep-test") CommandSleepTest(args);
     else if (command == "pmic-irq") CommandPmicIrq();
     else if (command == "reboot") {
         Reply(JsonWriter().Add("cmd", "reboot").Add("ok", true).Finish());
@@ -786,27 +831,12 @@ void Run(const std::vector<std::string>& args)
     }
 }
 
-// After a USB reset (waking from light sleep, a watchdog restart) the port's send buffer can stay
-// full with nothing to push it out, and the board goes silent until it's plugged in again.
-// ESP-IDF fixed that after v5.5 (5677b88bd); until then, pushing a buffer that has been full for
-// a whole read timeout brings it back. Harmless with no computer there.
-void UnstickUsbSend()
-{
-    static bool s_was_full = false;
-    const bool full = !usb_serial_jtag_ll_txfifo_writable();
-    if (full && s_was_full) {
-        usb_serial_jtag_ll_txfifo_flush();
-    }
-    s_was_full = full;
-}
-
 void ConsoleTask(void*)
 {
     std::string line;
     uint8_t buffer[128];
     while (true) {
-        const int got = usb_serial_jtag_read_bytes(buffer, sizeof(buffer), pdMS_TO_TICKS(1000));
-        UnstickUsbSend();
+        const int got = usb_serial_jtag_read_bytes(buffer, sizeof(buffer), portMAX_DELAY);
         for (int i = 0; i < got; ++i) {
             const char c = static_cast<char>(buffer[i]);
             if (c != '\n' && c != '\r') {
@@ -828,9 +858,7 @@ void ConsoleTask(void*)
 
 void Start()
 {
-    usb_serial_jtag_driver_config_t config = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
-    config.rx_buffer_size = 2048;
-    if (usb_serial_jtag_driver_install(&config) != ESP_OK) {
+    if (!InstallUsbDriver()) {
         ESP_LOGW(kTag, "USB serial driver unavailable; board test console off");
         return;
     }
