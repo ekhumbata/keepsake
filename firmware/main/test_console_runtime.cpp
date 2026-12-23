@@ -29,6 +29,7 @@
 #include "display_service.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_app_desc.h"
+#include "hal/usb_serial_jtag_ll.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
@@ -785,12 +786,27 @@ void Run(const std::vector<std::string>& args)
     }
 }
 
+// After a USB reset (waking from light sleep, a watchdog restart) the port's send buffer can stay
+// full with nothing to push it out, and the board goes silent until it's plugged in again.
+// ESP-IDF fixed that after v5.5 (5677b88bd); until then, pushing a buffer that has been full for
+// a whole read timeout brings it back. Harmless with no computer there.
+void UnstickUsbSend()
+{
+    static bool s_was_full = false;
+    const bool full = !usb_serial_jtag_ll_txfifo_writable();
+    if (full && s_was_full) {
+        usb_serial_jtag_ll_txfifo_flush();
+    }
+    s_was_full = full;
+}
+
 void ConsoleTask(void*)
 {
     std::string line;
     uint8_t buffer[128];
     while (true) {
-        const int got = usb_serial_jtag_read_bytes(buffer, sizeof(buffer), portMAX_DELAY);
+        const int got = usb_serial_jtag_read_bytes(buffer, sizeof(buffer), pdMS_TO_TICKS(1000));
+        UnstickUsbSend();
         for (int i = 0; i < got; ++i) {
             const char c = static_cast<char>(buffer[i]);
             if (c != '\n' && c != '\r') {
