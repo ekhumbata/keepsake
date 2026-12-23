@@ -56,6 +56,10 @@ bool ConsumeWakeOnlyPowerButtonEvent(const button_service::ButtonEventInfo& even
 // straight past the lock screen.
 void RequestUnlockOnWake();
 
+// Board tests (#231): enters light sleep now and wakes `milliseconds` later the way a person's
+// press would (same restore, still locked if it was). False if something keeps it awake.
+bool TestLightSleep(uint32_t milliseconds);
+
 }  // namespace device_sleep_runtime
 
 #endif  // DEVICE_SLEEP_RUNTIME_H_

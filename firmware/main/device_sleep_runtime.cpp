@@ -87,6 +87,7 @@ std::atomic<bool> s_wake_gesture_active = false;
 std::atomic<bool> s_wake_gesture_long_press = false;
 std::atomic<int64_t> s_wake_gesture_deadline_us = 0;
 std::atomic<bool> s_unlock_on_wake_requested = false;
+std::atomic<uint32_t> s_test_sleep_ms = 0;  // TestLightSleep(): the next sleep's length
 bool s_have_last_motion_sample = false;
 AccelSampleMg s_last_motion_sample = {};
 int64_t s_quiet_started_us = 0;
@@ -483,7 +484,13 @@ esp_err_t EnterLightSleep()
     // The codec and speaker amp draw power for nothing while asleep (#57).
     waveshare_board::SetAudioSleeping(true);
     esp_err_t sleep_err = ESP_OK;
-    while (true) {
+    const uint32_t test_sleep_ms = s_test_sleep_ms.exchange(0);
+    if (test_sleep_ms > 0) {
+        (void)esp_sleep_enable_timer_wakeup(static_cast<uint64_t>(test_sleep_ms) * 1000ULL);
+        sleep_err = esp_light_sleep_start();
+        (void)esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_TIMER);
+    }
+    while (test_sleep_ms == 0) {
         // On battery, wake by timer when the auto power-off falls due (#81).
         uint64_t power_off_in_us = 0;
         const bool power_off_armed = AutoPowerOffDelay(&power_off_in_us);
@@ -1022,6 +1029,16 @@ bool ConsumeWakeOnlyPowerButtonEvent(const button_service::ButtonEventInfo& even
 void RequestUnlockOnWake()
 {
     s_unlock_on_wake_requested.store(true, std::memory_order_relaxed);
+}
+
+bool TestLightSleep(uint32_t milliseconds)
+{
+    s_test_sleep_ms.store(milliseconds);
+    if (!device_sleep_service::ForceLightSleep()) {
+        s_test_sleep_ms.store(0);
+        return false;
+    }
+    return true;
 }
 
 }  // namespace device_sleep_runtime

@@ -526,6 +526,26 @@ bool ForceDisplaySleep()
     return true;
 }
 
+bool ForceLightSleep()
+{
+    Snapshot snapshot = {};
+    const int64_t now_us = esp_timer_get_time();
+    {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        EnsureActivityTimestampLocked(now_us);
+        if (!s_initialized || !s_settings.enabled || s_blocker_reason != BlockerReason::kNone ||
+            s_stage == Stage::kLightSleeping ||
+            !TransitionToLocked(Stage::kLightSleeping, Action::kEnterLightSleep,
+                                TransitionReason::kInactivity, now_us)) {
+            return false;
+        }
+        snapshot = BuildSnapshotLocked(now_us);
+    }
+    ESP_LOGI(kTag, "Forced light sleep entry requested (board test)");
+    DispatchEvent(Action::kEnterLightSleep, TransitionReason::kInactivity, snapshot);
+    return true;
+}
+
 void SetAutoLockTimeoutSeconds(uint32_t seconds)
 {
     std::lock_guard<std::mutex> lock(s_mutex);

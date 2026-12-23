@@ -227,6 +227,51 @@ def check_ota_install(run: Run):
     ota_update(run, "ota/install", rollback=False)
 
 
+def check_sleep_cycles(run: Run):
+    """Light sleep and wake, over and over (#231). It must keep running for 14 s after
+    each wake: the restart that was seen came about 7 s after one, as Wi-Fi came back. Every other
+    cycle sleeps locked; lengths vary, down to waking just as it falls asleep."""
+    total = run.options.sleep
+    lengths = [100, 3000, 1000, 5000]
+    restarts, done, last_uptime = [], 0, run.board.command("version")["uptime_ms"]
+    for i in range(total):
+        locked = i % 2 == 0
+        if locked != (run.board.command("screen").get("screen") == "lock_screen"):
+            run.board.command("press", "pwr", "short", timeout=20)
+            time.sleep(4)
+        deadline = time.monotonic() + 30
+        while not (reply := run.board.command("sleep", str(lengths[i % len(lengths)]))).ok:
+            if time.monotonic() > deadline:
+                run.add("sleep/cycles", "fail", f"cycle {i + 1}: won't sleep ({reply.get('error')})")
+                return
+            time.sleep(1)
+        time.sleep(1 + lengths[i % len(lengths)] / 1000)
+        run.board.reconnect(60.0)
+        uptime = 0
+        for _ in range(7):
+            time.sleep(2)
+            try:
+                uptime = run.board.command("version")["uptime_ms"]
+            except (BoardError, OSError):
+                run.board.reconnect(60.0)
+                run.board.wait_ready(60.0)
+                uptime = run.board.command("version")["uptime_ms"]
+            if uptime < last_uptime:
+                break
+        done += 1
+        if uptime < last_uptime:
+            restarts.append(i + 1)
+            print(f"    cycle {i + 1}: RESTARTED ({'locked' if locked else 'unlocked'}, "
+                  f"{lengths[i % len(lengths)]} ms)", flush=True)
+            time.sleep(8)
+            uptime = run.board.command("version")["uptime_ms"]
+        elif done % 10 == 0:
+            print(f"    {done}/{total}", flush=True)
+        last_uptime = uptime
+    run.add("sleep/cycles", "fail" if restarts else "pass",
+            f"{done} sleeps, restarted after {restarts}" if restarts else f"{done} sleeps, no restarts")
+
+
 def check_provisioning_refusal(run: Run):
     """A broken provisioning file must import nothing and explain itself."""
     bad = b'{ "wifi": [ { "ssid": "BoardTest", "password": "short" } ] }'
@@ -278,6 +323,8 @@ def main(argv: list) -> int:
     parser.add_argument("--ota", action="store_true",
                         help="also rehearse an update from GitHub Releases: a forced rollback, then a real "
                              "install (needs Wi-Fi and a release newer than the board's firmware)")
+    parser.add_argument("--sleep", type=int, default=0, metavar="N",
+                        help="also sleep and wake it N times (about 25 s each), checking it doesn't restart")
     parser.add_argument("--out", type=Path, help="where to write the report (default build/board-tests/<time>)")
     options = parser.parse_args(argv)
 
@@ -296,6 +343,8 @@ def main(argv: list) -> int:
         checks.append(check_buttons_by_hand)
     if options.destructive:
         checks += [check_crash_report, check_provisioning_refusal]
+    if options.sleep:
+        checks.append(check_sleep_cycles)
     if options.ota:
         checks += [check_ota_rollback, check_ota_install]
     try:

@@ -24,6 +24,8 @@
 #include "timezone_service.h"
 #include "chroninkle_task_config.h"
 #include "climate_service.h"
+#include "device_sleep_runtime.h"
+#include "device_sleep_service.h"
 #include "display_service.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_app_desc.h"
@@ -701,6 +703,23 @@ void CommandOta(const std::vector<std::string>& args)
               .Finish());
 }
 
+// kst sleep [ms]: light sleep now, waking by itself after `ms` as a press would (#231). The USB
+// port drops while it sleeps.
+void CommandSleep(const std::vector<std::string>& args)
+{
+    const int milliseconds = args.size() > 1 ? std::atoi(args[1].c_str()) : 3000;
+    if (milliseconds < 50 || milliseconds > 600000) {
+        ReplyError("sleep", "usage: sleep [ms, 50 to 600000]");
+        return;
+    }
+    if (!device_sleep_runtime::TestLightSleep(static_cast<uint32_t>(milliseconds))) {
+        ReplyError("sleep", device_sleep_service::BlockerReasonName(
+                                device_sleep_service::GetSnapshot().runtime.blocker_reason));
+        return;
+    }
+    Reply(JsonWriter().Add("cmd", "sleep").Add("ok", true).Add("ms", milliseconds).Finish());
+}
+
 void CommandHelp()
 {
     Reply(JsonWriter()
@@ -710,7 +729,7 @@ void CommandHelp()
                       R"(["help","version","selftest","screen","screenshot",)"
                       R"("press <action|fn|up|down> [click|hold|double]","ls [/path]",)"
                       R"("press pwr [short|long]","time YYYY-MM-DD HH:MM [timezone]",)"
-                      R"("get /path","put /path <base64>","rm /path","reboot","crash yes",)"
+                      R"("get /path","put /path <base64>","rm /path","reboot","crash yes","sleep [ms]",)"
                       R"("ota [check|restart|fail-next yes|clear-bad]"])")
               .Finish());
 }
@@ -730,6 +749,7 @@ void Run(const std::vector<std::string>& args)
     else if (command == "put") CommandPut(args);
     else if (command == "rm") CommandRemove(args);
     else if (command == "ota") CommandOta(args);
+    else if (command == "sleep") CommandSleep(args);
     else if (command == "reboot") {
         Reply(JsonWriter().Add("cmd", "reboot").Add("ok", true).Finish());
         vTaskDelay(pdMS_TO_TICKS(100));

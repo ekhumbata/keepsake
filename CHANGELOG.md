@@ -10,6 +10,8 @@ via `git log`, not backfilled here.
 
 ### Added
 
+- **`kst sleep [ms]`** and `run_board_tests.py --sleep N` (#231): the board console can put Keepsake
+  into light sleep and wake it as a press would, to repeat many times unattended.
 - **Your own words on personal days** (#229). The setup file's new `birthday_message`,
   `anniversary_message` and `first_date_message` replace the built-in line on those days' cards;
   the title, year count and picture stay. A message put in a date field by mistake now says which
