@@ -77,6 +77,9 @@ PersonalSettings Personal();
 // Saves the non-empty fields of `settings` (an empty field leaves the saved one alone;
 // holidays >= 0 is saved).
 bool SavePersonal(const PersonalSettings& settings);
+// Forgets the names, dates, messages, holidays choice and special days (#229), and which cards
+// were shown. Keeps the weather place: it's about where the device is, not who it's for.
+bool ClearPersonal();
 // The welcome note (#85/#86) is shown once; a new welcome message (provisioning) shows again.
 bool WelcomeNoteShown();
 void MarkWelcomeNoteShown(bool shown);

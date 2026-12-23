@@ -112,6 +112,11 @@ TEST_CASE("day messages: imported, limited, and explained when put in the date f
     CHECK(p.first_date_message.empty());
     CHECK(provisioning::DescribeForLog(p) == "birthday, birthday message, anniversary message");
 
+    // On its own it's a valid file: it clears what's saved.
+    REQUIRE(ParseProvision(R"({"start_fresh": true})", &p).ok);
+    CHECK(p.start_fresh);
+    CHECK(provisioning::DescribeForLog(p) == "start fresh");
+
     const std::string long_text(161, 'x');
     CHECK(Mentions(ParseProvision(R"({"birthday_message": ")" + long_text + "\"}", &p),
                    "birthday_message: is too long"));

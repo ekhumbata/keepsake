@@ -158,6 +158,9 @@ bool Apply(const provisioning::Provision& provision)
             ok = false;
         }
     }
+    if (provision.start_fresh && !app_state_service::ClearPersonal()) {
+        ok = false;
+    }
     app_state_service::PersonalSettings personal;
     personal.friend_name = provision.friend_name;
     personal.birthday = provision.birthday;

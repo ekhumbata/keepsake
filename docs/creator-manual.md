@@ -140,13 +140,15 @@ committed. Every field is optional; delete the ones you don't need.
 | `special_days` | your own days | up to 12 `{ "date": "MM-DD", "title": ..., "message": ... }`; title up to 48 characters, message up to 160 |
 | `welcome_message` | a welcome card shown once on Home | up to 400 characters; a new one shows again |
 | `about_message` | a note on Settings → About | up to 400 characters |
+| `start_fresh` | forgets the saved names, dates, messages, holidays choice and special days before using this file, so nothing from an earlier setup is left; Wi-Fi, the weather place and settings stay | `true` or `false` (no quotes) |
 | `show_intro` | keep the first-run introduction for the next start | `true` or `false` (no quotes): see [gifting](#setting-one-up-as-a-gift) |
 | `voice_notes` | shows the tagged voice notes: recording (hold Record), Notes, Todos, Follow up, Topics, the task bar and mic, the lock screen's todos. The simple **Voice notes** page (#207) is always there | `true` or `false` (no quotes); **off on a new device**; leave it out to keep what the device has |
 | `gemini_key` | turns on transcription (the Voice notes page's transcripts; with `voice_notes` on, the tagged notes and summaries too) | a Gemini API key; leave it out to keep notes as audio |
 | `_comment` | ignored | for your own notes |
 
 The values go into the board's own storage, so they survive a reformatted card. A new setup
-file replaces the fields it has and leaves the others as they were.
+file replaces the fields it has and leaves the others as they were, unless it has
+`"start_fresh": true`.
 
 ## Photos
 

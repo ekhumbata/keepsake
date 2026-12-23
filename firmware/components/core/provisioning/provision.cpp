@@ -303,7 +303,7 @@ ParseResult ParseProvision(std::string_view json, Provision* out)
                                              "welcome_message",  "about_message", "gemini_key",
                                              "show_intro", "voice_notes", "_comment",
                                              "birthday_message", "anniversary_message",
-                                             "first_date_message"};
+                                             "first_date_message", "start_fresh"};
     for (const auto& member : root.object) {
         bool known = false;
         for (const char* name : kKnown) {
@@ -336,6 +336,7 @@ ParseResult ParseProvision(std::string_view json, Provision* out)
     ReadSpecialDays(root, &check, &parsed);
     parsed.welcome_message = check.Text(root, "welcome_message", kMaxWelcomeBytes);
     parsed.about_message = check.Text(root, "about_message", kMaxAboutBytes);
+    parsed.start_fresh = check.Flag(root, "start_fresh");
     parsed.show_intro = check.Flag(root, "show_intro");
     if (const mini_json::Value* voice = root.Find("voice_notes");
         voice != nullptr && voice->type != mini_json::Value::Type::kNull) {
@@ -361,6 +362,7 @@ std::string DescribeForLog(const Provision& provision)
     const auto add = [&out](const std::string& part) {
         out += (out.empty() ? "" : ", ") + part;
     };
+    if (provision.start_fresh) add("start fresh");
     if (!provision.wifi.empty()) {
         add("wifi: " + std::to_string(provision.wifi.size()) +
             (provision.wifi.size() == 1 ? " network" : " networks"));

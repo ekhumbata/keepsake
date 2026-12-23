@@ -377,6 +377,32 @@ bool SavePersonal(const PersonalSettings& settings)
     return err == ESP_OK;
 }
 
+bool ClearPersonal()
+{
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READWRITE, &handle) != ESP_OK) {
+        ESP_LOGW(kTag, "Personal settings: nvs_open failed");
+        return false;
+    }
+    esp_err_t err = ESP_OK;
+    for (const char* key :
+         {kFriendNameKey, kBirthdayKey, kWelcomeKey, kAboutKey, kAnniversaryKey, kFirstDateKey,
+          kHolidaysKey, kSpecialDaysKey, kBirthdayMessageKey, kAnniversaryMessageKey,
+          kFirstDateMessageKey, kNoteShownKey, kDayCardKey}) {
+        const esp_err_t erased = nvs_erase_key(handle, key);
+        if (erased != ESP_OK && erased != ESP_ERR_NVS_NOT_FOUND) {
+            err = erased;
+        }
+    }
+    const esp_err_t committed = nvs_commit(handle);
+    nvs_close(handle);
+    if (err != ESP_OK || committed != ESP_OK) {
+        ESP_LOGW(kTag, "Personal settings: clear failed");
+        return false;
+    }
+    return true;
+}
+
 bool WelcomeNoteShown()
 {
     nvs_handle_t handle = 0;
