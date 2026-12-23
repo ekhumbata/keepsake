@@ -16,8 +16,6 @@ extern const epaper_font::BitmapFont kBook26Bold;
 extern const epaper_font::BitmapFont kBook26Italic;
 extern const epaper_font::BitmapFont kBook26Regular;
 extern const epaper_font::BitmapFont kUi165Black;
-extern const epaper_font::BitmapFont kUi165Bold;
-extern const epaper_font::BitmapFont kUi165SemiBold;
 extern const epaper_font::BitmapFont kUi22Black;
 extern const epaper_font::BitmapFont kUi22Bold;
 extern const epaper_font::BitmapFont kUi22SemiBold;
@@ -28,14 +26,7 @@ extern const epaper_font::BitmapFont kUi32Black;
 extern const epaper_font::BitmapFont kUi32Bold;
 extern const epaper_font::BitmapFont kUi32SemiBold;
 extern const epaper_font::BitmapFont kUi38Black;
-extern const epaper_font::BitmapFont kUi38Bold;
-extern const epaper_font::BitmapFont kUi38SemiBold;
 extern const epaper_font::BitmapFont kUi46Black;
-extern const epaper_font::BitmapFont kUi46Bold;
-extern const epaper_font::BitmapFont kUi46SemiBold;
-extern const epaper_font::BitmapFont kUi55Black;
-extern const epaper_font::BitmapFont kUi55Bold;
-extern const epaper_font::BitmapFont kUi55SemiBold;
 
 }  // namespace epaper_fonts
 

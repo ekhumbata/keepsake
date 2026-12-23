@@ -1,6 +1,5 @@
 import type {
   CardField,
-  ModuleId,
   StatusType,
   TimezoneListResponse,
   ValidatableField,
@@ -54,18 +53,6 @@ export function setFieldError(field: ValidatableField, message: string) {
   field.setCustomValidity?.(message);
 }
 
-export function initSwitch(toggle: HTMLButtonElement) {
-  if (!toggle) {
-    return;
-  }
-  if (!toggle.hasAttribute('role')) {
-    toggle.setAttribute('role', 'switch');
-  }
-  if (!toggle.hasAttribute('aria-checked')) {
-    toggle.setAttribute('aria-checked', 'false');
-  }
-}
-
 export function setSwitchChecked(toggle: HTMLButtonElement, checked: boolean) {
   toggle.setAttribute('aria-checked', checked ? 'true' : 'false');
 }
@@ -82,35 +69,10 @@ export function svgWithClass(svg: string, className: string): string {
   return svg.replace('<svg', `<svg class="${className}"`);
 }
 
-export function normalizeModuleId(id?: string): ModuleId | '' {
-  switch (id) {
-    case 'core':
-    case 'classic':
-    case 'xiaozhi':
-    case 'gemini':
-    case 'openai':
-      return id;
-    default:
-      return '';
-  }
-}
-
 export function delayMs(durationMs: number): Promise<void> {
   return new Promise(resolve => {
     setTimeout(resolve, durationMs);
   });
-}
-
-export function formatBytes(bytes?: number): string {
-  if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes <= 0) {
-    return '0 KB';
-  }
-
-  if (bytes >= 1024 * 1024) {
-    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-  }
-
-  return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
 function getTimezoneFormatterLocale(): string {

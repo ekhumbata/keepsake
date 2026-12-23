@@ -1,13 +1,11 @@
 # Issue tracker: GitHub
 
-## Chroninkle-specific rules
+## Keepsake rules
 
 - **Always pass `--repo ekhumbata/keepsake`** to `gh` commands. The fork otherwise defaults to the untouched upstream.
-- **Branching:** follow `CLAUDE.md`. Each ticket gets its own branch, created before any edits. V2 work branches off `v2-dev` and merges back into it. Behaviour changes bump `version.txt` and add a `CHANGELOG.md` entry under `## [Unreleased]`.
-- **No automated tests:** this is ESP-IDF firmware with no test suite, so `/tdd` red-green does not apply. Verification is a clean build (only when the user asks for one) followed by the user flashing and checking on the device.
-- **Specs:** long-form V2 specs live in `docs/specs/v2/` (template: `_template.md`). Issues reference them rather than duplicating them.
-- **`docs/todo.md`:** a resolved item still moves to `docs/todo-archive.md` verbatim, with a resolution note.
-
+- **Branching:** follow `CLAUDE.md`: one issue, one branch from `main` (`NN-short-name`), one PR with `Closes #NN`. Behaviour changes bump `firmware/version.txt` and add a `CHANGELOG.md` entry under `## [Unreleased]`.
+- **Tests:** host unit tests, fuzzers and the screen gallery cover the portable code (`tests/README.md`), and CI builds the firmware. What needs hardware is checked on the board (`docs/board-tests.md`).
+- **Never put personal data in issues or PRs:** the repo is public.
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 

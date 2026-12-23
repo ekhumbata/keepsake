@@ -10,14 +10,6 @@ namespace project_assets {
 const EmbeddedImageAsset* GetLogo(EmbeddedLogoId id)
 {
     switch (id) {
-        case EmbeddedLogoId::kAlxvLabsLogo:
-            return &epaper_logos::kAlxvLabsLogo;
-        case EmbeddedLogoId::kChroninkleIcon:
-            return &epaper_logos::kChroninkleIcon;
-        case EmbeddedLogoId::kChroninkleLogo:
-            return &epaper_logos::kChroninkleLogo;
-        case EmbeddedLogoId::kChroninkleLogoStacked:
-            return &epaper_logos::kChroninkleLogoStacked;
         case EmbeddedLogoId::kFollowupLogo:
             return &epaper_logos::kFollowupLogo;
         case EmbeddedLogoId::kKeepsakeLogo:
@@ -30,12 +22,6 @@ const EmbeddedImageAsset* GetLogo(EmbeddedLogoId id)
 const EmbeddedImageAsset* GetIcon(EmbeddedIconId id)
 {
     switch (id) {
-        case EmbeddedIconId::kAdd:
-            return &epaper_icons::kAdd;
-        case EmbeddedIconId::kAiConnect:
-            return &epaper_icons::kAiConnect;
-        case EmbeddedIconId::kApiKey:
-            return &epaper_icons::kApiKey;
         case EmbeddedIconId::kAudio:
             return &epaper_icons::kAudio;
         case EmbeddedIconId::kBattery1:
@@ -50,12 +36,6 @@ const EmbeddedImageAsset* GetIcon(EmbeddedIconId id)
             return &epaper_icons::kBattery5;
         case EmbeddedIconId::kBattery6:
             return &epaper_icons::kBattery6;
-        case EmbeddedIconId::kBle1:
-            return &epaper_icons::kBle1;
-        case EmbeddedIconId::kBle2:
-            return &epaper_icons::kBle2;
-        case EmbeddedIconId::kBle3:
-            return &epaper_icons::kBle3;
         case EmbeddedIconId::kCheck:
             return &epaper_icons::kCheck;
         case EmbeddedIconId::kCheckboxChecked:
@@ -70,34 +50,18 @@ const EmbeddedImageAsset* GetIcon(EmbeddedIconId id)
             return &epaper_icons::kSticky;
         case EmbeddedIconId::kClose:
             return &epaper_icons::kClose;
-        case EmbeddedIconId::kDelete:
-            return &epaper_icons::kDelete;
-        case EmbeddedIconId::kFileAudio:
-            return &epaper_icons::kFileAudio;
-        case EmbeddedIconId::kFileJson:
-            return &epaper_icons::kFileJson;
-        case EmbeddedIconId::kFileMd:
-            return &epaper_icons::kFileMd;
         case EmbeddedIconId::kFileTranscript:
             return &epaper_icons::kFileTranscript;
         case EmbeddedIconId::kFile:
             return &epaper_icons::kFile;
-        case EmbeddedIconId::kFolderOpen:
-            return &epaper_icons::kFolderOpen;
         case EmbeddedIconId::kFolder:
             return &epaper_icons::kFolder;
-        case EmbeddedIconId::kGeminiApi:
-            return &epaper_icons::kGeminiApi;
-        case EmbeddedIconId::kGoal:
-            return &epaper_icons::kGoal;
         case EmbeddedIconId::kHome:
             return &epaper_icons::kHome;
         case EmbeddedIconId::kIdea:
             return &epaper_icons::kIdea;
         case EmbeddedIconId::kInvisible:
             return &epaper_icons::kInvisible;
-        case EmbeddedIconId::kKeyboard:
-            return &epaper_icons::kKeyboard;
         case EmbeddedIconId::kLock:
             return &epaper_icons::kLock;
         case EmbeddedIconId::kMicOff:
@@ -108,10 +72,6 @@ const EmbeddedImageAsset* GetIcon(EmbeddedIconId id)
             return &epaper_icons::kPin;
         case EmbeddedIconId::kPower:
             return &epaper_icons::kPower;
-        case EmbeddedIconId::kRefresh:
-            return &epaper_icons::kRefresh;
-        case EmbeddedIconId::kRemove:
-            return &epaper_icons::kRemove;
         case EmbeddedIconId::kSdCard:
             return &epaper_icons::kSdCard;
         case EmbeddedIconId::kSelect:
@@ -128,8 +88,6 @@ const EmbeddedImageAsset* GetIcon(EmbeddedIconId id)
             return &epaper_icons::kTime;
         case EmbeddedIconId::kTranscribe:
             return &epaper_icons::kTranscribe;
-        case EmbeddedIconId::kUsbStorage:
-            return &epaper_icons::kUsbStorage;
         case EmbeddedIconId::kVisible:
             return &epaper_icons::kVisible;
         case EmbeddedIconId::kWifi1:
@@ -162,8 +120,6 @@ const EmbeddedImageAsset* GetFooterIcon(EmbeddedFooterIconId id)
 const EmbeddedImageAsset* GetImage(EmbeddedImageId id)
 {
     switch (id) {
-        case EmbeddedImageId::kSlide1:
-            return &epaper_images::kSlide1;
         case EmbeddedImageId::kSlide2:
             return &epaper_images::kSlide2;
         case EmbeddedImageId::kSlideBack:
@@ -172,10 +128,6 @@ const EmbeddedImageAsset* GetImage(EmbeddedImageId id)
             return &epaper_images::kSlide3;
         case EmbeddedImageId::kSlide4:
             return &epaper_images::kSlide4;
-        case EmbeddedImageId::kSlide5:
-            return &epaper_images::kSlide5;
-        case EmbeddedImageId::kSlide6:
-            return &epaper_images::kSlide6;
         case EmbeddedImageId::kMascotMochiHappy:
             return &epaper_images::kMascotMochiHappy;
         case EmbeddedImageId::kMascotBookwormReading:

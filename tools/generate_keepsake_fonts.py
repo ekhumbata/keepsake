@@ -33,8 +33,14 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise SystemExit("needs fonttools: pip install -r tools/requirements.txt") from exc
 
-UI_SIZES = [22, 26, 32, 38, 46, 55, 165]
 UI_WEIGHTS = [("SemiBold", 600), ("Bold", 700), ("Black", 900)]
+# Only the cuts TypographySpecForRole() (design_tokens.h) asks for: the large sizes are Black.
+# Adding one here also needs it in FontForRole() (epaper_ui/font_renderer.h).
+UI_SIZES = {
+    "SemiBold": [22, 26, 32],
+    "Bold": [22, 26, 32],
+    "Black": [22, 26, 32, 38, 46, 165],
+}
 BOOK_SIZES = [19, 22, 26]
 BOOK_STYLES = [
     ("Regular", "Literata[opsz,wght].ttf", 400),
@@ -65,7 +71,7 @@ def main() -> int:
         for name, weight in UI_WEIGHTS:
             path = instance(ROOT / "fonts/nunito/Nunito[wght].ttf",
                             tmp_dir / f"Nunito-{name}.ttf", {"wght": weight})
-            for size in UI_SIZES:
+            for size in UI_SIZES[name]:
                 specs.append(gen.FontSpec(str(path), f"kUi{size}{name}", size))
         for name, file_name, weight in BOOK_STYLES:
             path = instance(ROOT / "fonts/literata" / file_name, tmp_dir / f"Literata-{name}.ttf",

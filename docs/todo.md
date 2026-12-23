@@ -144,12 +144,7 @@ rework of the on-device UI, moving away from the current text/"optimistic
 phrase" copy, with a new pixel-art logo/icon set and font (Craig's own
 deliverables) and reworked navigation/screens.
 
-This is now planned spec-driven — see `docs/specs/v2/README.md` for the
-full scope, per-feature-area specs, and status. Implementation happens on
-the long-lived `v2-dev` branch (cut from `main`), not directly on `main` or
-as a single feature branch; individual specs each get their own branch off
-`v2-dev` once `Ready`. This is a MAJOR version bump per `docs/versioning.md`
-once `v2-dev` merges back into `main`.
+The V2 spec drafts were removed from Keepsake (#233); they're in the upstream repo.
 
 ## v2: change the boot-up sound
 

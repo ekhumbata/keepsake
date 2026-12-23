@@ -5,7 +5,7 @@ import prettier from 'eslint-config-prettier';
 import { globalIgnores } from 'eslint/config';
 
 export default tseslint.config([
-  globalIgnores(['dist', 'storybook-static']),
+  globalIgnores(['dist']),
   {
     files: ['**/*.ts'],
     extends: [

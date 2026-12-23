@@ -1,12 +1,12 @@
-# Chroninkle Setup Portal
+# Keepsake setup portal
 
-Web UI for provisioning a Chroninkle device over its Wi-Fi access point. The portal
+Web UI for setting up a Keepsake over its Wi-Fi access point. The portal
 is built with TypeScript + Vite and **embedded into the firmware** (see
 [Build & Deploy](#build--deploy-to-firmware)) — it is served by the
 `wifi_service` component's HTTP server while the device is in AP mode.
 
 It is adapted from the byte90 captive portal, stripped down to the three things
-Chroninkle provisions:
+Keepsake needs:
 
 - **Wi-Fi** — scan, connect, disconnect, and live status
 - **Gemini API key** — save / clear
@@ -20,7 +20,7 @@ The frontend is organized around:
 
 ## API Endpoints Used By The Portal
 
-These are served by the Chroninkle firmware (`wifi_service`, `timezone_service`,
+These are served by the firmware (`wifi_service`, `timezone_service`,
 `gemini_service`) while the device is in access-point mode.
 
 WiFi (`wifi_service`)
@@ -55,7 +55,7 @@ npm run dev
 
 Vite serves the app at `http://localhost:5173/`. The portal makes absolute
 `/api/...` calls, so a dev server alone has no backend — point your machine at a
-Chroninkle device's AP (or proxy `/api` to one) to exercise the flows against real
+Keepsake's hotspot (or proxy `/api` to one) to exercise the flows against real
 firmware.
 
 ## Build & Deploy To Firmware
