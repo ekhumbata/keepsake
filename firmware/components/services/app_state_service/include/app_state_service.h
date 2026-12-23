@@ -69,11 +69,17 @@ struct PersonalSettings {
     std::string first_date;    // "MM-DD" or "YYYY-MM-DD"
     int holidays = -1;         // greeting::Holiday bits; -1 = not set (all of them)
     std::string special_days;  // greeting::SerializeCustomDays text
+    std::string birthday_message;     // the day's card in Eric's words (#229), else built in
+    std::string anniversary_message;
+    std::string first_date_message;
 };
 PersonalSettings Personal();
 // Saves the non-empty fields of `settings` (an empty field leaves the saved one alone;
 // holidays >= 0 is saved).
 bool SavePersonal(const PersonalSettings& settings);
+// Forgets the names, dates, messages, holidays choice and special days (#229), and which cards
+// were shown. Keeps the weather place: it's about where the device is, not who it's for.
+bool ClearPersonal();
 // The welcome note (#85/#86) is shown once; a new welcome message (provisioning) shows again.
 bool WelcomeNoteShown();
 void MarkWelcomeNoteShown(bool shown);

@@ -47,6 +47,10 @@ struct People {
     std::string first_date;   // "MM-DD" or "YYYY-MM-DD"
     uint8_t holidays = kAllHolidays;
     std::vector<CustomDay> custom_days;
+    // Eric's own words for the card (#229); empty for the built-in line.
+    std::string birthday_message;
+    std::string anniversary_message;
+    std::string first_date_message;
 };
 
 struct Date {

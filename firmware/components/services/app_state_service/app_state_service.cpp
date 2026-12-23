@@ -35,6 +35,9 @@ constexpr const char* kAnniversaryKey = "anniversary";
 constexpr const char* kFirstDateKey = "first_date";
 constexpr const char* kHolidaysKey = "holidays";
 constexpr const char* kSpecialDaysKey = "special_days";
+constexpr const char* kBirthdayMessageKey = "birthday_msg";  // NVS keys: 15 characters at most
+constexpr const char* kAnniversaryMessageKey = "anniv_msg";
+constexpr const char* kFirstDateMessageKey = "first_date_msg";
 constexpr const char* kDayCardKey = "day_card";
 constexpr size_t kMaxPersonalBytes = 3000;
 
@@ -326,6 +329,9 @@ PersonalSettings Personal()
     settings.anniversary = ReadString(handle, kAnniversaryKey);
     settings.first_date = ReadString(handle, kFirstDateKey);
     settings.special_days = ReadString(handle, kSpecialDaysKey);
+    settings.birthday_message = ReadString(handle, kBirthdayMessageKey);
+    settings.anniversary_message = ReadString(handle, kAnniversaryMessageKey);
+    settings.first_date_message = ReadString(handle, kFirstDateMessageKey);
     uint8_t holidays = 0;
     if (nvs_get_u8(handle, kHolidaysKey, &holidays) == ESP_OK) {
         settings.holidays = holidays;
@@ -355,6 +361,9 @@ bool SavePersonal(const PersonalSettings& settings)
     save(kAnniversaryKey, settings.anniversary);
     save(kFirstDateKey, settings.first_date);
     save(kSpecialDaysKey, settings.special_days);
+    save(kBirthdayMessageKey, settings.birthday_message);
+    save(kAnniversaryMessageKey, settings.anniversary_message);
+    save(kFirstDateMessageKey, settings.first_date_message);
     if (err == ESP_OK && settings.holidays >= 0) {
         err = nvs_set_u8(handle, kHolidaysKey, static_cast<uint8_t>(settings.holidays));
     }
@@ -366,6 +375,32 @@ bool SavePersonal(const PersonalSettings& settings)
         ESP_LOGW(kTag, "Personal settings: save failed (%s)", esp_err_to_name(err));
     }
     return err == ESP_OK;
+}
+
+bool ClearPersonal()
+{
+    nvs_handle_t handle = 0;
+    if (nvs_open(kNvsNamespace, NVS_READWRITE, &handle) != ESP_OK) {
+        ESP_LOGW(kTag, "Personal settings: nvs_open failed");
+        return false;
+    }
+    esp_err_t err = ESP_OK;
+    for (const char* key :
+         {kFriendNameKey, kBirthdayKey, kWelcomeKey, kAboutKey, kAnniversaryKey, kFirstDateKey,
+          kHolidaysKey, kSpecialDaysKey, kBirthdayMessageKey, kAnniversaryMessageKey,
+          kFirstDateMessageKey, kNoteShownKey, kDayCardKey}) {
+        const esp_err_t erased = nvs_erase_key(handle, key);
+        if (erased != ESP_OK && erased != ESP_ERR_NVS_NOT_FOUND) {
+            err = erased;
+        }
+    }
+    const esp_err_t committed = nvs_commit(handle);
+    nvs_close(handle);
+    if (err != ESP_OK || committed != ESP_OK) {
+        ESP_LOGW(kTag, "Personal settings: clear failed");
+        return false;
+    }
+    return true;
 }
 
 bool WelcomeNoteShown()

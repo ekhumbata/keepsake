@@ -31,6 +31,10 @@ struct Provision {
     std::string birthday;            // "MM-DD" (the year, if given, is dropped)
     std::string anniversary;         // "MM-DD" or "YYYY-MM-DD" (with the year: "5th anniversary")
     std::string first_date;          // "MM-DD" or "YYYY-MM-DD"
+    // The card's words on those days (#229); empty for the built-in ones.
+    std::string birthday_message;
+    std::string anniversary_message;
+    std::string first_date_message;
     // Holidays to celebrate, from "holidays": ["christmas", "new_year", "valentines",
     // "halloween"]. All of them when the file doesn't say.
     bool holidays_given = false;
@@ -44,6 +48,9 @@ struct Provision {
     std::vector<SpecialDay> special_days;  // at most 12
     std::string welcome_message;     // shown once on the welcome card (#86)
     std::string about_message;       // a personal note on Settings -> About (#149)
+    // Forget the saved names, dates and messages first, so the file is all there is (#229).
+    // Without it, fields the file leaves out keep their saved values.
+    bool start_fresh = false;
     // For gifting (#161): show the first-run introduction and welcome note the next time it's
     // switched on (not on the start that imports the file).
     bool show_intro = false;

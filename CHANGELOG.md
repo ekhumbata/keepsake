@@ -10,6 +10,10 @@ via `git log`, not backfilled here.
 
 ### Added
 
+- **Your own words on personal days** (#229). The setup file's new `birthday_message`,
+  `anniversary_message` and `first_date_message` replace the built-in line on those days' cards;
+  the title, year count and picture stay. A message put in a date field by mistake now says which
+  field it belongs in. `"start_fresh": true` forgets what an earlier setup file saved.
 - **`kst time YYYY-MM-DD HH:MM`**: the board console can set the clock (local time), like Settings → Time.
 - **Simple voice notes** (#207). Home has a new **Voice notes** row (third, after Books and
   Photos, whatever the setup file says). **+ New note** records with a press, not a hold:
@@ -261,6 +265,7 @@ via `git log`, not backfilled here.
 
 ### Changed
 
+- New built-in lines for the Christmas and Valentine's Day cards (#229).
 - **No `SDPROBE.TXT` left on the card** (#219): the start-up card check deletes its test file.
   `kst rm` can also remove an empty folder.
 - **No clock in the status bar** (#217). The screen only repaints when something changes and
@@ -340,6 +345,11 @@ via `git log`, not backfilled here.
 
 ### Fixed
 
+- **The day's card shows on unlock** (#229). Left on Home overnight, Keepsake unlocked on a special
+  day without its card until Home was opened from another page.
+- **No crash while restarting** (#229). Restarting (after an update, or `kst reboot`) with Wi-Fi
+  connected stopped the radio, which looked like a lost connection; the reconnect then failed and
+  aborted. Wi-Fi now stays down once a restart has begun.
 - **The welcome note waits for the gift start** (#227). With `"show_intro": true` the note showed,
   and counted as seen, on the start that imports the setup file, so it was missing after the
   introduction. It's now kept for after the introduction, also when no Wi-Fi is saved (the

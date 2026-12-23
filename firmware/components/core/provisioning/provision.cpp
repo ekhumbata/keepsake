@@ -14,6 +14,10 @@ constexpr size_t kMaxNameBytes = 32;
 constexpr size_t kMaxWelcomeBytes = 400;
 constexpr size_t kMaxAboutBytes = 400;
 constexpr size_t kMaxKeyBytes = 128;
+constexpr size_t kMaxDayMessageBytes = 160;
+// Date fields are read with room to spare, so a message put there by mistake is told what
+// belongs there instead of "too long".
+constexpr size_t kMaxDateFieldBytes = 400;
 
 std::string Trim(const std::string& text)
 {
@@ -141,7 +145,7 @@ void ReadWifi(const mini_json::Value& root, Checker* check, Provision* out)
 
 std::string ReadBirthday(const mini_json::Value& root, Checker* check)
 {
-    const std::string text = check->Text(root, "birthday", 10);
+    const std::string text = check->Text(root, "birthday", kMaxDateFieldBytes);
     if (text.empty()) {
         return {};
     }
@@ -160,7 +164,8 @@ std::string ReadBirthday(const mini_json::Value& root, Checker* check)
             return month_day;
         }
     }
-    check->Problem("birthday", "write it as \"MM-DD\" or \"YYYY-MM-DD\", e.g. \"07-14\"");
+    check->Problem("birthday", "write it as \"MM-DD\" or \"YYYY-MM-DD\", e.g. \"07-14\" (your own words go in "
+                               "birthday_message)");
     return {};
 }
 
@@ -185,9 +190,10 @@ bool ValidDay(const std::string& text)
 
 std::string ReadDate(const mini_json::Value& root, const char* key, Checker* check)
 {
-    const std::string text = check->Text(root, key, 10);
+    const std::string text = check->Text(root, key, kMaxDateFieldBytes);
     if (!text.empty() && !ValidDay(text)) {
-        check->Problem(key, "write it as \"MM-DD\" or \"YYYY-MM-DD\", e.g. \"2021-09-03\"");
+        check->Problem(key, std::string("write it as \"MM-DD\" or \"YYYY-MM-DD\", e.g. \"2021-09-03\" "
+                                        "(your own words go in ") + key + "_message)");
         return {};
     }
     return text;
@@ -238,7 +244,7 @@ void ReadSpecialDays(const mini_json::Value& root, Checker* check, Provision* ou
         Provision::SpecialDay day;
         day.date = check->Text(item, "date", 10);
         day.title = check->Text(item, "title", 48);
-        day.message = check->Text(item, "message", 160);
+        day.message = check->Text(item, "message", kMaxDayMessageBytes);
         if (!ValidDay(day.date)) {
             check->Problem(field + ".date", "write it as \"MM-DD\" or \"YYYY-MM-DD\"");
             continue;
@@ -295,7 +301,9 @@ ParseResult ParseProvision(std::string_view json, Provision* out)
                                              "version",      "wifi",          "timezone",
                                              "weather_location", "friend_name", "birthday",
                                              "welcome_message",  "about_message", "gemini_key",
-                                             "show_intro", "voice_notes", "_comment"};
+                                             "show_intro", "voice_notes", "_comment",
+                                             "birthday_message", "anniversary_message",
+                                             "first_date_message", "start_fresh"};
     for (const auto& member : root.object) {
         bool known = false;
         for (const char* name : kKnown) {
@@ -321,10 +329,14 @@ ParseResult ParseProvision(std::string_view json, Provision* out)
     parsed.birthday = ReadBirthday(root, &check);
     parsed.anniversary = ReadDate(root, "anniversary", &check);
     parsed.first_date = ReadDate(root, "first_date", &check);
+    parsed.birthday_message = check.Text(root, "birthday_message", kMaxDayMessageBytes);
+    parsed.anniversary_message = check.Text(root, "anniversary_message", kMaxDayMessageBytes);
+    parsed.first_date_message = check.Text(root, "first_date_message", kMaxDayMessageBytes);
     ReadHolidays(root, &check, &parsed);
     ReadSpecialDays(root, &check, &parsed);
     parsed.welcome_message = check.Text(root, "welcome_message", kMaxWelcomeBytes);
     parsed.about_message = check.Text(root, "about_message", kMaxAboutBytes);
+    parsed.start_fresh = check.Flag(root, "start_fresh");
     parsed.show_intro = check.Flag(root, "show_intro");
     if (const mini_json::Value* voice = root.Find("voice_notes");
         voice != nullptr && voice->type != mini_json::Value::Type::kNull) {
@@ -350,6 +362,7 @@ std::string DescribeForLog(const Provision& provision)
     const auto add = [&out](const std::string& part) {
         out += (out.empty() ? "" : ", ") + part;
     };
+    if (provision.start_fresh) add("start fresh");
     if (!provision.wifi.empty()) {
         add("wifi: " + std::to_string(provision.wifi.size()) +
             (provision.wifi.size() == 1 ? " network" : " networks"));
@@ -360,6 +373,9 @@ std::string DescribeForLog(const Provision& provision)
     if (!provision.birthday.empty()) add("birthday");
     if (!provision.anniversary.empty()) add("anniversary");
     if (!provision.first_date.empty()) add("first date");
+    if (!provision.birthday_message.empty()) add("birthday message");
+    if (!provision.anniversary_message.empty()) add("anniversary message");
+    if (!provision.first_date_message.empty()) add("first date message");
     if (provision.holidays_given) add("holidays");
     if (!provision.special_days.empty()) add(std::to_string(provision.special_days.size()) + " special days");
     if (!provision.welcome_message.empty()) add("welcome message");

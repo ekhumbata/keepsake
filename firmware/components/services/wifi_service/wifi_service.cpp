@@ -16,6 +16,7 @@
 #include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_netif.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
 #include "chroninkle_task_config.h"
@@ -101,6 +102,9 @@ bool s_wifi_enabled = true;
 bool s_connected = false;
 bool s_access_point_mode = false;
 bool s_suppress_disconnect_event = false;
+// Set once esp_restart() has begun. ESP-IDF's own shutdown handler stops the driver, and that
+// arrives as a disconnect: reconnecting then configured a stopped driver and aborted (#229).
+std::atomic<bool> s_restarting{false};
 bool s_connect_timer_active = false;
 bool s_reconnecting = false;
 // Consecutive failed automatic reconnects, and whether the loop has stood down. Reset by
@@ -1153,6 +1157,11 @@ void InitializeStack()
                                                         OnIpEvent, nullptr,
                                                         &s_ip_event_handler));
     UpdateAccessPointIdentity();
+    // Shutdown handlers run last-registered first, so this comes before the driver's.
+    if (const esp_err_t err = esp_register_shutdown_handler([]() { s_restarting.store(true); });
+        err != ESP_OK) {
+        ESP_LOGW(kTag, "Restart handler not registered: %s", esp_err_to_name(err));
+    }
     s_stack_initialized = true;
 }
 
@@ -1316,6 +1325,9 @@ void OnAccessPointIdle(void*)
 
 void StartStationAttempt(bool allow_ap_fallback)
 {
+    if (s_restarting.load()) {
+        return;
+    }
     ResolveInFlightScan(ESP_ERR_INVALID_STATE);
     InitializeStack();
     ReloadSavedCredentials();
@@ -1710,6 +1722,9 @@ void HandleScanDoneEvent(void* event_data)
 
 void HandleWifiEvent(int32_t event_id, void* event_data)
 {
+    if (s_restarting.load()) {
+        return;
+    }
     if (event_id == WIFI_EVENT_SCAN_DONE) {
         HandleScanDoneEvent(event_data);
         return;

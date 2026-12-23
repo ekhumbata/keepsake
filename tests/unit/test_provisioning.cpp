@@ -100,6 +100,36 @@ TEST_CASE("special days, anniversaries and holidays are checked")
     CHECK(Mentions(ParseProvision(R"({"holidays": "christmas"})", &p), "must be a list"));
 }
 
+TEST_CASE("day messages: imported, limited, and explained when put in the date field")
+{
+    Provision p;
+    auto result = ParseProvision(R"({"birthday": "07-14", "birthday_message": " Cake! ",
+        "anniversary_message": "Still my favourite day.", "first_date_message": ""})", &p);
+    REQUIRE(result.ok);
+    CHECK(result.warnings.empty());
+    CHECK(p.birthday_message == "Cake!");
+    CHECK(p.anniversary_message == "Still my favourite day.");
+    CHECK(p.first_date_message.empty());
+    CHECK(provisioning::DescribeForLog(p) == "birthday, birthday message, anniversary message");
+
+    // On its own it's a valid file: it clears what's saved.
+    REQUIRE(ParseProvision(R"({"start_fresh": true})", &p).ok);
+    CHECK(p.start_fresh);
+    CHECK(provisioning::DescribeForLog(p) == "start fresh");
+
+    const std::string long_text(161, 'x');
+    CHECK(Mentions(ParseProvision(R"({"birthday_message": ")" + long_text + "\"}", &p),
+                   "birthday_message: is too long"));
+
+    // A message in the date field says where it belongs.
+    result = ParseProvision(R"({"birthday": "Happy birthday, you!",
+        "anniversary": "Happy anniversary, you!", "first_date": "So glad we met."})", &p);
+    CHECK_FALSE(result.ok);
+    CHECK(Mentions(result, "birthday_message"));
+    CHECK(Mentions(result, "anniversary_message"));
+    CHECK(Mentions(result, "first_date_message"));
+}
+
 TEST_CASE("a full file imports, trimmed and normalised")
 {
     Provision p;

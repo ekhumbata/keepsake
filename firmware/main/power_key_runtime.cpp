@@ -102,6 +102,9 @@ void InjectPress(Press press)
         context = s_handler_context;
     }
     ESP_LOGI(kTag, "Power key %s press (INJECT)", press == Press::kLong ? "long" : "short");
+    if (ConsumeAsWake()) {  // as a real press would: unlocking wakes the resting display (#229)
+        return;
+    }
     if (handler != nullptr) {
         handler(press, context);
     }

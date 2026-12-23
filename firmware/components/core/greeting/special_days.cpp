@@ -43,6 +43,12 @@ std::string WithName(std::string_view greeting, std::string_view name, std::stri
            std::string(end);
 }
 
+// Eric's own words for the day's card if there are any, else the built-in line.
+std::string OwnOr(const std::string& own, const char* built_in)
+{
+    return own.empty() ? std::string(built_in) : own;
+}
+
 std::string Escape(std::string_view text)
 {
     std::string out;
@@ -122,13 +128,15 @@ std::vector<Occasion> OccasionsOn(const People& people, const Date& today)
     int day = 0;
     if (ParseDay(people.birthday, &year, &month, &day) && FallsOn(month, day, today)) {
         out.push_back({"birthday", WithName("Happy birthday", people.name, "!"),
-                       "Wishing you a cozy day, cake, and a good book.", Mascot::kBirthday});
+                       OwnOr(people.birthday_message, "Wishing you a cozy day, cake, and a good book."),
+                       Mascot::kBirthday});
     }
     if (ParseDay(people.anniversary, &year, &month, &day) && FallsOn(month, day, today)) {
         const int years = year > 0 ? today.year - year : 0;
         out.push_back({"anniversary",
                        years > 0 ? "Happy " + Ordinal(years) + " anniversary!" : "Happy anniversary!",
-                       "Here's to the two of you, and many more.", Mascot::kAnniversary});
+                       OwnOr(people.anniversary_message, "Here's to the two of you, and many more."),
+                       Mascot::kAnniversary});
     }
     if (ParseDay(people.first_date, &year, &month, &day) && FallsOn(month, day, today)) {
         const int years = year > 0 ? today.year - year : 0;
@@ -136,7 +144,8 @@ std::vector<Occasion> OccasionsOn(const People& people, const Date& today)
                        years == 1   ? std::string("One year since your first date")
                        : years > 1  ? std::to_string(years) + " years since your first date"
                                     : std::string("Your first-date day"),
-                       "Still the best idea anyone ever had.", Mascot::kFirstDate});
+                       OwnOr(people.first_date_message, "Still the best idea anyone ever had."),
+                       Mascot::kFirstDate});
     }
     for (size_t i = 0; i < people.custom_days.size(); ++i) {
         const CustomDay& custom = people.custom_days[i];
@@ -153,11 +162,11 @@ std::vector<Occasion> OccasionsOn(const People& people, const Date& today)
         }
     };
     holiday(kHolidayChristmas, 12, 25, "christmas", WithName("Merry Christmas", people.name, "!"),
-            "Warm socks, hot cocoa and a good book.", Mascot::kChristmas);
+            "Warm socks, Christmas trees, and a good book.", Mascot::kChristmas);
     holiday(kHolidayNewYear, 1, 1, "new_year", WithName("Happy New Year", people.name, "!"),
             "Here's to a year full of good stories.", Mascot::kNewYear);
     holiday(kHolidayValentines, 2, 14, "valentines", "Happy Valentine's Day!",
-            "You are loved, today and every day.", Mascot::kValentines);
+            "You are loved!", Mascot::kValentines);
     holiday(kHolidayHalloween, 10, 31, "halloween", "Happy Halloween!",
             "Something a little spooky to read tonight?", Mascot::kHalloween);
     return out;
