@@ -359,6 +359,9 @@ via `git log`, not backfilled here.
 
 ### Fixed
 
+- **No restart after waking from sleep** (#231). Light sleep left the power chip's interrupt
+  level-triggered, so the first PWR tap or cable change after a wake flooded the processor with
+  interrupts until the watchdog restarted the board. It's edge-triggered again after each sleep.
 - **The day's card shows on unlock** (#229). Left on Home overnight, Keepsake unlocked on a special
   day without its card until Home was opened from another page.
 - **No crash while restarting** (#229). Restarting (after an update, or `kst reboot`) with Wi-Fi

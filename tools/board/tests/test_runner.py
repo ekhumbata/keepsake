@@ -122,7 +122,8 @@ class FakeSleepyBoard:
             if self.sleeps in self.restart_on:
                 self.uptime, self.screen = 0, "home"
         self.uptime += 1000
-        return kb.Reply({"cmd": words[0], "ok": True, "uptime_ms": self.uptime, "screen": self.screen})
+        return kb.Reply({"cmd": words[0], "ok": True, "uptime_ms": self.uptime, "screen": self.screen,
+                         "interrupts": 2})
 
     def reconnect(self, timeout=30.0):
         pass

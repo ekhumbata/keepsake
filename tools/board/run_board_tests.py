@@ -230,9 +230,11 @@ def check_ota_install(run: Run):
 def check_sleep_cycles(run: Run):
     """Light sleep and wake, over and over (#231). It must keep running for 14 s after
     each wake: the restart that was seen came about 7 s after one, as Wi-Fi came back. Every other
-    cycle sleeps locked; lengths vary, down to waking just as it falls asleep."""
+    cycle sleeps locked. After each wake the power chip's IRQ line is pulsed, as a PWR tap or a cable
+    does: before the fix that flooded the processor with interrupts and restarted the board."""
     total = run.options.sleep
-    lengths = [100, 3000, 1000, 5000]
+    # Long enough for the computer to notice the USB port going, or the link doesn't recover.
+    lengths = [3000, 5000, 4000, 8000]
     restarts, done, last_uptime = [], 0, run.board.command("version")["uptime_ms"]
     for i in range(total):
         locked = i % 2 == 0
@@ -248,7 +250,7 @@ def check_sleep_cycles(run: Run):
         time.sleep(1 + lengths[i % len(lengths)] / 1000)
         run.board.reconnect(60.0)
         uptime = 0
-        for _ in range(7):
+        for check in range(7):
             time.sleep(2)
             try:
                 uptime = run.board.command("version")["uptime_ms"]
@@ -258,6 +260,13 @@ def check_sleep_cycles(run: Run):
                 uptime = run.board.command("version")["uptime_ms"]
             if uptime < last_uptime:
                 break
+            if check == 0:
+                try:
+                    count = run.board.command("pmic-irq").get("interrupts", 0)
+                except (BoardError, OSError):
+                    count = -1  # restarted, or hung: the next uptime says
+                if count > 4 or count == 0:
+                    run.add("sleep/pmic-irq", "fail", f"cycle {i + 1}: {count} interrupts from one pulse")
         done += 1
         if uptime < last_uptime:
             restarts.append(i + 1)

@@ -237,6 +237,9 @@ esp_err_t ConfigurePowerButtonWakeInput(const char* context)
 // (the digital domain stays powered), not RTC ext1.
 esp_err_t ArmLightSleepGpioWake()
 {
+    if (Axp2101* pmic = waveshare_board::GetPmic(); pmic != nullptr) {
+        pmic->SuspendInterrupt();  // until DisarmLightSleepGpioWake(): the pin becomes level-triggered
+    }
     ESP_RETURN_ON_ERROR(
         gpio_wakeup_enable(WAVESHARE_BUTTON_ACTION_PIN, GPIO_INTR_LOW_LEVEL), kTag,
         "enable FN light-sleep wake failed");
@@ -255,6 +258,9 @@ void DisarmLightSleepGpioWake()
     esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_GPIO);
     gpio_wakeup_disable(WAVESHARE_BUTTON_ACTION_PIN);
     gpio_wakeup_disable(WAVESHARE_PMIC_IRQ_PIN);
+    if (Axp2101* pmic = waveshare_board::GetPmic(); pmic != nullptr) {
+        pmic->ResumeInterrupt();  // back to edges, or the next PWR tap restarts the board (#231)
+    }
 }
 
 esp_err_t WaitForPowerButtonReleased()

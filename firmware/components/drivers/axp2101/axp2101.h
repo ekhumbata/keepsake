@@ -4,6 +4,7 @@
 #include <driver/gpio.h>
 #include <freertos/FreeRTOS.h>
 
+#include <atomic>
 #include <functional>
 #include <cstdint>
 #include <mutex>
@@ -70,6 +71,18 @@ public:
     int GetInterruptLevel() const;
     void SetInterruptCallback(InterruptCallback callback);
 
+    // Light sleep uses the IRQ line as a wake source, and gpio_wakeup_enable() makes the pin's
+    // interrupt level-triggered (light sleep only wakes on a level). gpio_wakeup_disable()
+    // leaves it that way: the next IRQ, a PWR tap or a cable, then fired without end until the
+    // interrupt watchdog restarted the board (#231). Suspend before arming the wake; Resume
+    // after disarming it puts the edge trigger back and handles whatever arrived meanwhile.
+    void SuspendInterrupt();
+    void ResumeInterrupt();
+
+    // Board test (#231): pulls the (open-drain) IRQ line low for `milliseconds`, as the chip
+    // does, and returns how many interrupts that caused: 2, one per edge, when all is well.
+    uint32_t PulseInterruptLineForTest(uint32_t milliseconds);
+
 private:
     static void IRAM_ATTR InterruptIsrHandler(void* arg);
     static void InterruptTaskEntry(void* arg);
@@ -77,6 +90,7 @@ private:
     esp_err_t ConfigureInterruptPin();
 
     gpio_num_t interrupt_pin_ = GPIO_NUM_NC;
+    std::atomic<uint32_t> interrupt_count_{0};
     QueueHandle_t interrupt_isr_queue_ = nullptr;
     TaskHandle_t interrupt_task_handle_ = nullptr;
     // Guards interrupt_callback_: SetInterruptCallback() is called from app init while

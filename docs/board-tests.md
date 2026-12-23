@@ -87,6 +87,7 @@ mistaken for logs (`core/board_test` has the format):
 | `time YYYY-MM-DD HH:MM [timezone]` | sets the clock (local time), like Settings → Time, optionally switching the time zone first (`America/Edmonton`, `Alberta`, ...); the RTC keeps it |
 | `ls [/path]`, `get /path`, `put /path <base64>`, `rm /path` | small files on the SD card (16 KB max; no `..`) |
 | `sleep [ms]` | light sleep now, waking after `ms` (default 3000) as a press would; the USB port drops meanwhile |
+| `pmic-irq` | pulls the power chip's IRQ line low briefly, as a PWR tap does, and counts the interrupts (2 is right) |
 | `reboot`, `crash yes` | restart; crash on purpose (for the crash report test) |
 | `ota`, `ota check`, `ota restart`, `ota fail-next yes`, `ota clear-bad` | update state; check/download now; start a downloaded update; make the next update roll back on purpose; offer a rolled-back version again |
 

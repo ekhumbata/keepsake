@@ -59,8 +59,12 @@ using board_test::JsonWriter;
 
 void Reply(const std::string& json)
 {
-    // One printf per line, so a log line from another task can't land in the middle.
-    std::printf("%s%s\n", std::string(board_test::kReplyPrefix).c_str(), json.c_str());
+    // One printf per line, so a log line from another task can't land in the middle. The console
+    // sends "\r\n"; a line that exactly fills USB packets (64 bytes) sits unseen in the computer
+    // until something follows it, so pad that one.
+    const std::string prefix(board_test::kReplyPrefix);
+    const bool fills_packet = (prefix.size() + json.size() + 2) % 64 == 0;
+    std::printf("%s%s%s\n", prefix.c_str(), json.c_str(), fills_packet ? " " : "");
     std::fflush(stdout);
 }
 
@@ -703,6 +707,19 @@ void CommandOta(const std::vector<std::string>& args)
               .Finish());
 }
 
+// kst pmic-irq: pulls the power chip's IRQ line low briefly and counts the interrupts (#231).
+void CommandPmicIrq()
+{
+    Axp2101* pmic = waveshare_board::GetPmic();
+    if (pmic == nullptr) {
+        ReplyError("pmic-irq", "no PMIC");
+        return;
+    }
+    const uint32_t count = pmic->PulseInterruptLineForTest(20);
+    Reply(JsonWriter().Add("cmd", "pmic-irq").Add("ok", true)
+              .Add("interrupts", static_cast<int>(count)).Finish());
+}
+
 // kst sleep [ms]: light sleep now, waking by itself after `ms` as a press would (#231). The USB
 // port drops while it sleeps.
 void CommandSleep(const std::vector<std::string>& args)
@@ -729,7 +746,7 @@ void CommandHelp()
                       R"(["help","version","selftest","screen","screenshot",)"
                       R"("press <action|fn|up|down> [click|hold|double]","ls [/path]",)"
                       R"("press pwr [short|long]","time YYYY-MM-DD HH:MM [timezone]",)"
-                      R"("get /path","put /path <base64>","rm /path","reboot","crash yes","sleep [ms]",)"
+                      R"("get /path","put /path <base64>","rm /path","reboot","crash yes","sleep [ms]","pmic-irq",)"
                       R"("ota [check|restart|fail-next yes|clear-bad]"])")
               .Finish());
 }
@@ -750,6 +767,7 @@ void Run(const std::vector<std::string>& args)
     else if (command == "rm") CommandRemove(args);
     else if (command == "ota") CommandOta(args);
     else if (command == "sleep") CommandSleep(args);
+    else if (command == "pmic-irq") CommandPmicIrq();
     else if (command == "reboot") {
         Reply(JsonWriter().Add("cmd", "reboot").Add("ok", true).Finish());
         vTaskDelay(pdMS_TO_TICKS(100));
