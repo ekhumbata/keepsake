@@ -126,21 +126,17 @@ inline FontSelection FontForRole(design::TypographyRole role)
         return MakeFontSelection(spec, 32, epaper_fonts::kUi32SemiBold,
                                  epaper_fonts::kUi32Bold, epaper_fonts::kUi32Black);
     }
+    // The large sizes come in Black only: that's all TypographySpecForRole() asks for.
     if (spec.size == design::typography::k38) {
-        return MakeFontSelection(spec, 38, epaper_fonts::kUi38SemiBold,
-                                 epaper_fonts::kUi38Bold, epaper_fonts::kUi38Black);
+        return MakeFontSelection(spec, 38, epaper_fonts::kUi38Black, epaper_fonts::kUi38Black,
+                                 epaper_fonts::kUi38Black);
     }
     if (spec.size == design::typography::k46) {
-        return MakeFontSelection(spec, 46, epaper_fonts::kUi46SemiBold,
-                                 epaper_fonts::kUi46Bold, epaper_fonts::kUi46Black);
+        return MakeFontSelection(spec, 46, epaper_fonts::kUi46Black, epaper_fonts::kUi46Black,
+                                 epaper_fonts::kUi46Black);
     }
-    if (spec.size == design::typography::k55) {
-        return MakeFontSelection(spec, 55, epaper_fonts::kUi55SemiBold,
-                                 epaper_fonts::kUi55Bold, epaper_fonts::kUi55Black);
-    }
-
-    return MakeFontSelection(spec, 165, epaper_fonts::kUi165SemiBold,
-                             epaper_fonts::kUi165Bold, epaper_fonts::kUi165Black);
+    return MakeFontSelection(spec, 165, epaper_fonts::kUi165Black, epaper_fonts::kUi165Black,
+                             epaper_fonts::kUi165Black);
 }
 
 }  // namespace font_renderer_detail

@@ -8,14 +8,14 @@
 > - **Workflow:** one issue → one branch (`NN-short-name`) → one PR with `Closes #NN`. End every session with a
 >   comment on the issue saying what's done and what's left.
 > - **Never commit personal data or secrets** (the friend's name, birthday, Wi-Fi, API keys). The repo is public.
-> - Ignore Chroninkle's `v2-dev` / `docs/specs/v2/` process; it isn't Keepsake's.
+> - Ignore Chroninkle's `v2-dev` process; it isn't Keepsake's.
 > - **`docs/guide.md`** is the feature list (✅/🚧/📋/🎁/💤, linked to issues) + how-tos. A PR that changes
 >   user-visible behavior updates it (and the feature's status) in the same PR.
 > - **Repo layout (#7):** the ESP-IDF project lives in `firmware/` (run `idf.py` there, or `idf.py -C firmware …`
 >   from the root). Components are split into `firmware/components/core/` (portable, no ESP-IDF: `epaper_ui`,
 >   `design_tokens`, `project_assets`, `page_navigation`), `drivers/` (hardware) and `services/` (`*_service`,
 >   `task_config`). `webserver/` is now `web/` and `scripts/` is now `tools/`. Upstream-era docs and history
->   (`CHANGELOG.md`, `docs/todo-archive.md`, `docs/specs/v2/`) still use the old paths.
+>   (`CHANGELOG.md`, `docs/todo-archive.md`) still use the old paths.
 > - **Power:** the CPU idles at 80 MHz (`cpu_boost`, #16). Work a person waits on (rendering,
 >   input handling, feedback sounds) must hold a `cpu_boost::ScopedBoost`, or it runs at a third
 >   of the speed. Background work (sync, transcription, waits) doesn't.
@@ -45,7 +45,7 @@ Gemini transcribes it). That whole system is still in the code, **off by default
 setup file's `"voice_notes": true` (see "Voice recording: two flows" below). Names from that
 lineage remain on purpose: the `CONFIG_CHRONINKLE_*` Kconfig namespace (menu "Chroninkle
 Settings"), `chroninkle_task_config.h`, and the `kFollowupLogo` asset (the original Followup
-wordmark, credited on the About page). Don't rename them in passing.
+wordmark, kept for its credit; nothing draws it). Don't rename them in passing.
 
 Read `docs/app-architecture.md` before changing firmware architecture, component boundaries,
 AXP2101/PMIC integration, board wiring, partition layout, or ESP-IDF configuration: it's the

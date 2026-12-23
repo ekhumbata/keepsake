@@ -59,7 +59,6 @@ inline constexpr int k26 = 26;
 inline constexpr int k32 = 32;
 inline constexpr int k38 = 38;
 inline constexpr int k46 = 46;
-inline constexpr int k55 = 55;
 inline constexpr int k165 = 165;
 
 }  // namespace typography

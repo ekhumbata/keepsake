@@ -349,6 +349,12 @@ via `git log`, not backfilled here.
   freshly formatted SD card is labelled `KEEPSAKE`. Config symbols and
   internal names keep their Chroninkle names.
 
+### Removed
+
+- **Unused leftovers** (#233): nine Nunito cuts, three old introduction pictures, four old logos and 17
+  icons (about 340 KB of the firmware), and unused parts of the setup portal (its script is 9 KB
+  smaller). No screen changes.
+
 ### Fixed
 
 - **The day's card shows on unlock** (#229). Left on Home overnight, Keepsake unlocked on a special

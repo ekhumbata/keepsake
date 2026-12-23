@@ -16,12 +16,11 @@ does not carry an independent version and moves with the firmware version.
 
 ## When to bump
 
-The product reached a stable 1.0 at the 1.0.0 release (2026-09-24, the last
-release before the v2 rewrite), so strict SemVer applies:
+The product reached a stable 1.0 at the 1.0.0 release (2026-09-24, Chroninkle's last
+before the fork), so strict SemVer applies:
 
 - **MAJOR** — a breaking change (a stored-data format change that isn't
-  migrated, a removed setting, etc). The planned v2 front-end rewrite is
-  expected to be exactly this.
+  migrated, a removed setting, etc).
 - **MINOR** — a new or changed user-facing feature/behavior (new screen,
   changed gesture, new setting, etc).
 - **PATCH** — a bug fix, or an internal/refactor change with no user-visible

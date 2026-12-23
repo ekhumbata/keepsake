@@ -1,22 +1,6 @@
 {
   "logos": [
     {
-      "path": "assets/logos/alxvlabs-logo.png",
-      "symbol": "kAlxvLabsLogo"
-    },
-    {
-      "path": "assets/logos/chroninkle-icon.png",
-      "symbol": "kChroninkleIcon"
-    },
-    {
-      "path": "assets/logos/chroninkle-logo.png",
-      "symbol": "kChroninkleLogo"
-    },
-    {
-      "path": "assets/logos/chroninkle-logo-stacked.png",
-      "symbol": "kChroninkleLogoStacked"
-    },
-    {
       "path": "assets/logos/folloup-logo.png",
       "symbol": "kFollowupLogo"
     },
@@ -26,18 +10,6 @@
     }
   ],
   "icons": [
-    {
-      "path": "assets/icons/add.png",
-      "symbol": "kAdd"
-    },
-    {
-      "path": "assets/icons/ai-connect.png",
-      "symbol": "kAiConnect"
-    },
-    {
-      "path": "assets/icons/api-key.png",
-      "symbol": "kApiKey"
-    },
     {
       "path": "assets/icons/audio.png",
       "symbol": "kAudio"
@@ -65,18 +37,6 @@
     {
       "path": "assets/icons/bat_6.png",
       "symbol": "kBattery6"
-    },
-    {
-      "path": "assets/icons/ble_1.png",
-      "symbol": "kBle1"
-    },
-    {
-      "path": "assets/icons/ble_2.png",
-      "symbol": "kBle2"
-    },
-    {
-      "path": "assets/icons/ble_3.png",
-      "symbol": "kBle3"
     },
     {
       "path": "assets/icons/check.png",
@@ -107,22 +67,6 @@
       "symbol": "kClose"
     },
     {
-      "path": "assets/icons/delete.png",
-      "symbol": "kDelete"
-    },
-    {
-      "path": "assets/icons/file-audio.png",
-      "symbol": "kFileAudio"
-    },
-    {
-      "path": "assets/icons/file-json.png",
-      "symbol": "kFileJson"
-    },
-    {
-      "path": "assets/icons/file-md.png",
-      "symbol": "kFileMd"
-    },
-    {
       "path": "assets/icons/file-transcript.png",
       "symbol": "kFileTranscript"
     },
@@ -131,20 +75,8 @@
       "symbol": "kFile"
     },
     {
-      "path": "assets/icons/folder-open.png",
-      "symbol": "kFolderOpen"
-    },
-    {
       "path": "assets/icons/folder.png",
       "symbol": "kFolder"
-    },
-    {
-      "path": "assets/icons/gemini_api.png",
-      "symbol": "kGeminiApi"
-    },
-    {
-      "path": "assets/icons/goal.png",
-      "symbol": "kGoal"
     },
     {
       "path": "assets/icons/home.png",
@@ -157,10 +89,6 @@
     {
       "path": "assets/icons/invisible.png",
       "symbol": "kInvisible"
-    },
-    {
-      "path": "assets/icons/keyboard.png",
-      "symbol": "kKeyboard"
     },
     {
       "path": "assets/icons/lock.png",
@@ -181,14 +109,6 @@
     {
       "path": "assets/icons/power.png",
       "symbol": "kPower"
-    },
-    {
-      "path": "assets/icons/refresh.png",
-      "symbol": "kRefresh"
-    },
-    {
-      "path": "assets/icons/remove.png",
-      "symbol": "kRemove"
     },
     {
       "path": "assets/icons/sd_card.png",
@@ -221,10 +141,6 @@
     {
       "path": "assets/icons/transcribe.png",
       "symbol": "kTranscribe"
-    },
-    {
-      "path": "assets/icons/usb-storage.png",
-      "symbol": "kUsbStorage"
     },
     {
       "path": "assets/icons/visible.png",
@@ -262,10 +178,6 @@
   "footer_icons": [],
   "images": [
     {
-      "path": "assets/images/slide1.png",
-      "symbol": "kSlide1"
-    },
-    {
       "path": "assets/images/slide2.png",
       "symbol": "kSlide2"
     },
@@ -280,14 +192,6 @@
     {
       "path": "assets/images/slide4.png",
       "symbol": "kSlide4"
-    },
-    {
-      "path": "assets/images/slide5.png",
-      "symbol": "kSlide5"
-    },
-    {
-      "path": "assets/images/slide6.png",
-      "symbol": "kSlide6"
     },
     {
       "path": "assets/mascots/mochi_happy.png",
