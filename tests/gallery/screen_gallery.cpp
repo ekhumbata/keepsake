@@ -321,7 +321,7 @@ std::map<std::string, Renderer> Screens()
             PhotoPageState state = {};
             state.message_title = "No photos yet";
             state.message_body = "Drop some into the photos folder on the SD card (Settings > "
-                                 "Storage > Enable OTG).";
+                                 "Storage > Connect to computer).";
             state.message_image = project_assets::GetImage(EmbeddedImageId::kMascotMochiHappy);
             DrawPhotoPage(fb, rw, rh, pw, ph, state);
         });
@@ -410,6 +410,21 @@ std::map<std::string, Renderer> Screens()
                 DrawOnboardingPage(fb, rw, rh, pw, ph, state, StatusBar());
             });
         }
+        // The Back slide as a gift shows it: tagged voice notes off (#22).
+        epaper_ui::OnboardingContext reading = context;
+        reading.voice_notes = false;
+        const OnboardingSlide back = OnboardingSlides(reading)[4];
+        screens["onboarding_back"] = page([back](uint8_t* fb, int rw, int rh, int pw, int ph) {
+            OnboardingPageState state = {};
+            state.carousel.slide_count = 7;
+            state.carousel.active_index = 4;
+            state.carousel.show_close = false;
+            state.carousel.next_selected = true;
+            state.slide_title = back.title;
+            state.slide_body = back.body;
+            state.slide_image = back.image;
+            DrawOnboardingPage(fb, rw, rh, pw, ph, state, StatusBar());
+        });
         context.wifi_ready = false;
         const OnboardingSlide last = OnboardingSlides(context).back();
         screens["onboarding_no_wifi"] = page([last](uint8_t* fb, int rw, int rh, int pw, int ph) {
@@ -460,6 +475,12 @@ std::map<std::string, Renderer> Screens()
     });
     screens["settings_storage"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
         SettingsStoragePageState state = {};
+        state.storage_status.has_sd_card = true;
+        state.storage_status.free_space_text = "28 GB free";
+        state.storage_status.used_percent = 6;
+        state.enable_otg_button = {.label_text = "Connect to computer", .selected = true};
+        state.format_sd_button = {.label_text = "Format SD card"};
+        state.back = {.label_text = "Back"};
         DrawSettingsStoragePage(fb, rw, rh, pw, ph, state, StatusBar(), Footer());
     });
     screens["settings_about"] = page([](uint8_t* fb, int rw, int rh, int pw, int ph) {
@@ -739,7 +760,8 @@ std::map<std::string, Renderer> Screens()
         CardModalState state = {};
         state.visible = true;
         state.title_text = "Shut down?";
-        state.body_text = "Your device will power off. Do you want to continue?";
+        state.body_text = "Keepsake will switch off. Hold the power button for a second to start it "
+                          "again.";
         state.action_labels = {"Cancel", "Shut down"};
         DrawCardModal(fb, kRawWidth, kRawHeight, kPortraitWidth, kPortraitHeight, state);
     });

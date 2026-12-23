@@ -7,6 +7,7 @@ namespace epaper_images {
 
 extern const EmbeddedImageAsset kSlide1;
 extern const EmbeddedImageAsset kSlide2;
+extern const EmbeddedImageAsset kSlideBack;
 extern const EmbeddedImageAsset kSlide3;
 extern const EmbeddedImageAsset kSlide4;
 extern const EmbeddedImageAsset kSlide5;

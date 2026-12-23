@@ -214,7 +214,7 @@ signals on this board and must keep a Boot-safe default level at reset:
 
 - OTG mode uses the ESP32-S3 native USB device path to expose the SD card as
   USB mass storage
-- the user enters USB storage from the Settings page via the `Enable OTG` action
+- the user enters USB storage from the Settings page via the `Connect to computer` action
 - while active, the SD card is host-owned and the app blocks normal navigation
   behind a storage modal
 - short power-key press, BOOT key activation, or USB cable removal requests exit

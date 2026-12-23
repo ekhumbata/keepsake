@@ -22,9 +22,9 @@ day_valentines 4a40a07b
 details 27cbf890
 follow_up 518347dd
 home 563e0526
-home_continue 585d108e
+home_continue 674cb83f
 home_menu_scrolled 5fa4fb2b
-home_voice_off 330abdb2
+home_voice_off 15a523c0
 home_weather 98293055
 lock_screen 72ee2da4
 lock_screen_ambient 1413bbef
@@ -39,10 +39,11 @@ onboarding_2 3d847018
 onboarding_3 05460ee3
 onboarding_4 dd3d449e
 onboarding_5 8aad2279
-onboarding_6 dfefb62d
+onboarding_6 36376d26
 onboarding_7 c134fdcc
+onboarding_back 128c63e1
 onboarding_no_wifi 7ffa0101
-overlay_card_modal 035865f9
+overlay_card_modal fb8f4cba
 overlay_keyboard 32f47b30
 overlay_select_modal e4f539c9
 overlay_sticky_note 2ae3ef12
@@ -50,7 +51,7 @@ overlay_toast 01bda447
 photo_cant_open 6d03646e
 photo_landscape e58d709b
 photo_portrait 8d4c5849
-photos_empty c7f2dc31
+photos_empty b048d4bc
 saved_wifi ab2aee9c
 saved_wifi_forget 63e27938
 settings db852bef
@@ -58,11 +59,11 @@ settings_about 1392bde4
 settings_about_note bf69b770
 settings_about_update_ready e38e794c
 settings_display 64e6babd
-settings_storage 6b882326
+settings_storage aec31cc3
 settings_todos d60eb7e1
 settings_topics f0b56dce
 settings_voice_off 541f4d3d
-time 2d29d8d2
+time 9c06d08f
 todos fb0365e8
 topic_entries 24ecb2b2
 topic_summary f6cd5d0d
@@ -73,4 +74,4 @@ voice_note_transcribing a6dfa164
 voice_notes c6442ecb
 voice_notes_empty a80a61f6
 voice_notes_recording 0c3b62c6
-wifi 4ed582b4
+wifi 8dc1bfca

@@ -283,12 +283,12 @@ down (white screen) rather than leaving it on a page.
 | Problem | Try |
 |---|---|
 | The board doesn't show up on the computer | If it was left alone for about 10 minutes it's in light sleep, and its USB port is off: **tap PWR** and the port comes back (after 2 hours on battery it's switched off: hold PWR 1 s). Otherwise another cable (charge-only cables are common), then [download mode](#download-mode) |
-| The board's port is gone after USB drive mode | Firmware before 1.38.1 didn't give USB back to the serial port when you choose Disable OTG mode: restart it (shut down, then hold PWR 1 s). Fixed in #181 |
+| The board's port is gone after USB drive mode | Firmware before 1.38.1 didn't give USB back to the serial port when you choose Disconnect: restart it (shut down, then hold PWR 1 s). Fixed in #181 |
 | The screen shows Chinese menus | That's the Waveshare factory demo: flash Keepsake |
 | Flashing works but nothing changes on screen | Unplug and plug back in (the reset after flashing doesn't always take over USB) |
 | Frozen, buttons do nothing | Hold PWR 6 seconds (cuts power in hardware), then hold PWR about 1 second to switch on |
 | It won't switch on after a shut-down | Hold PWR about 1 second: the power chip ignores presses shorter than 0.5 s when off. Plugged in or not makes no difference |
-| The card isn't seen | It's read at start: restart, or open Books / Photos / Storage. If USB drive mode was on, **Disable OTG mode** |
+| The card isn't seen | It's read at start: restart, or open Books / Photos / Storage. If USB drive mode was on, **Disconnect** |
 | "The setup file has a problem" | Read `.keepsake/provision-problems.txt`, fix the file, restart |
 | A photo says "can't open" | HEIC/WebP: save as JPEG or use the photo tool. "Too big": a smaller copy |
 | A book says it's locked or damaged | DRM or a broken file; a DRM-free copy works |

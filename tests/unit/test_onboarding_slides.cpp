@@ -56,4 +56,8 @@ TEST_CASE("voice notes off: no recording on the back-button slide")
         CHECK(slide.body.find("writes it down") == std::string::npos);
     }
     CHECK(OnboardingSlides(context)[4].title == "Going back");
+    // Its picture doesn't say "Hold to record" either (#22).
+    const auto* picture = OnboardingSlides(context)[4].image;
+    context.voice_notes = true;
+    CHECK(OnboardingSlides(context)[4].image != picture);
 }

@@ -75,8 +75,9 @@ epaper_ui::CardModalState BuildCardModalState(CardModalPurpose purpose)
     state.visible = true;
     switch (purpose) {
         case CardModalPurpose::kShutdownConfirm:
-            state.title_text = "Shut down device?";
-            state.body_text = "Your device will power off. Do you want to continue?";
+            state.title_text = "Shut down?";
+            state.body_text = "Keepsake will switch off. Hold the power button for a second to "
+                              "start it again.";
             state.action_labels = {"Cancel", "Shut down"};
             break;
         case CardModalPurpose::kStorageNoSdCard:
@@ -90,19 +91,19 @@ epaper_ui::CardModalState BuildCardModalState(CardModalPurpose purpose)
             state.action_labels = {"Cancel", "Format"};
             break;
         case CardModalPurpose::kStorageUsbEntering:
-            state.title_text = "Enabling OTG";
+            state.title_text = "Connecting";
             // No actions: transient, and there is nothing safe to do mid-transition. A card
             // modal is only dismissed by its own buttons, so this is inherently sticky.
-            state.body_text = "Preparing OTG. Please wait...";
+            state.body_text = "Getting the SD card ready for the computer. One moment...";
             state.action_labels = {};
             break;
         case CardModalPurpose::kStorageUsbActive:
-            state.title_text = "OTG mode enabled";
-            state.body_text = "Keep the USB cable connected to your computer. The SD card is "
-                              "unavailable to the device until you disable OTG.";
+            state.title_text = "Connected to computer";
+            state.body_text = "The computer has the SD card for now. When you're done, eject the "
+                              "drive on the computer first, then choose Disconnect.";
             // The only way out. Deliberately a single action so the modal cannot be
             // dismissed while the card still belongs to the host.
-            state.action_labels = {"Disable OTG mode"};
+            state.action_labels = {"Disconnect"};
             break;
         case CardModalPurpose::kStorageUsbNoCable:
             state.title_text = "No USB connection";
@@ -110,8 +111,8 @@ epaper_ui::CardModalState BuildCardModalState(CardModalPurpose purpose)
             state.action_labels = {"OK"};
             break;
         case CardModalPurpose::kStorageUsbError:
-            state.title_text = "OTG failed";
-            state.body_text = "There was an error and OTG could not be enabled.";
+            state.title_text = "Couldn't connect";
+            state.body_text = "Something went wrong. Check the USB cable and try again.";
             state.action_labels = {"OK"};
             break;
         case CardModalPurpose::kStorageFormatting:

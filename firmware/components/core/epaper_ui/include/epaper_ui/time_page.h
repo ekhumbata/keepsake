@@ -28,7 +28,7 @@ enum class TimePageItemId : uint8_t {
 
 struct TimePageState {
     int navigation_focus_index = -1;
-    std::string title_text = "Time setting";
+    std::string title_text = "Time";
     std::string manual_heading_text = "Set manual time";
     SelectInputState timezone = {};
     TimeInputState hour = {};

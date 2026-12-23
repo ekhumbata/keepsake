@@ -166,6 +166,8 @@ const EmbeddedImageAsset* GetImage(EmbeddedImageId id)
             return &epaper_images::kSlide1;
         case EmbeddedImageId::kSlide2:
             return &epaper_images::kSlide2;
+        case EmbeddedImageId::kSlideBack:
+            return &epaper_images::kSlideBack;
         case EmbeddedImageId::kSlide3:
             return &epaper_images::kSlide3;
         case EmbeddedImageId::kSlide4:

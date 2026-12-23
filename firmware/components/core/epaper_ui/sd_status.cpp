@@ -9,7 +9,7 @@
 namespace epaper_ui {
 namespace {
 
-constexpr std::string_view kStorageLabel = "Ext storage";
+constexpr std::string_view kStorageLabel = "SD card";
 constexpr std::string_view kNoSdCardStatus = "No SD card";
 
 const EmbeddedImageAsset* ResolveSdIcon()
