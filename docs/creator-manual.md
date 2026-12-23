@@ -135,6 +135,7 @@ committed. Every field is optional; delete the ones you don't need.
 | `friend_name` | the name Home greets | up to 32 characters |
 | `birthday` | a birthday greeting and card | `"MM-DD"` or `"YYYY-MM-DD"` |
 | `anniversary`, `first_date` | anniversary greetings and cards | `"MM-DD"`, or `"YYYY-MM-DD"` to count the years |
+| `birthday_message`, `anniversary_message`, `first_date_message` | your own words on those days' cards, under the title and picture | up to 160 characters each; leave out for the built-in line |
 | `holidays` | which holidays to celebrate | a list from `christmas`, `new_year`, `valentines`, `halloween`; `[]` for none; leave it out for all four |
 | `special_days` | your own days | up to 12 `{ "date": "MM-DD", "title": ..., "message": ... }`; title up to 48 characters, message up to 160 |
 | `welcome_message` | a welcome card shown once on Home | up to 400 characters; a new one shows again |

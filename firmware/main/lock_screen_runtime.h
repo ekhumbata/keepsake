@@ -21,6 +21,11 @@ esp_err_t ClockTick();
 
 
 esp_err_t Init();
+// Called after each unlock (PWR tap, or waking straight past the lock screen) with the screen
+// it goes back to. Runs on whichever task unlocked, so hand real work to another one. Set it
+// before the first unlock.
+using UnlockedHandler = void (*)(display_service::ScreenId restored_screen);
+void SetUnlockedHandler(UnlockedHandler handler);
 bool IsActive();
 esp_err_t Show();
 esp_err_t Hide();

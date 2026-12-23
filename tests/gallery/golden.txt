@@ -13,12 +13,12 @@ book_reader_oops f8c4002d
 book_reader_txt 7344878c
 day_anniversary a09b5435
 day_birthday e6bbfb82
-day_christmas 3359eafa
+day_christmas 1b604be8
 day_custom e23c77fe
 day_first_date b4b40a9c
 day_halloween 097c46ee
 day_new_year cc4325f6
-day_valentines 49012e89
+day_valentines 4a40a07b
 details 27cbf890
 follow_up 518347dd
 home 563e0526

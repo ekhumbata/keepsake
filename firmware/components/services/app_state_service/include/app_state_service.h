@@ -69,6 +69,9 @@ struct PersonalSettings {
     std::string first_date;    // "MM-DD" or "YYYY-MM-DD"
     int holidays = -1;         // greeting::Holiday bits; -1 = not set (all of them)
     std::string special_days;  // greeting::SerializeCustomDays text
+    std::string birthday_message;     // the day's card in Eric's words (#229), else built in
+    std::string anniversary_message;
+    std::string first_date_message;
 };
 PersonalSettings Personal();
 // Saves the non-empty fields of `settings` (an empty field leaves the saved one alone;

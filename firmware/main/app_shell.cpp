@@ -2196,8 +2196,24 @@ void InitUiRefreshRuntime()
     }
 }
 
+// Left on Home overnight and unlocked on a special day: show the day's card (#229), as arriving
+// on Home would. Not before the introduction has been seen (#227).
+void HandleUnlocked(display_service::ScreenId restored_screen)
+{
+    if (restored_screen != display_service::ScreenId::kHome) {
+        return;  // it shows when they get to Home
+    }
+    InputCallbackDispatcher::GetInstance().Dispatch([]() {
+        if (!lock_screen_runtime::IsActive() && app_state_service::OnboardingViewed()) {
+            special_days_runtime::ShowCardIfDue();
+            FlushOverlayFeedback();
+        }
+    });
+}
+
 void InitLockScreenRuntime()
 {
+    lock_screen_runtime::SetUnlockedHandler(&HandleUnlocked);
     const esp_err_t err = lock_screen_runtime::Init();
     if (err != ESP_OK) {
         ESP_LOGW(kTag, "Lock screen runtime init failed: %s", esp_err_to_name(err));

@@ -31,6 +31,10 @@ struct Provision {
     std::string birthday;            // "MM-DD" (the year, if given, is dropped)
     std::string anniversary;         // "MM-DD" or "YYYY-MM-DD" (with the year: "5th anniversary")
     std::string first_date;          // "MM-DD" or "YYYY-MM-DD"
+    // The card's words on those days (#229); empty for the built-in ones.
+    std::string birthday_message;
+    std::string anniversary_message;
+    std::string first_date_message;
     // Holidays to celebrate, from "holidays": ["christmas", "new_year", "valentines",
     // "halloween"]. All of them when the file doesn't say.
     bool holidays_given = false;

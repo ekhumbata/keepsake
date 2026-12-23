@@ -11,6 +11,9 @@
   "birthday": "07-14",
   "anniversary": "2021-09-03",
   "first_date": "2019-05-20",
+  "birthday_message": "Your own words for the birthday card (the title stays Happy birthday).",
+  "anniversary_message": "",
+  "first_date_message": "",
   "holidays": ["christmas", "new_year", "valentines", "halloween"],
   "special_days": [
     { "date": "03-17", "title": "Happy Gotcha Day, Biscuit!", "message": "Treats for the dog today." }

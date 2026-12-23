@@ -395,6 +395,8 @@ esp_err_t ShowImpl()
     return err;
 }
 
+std::atomic<UnlockedHandler> s_unlocked_handler{nullptr};
+
 esp_err_t HideImpl(bool waking)
 {
     display_service::ScreenId restore_screen = display_service::ScreenId::kHome;
@@ -435,8 +437,12 @@ esp_err_t HideImpl(bool waking)
     if (err != ESP_OK) {
         std::lock_guard<std::mutex> lock(s_mutex);
         s_active = was_active;
+        return err;
     }
-    return err;
+    if (const UnlockedHandler handler = s_unlocked_handler.load(); handler != nullptr) {
+        handler(restore_screen);
+    }
+    return ESP_OK;
 }
 
 }  // namespace
@@ -464,6 +470,11 @@ esp_err_t Init()
     s_initialized = true;
     ESP_LOGI(kTag, "Lock screen runtime initialized");
     return ESP_OK;
+}
+
+void SetUnlockedHandler(UnlockedHandler handler)
+{
+    s_unlocked_handler.store(handler);
 }
 
 bool IsActive()

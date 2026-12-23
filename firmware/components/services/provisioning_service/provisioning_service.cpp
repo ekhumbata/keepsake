@@ -166,6 +166,9 @@ bool Apply(const provisioning::Provision& provision)
     personal.weather_location = provision.weather_location;
     personal.anniversary = provision.anniversary;
     personal.first_date = provision.first_date;
+    personal.birthday_message = provision.birthday_message;
+    personal.anniversary_message = provision.anniversary_message;
+    personal.first_date_message = provision.first_date_message;
     if (provision.holidays_given) {
         int bits = 0;
         for (const std::string& name : provision.holidays) {

@@ -36,6 +36,9 @@ greeting::People PeopleFrom(const app_state_service::PersonalSettings& personal)
     people.birthday = personal.birthday;
     people.anniversary = personal.anniversary;
     people.first_date = personal.first_date;
+    people.birthday_message = personal.birthday_message;
+    people.anniversary_message = personal.anniversary_message;
+    people.first_date_message = personal.first_date_message;
     people.holidays = personal.holidays >= 0 ? static_cast<uint8_t>(personal.holidays)
                                              : greeting::kAllHolidays;
     people.custom_days = greeting::ParseCustomDays(personal.special_days);

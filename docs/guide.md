@@ -110,7 +110,8 @@ printed guide, since that's what a quick press does) and the **PWR** button.
 ### Pre-load the setup (provisioning file)
 1. Copy [`provision.example.json`](../provision.example.json) **somewhere outside the repo** and fill it in: Wi-Fi
    networks, `timezone` (e.g. `Europe/London`), and optionally the friend's name, birthday (`MM-DD`), anniversary and
-   first date (`MM-DD` or `YYYY-MM-DD`; with the year it counts them), which `holidays` to celebrate, your own
+   first date (`MM-DD` or `YYYY-MM-DD`; with the year it counts them), your own words for those days' cards (`birthday_message`,
+   `anniversary_message`, `first_date_message`), which `holidays` to celebrate, your own
    `special_days` (date, title, message), a welcome message, a note for Settings → About (`about_message`), a weather location and a Gemini key. Delete the lines
    you don't need.
 2. Put it on the SD card as `.keepsake/provision.json` (the `.keepsake` folder is hidden on some computers).

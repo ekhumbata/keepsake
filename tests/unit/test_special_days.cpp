@@ -53,6 +53,22 @@ TEST_CASE("personal days count the years when the year is known")
     CHECK(greeting::OccasionsOn(no_years, Date{2026, 9, 3})[0].title == "Happy anniversary!");
 }
 
+TEST_CASE("your own words replace the built-in line, not the title or picture")
+{
+    CHECK(greeting::OccasionsOn(Sam(), Date{2026, 9, 3})[0].message ==
+          "Here's to the two of you, and many more.");
+    People p = Sam();
+    p.birthday_message = "Cake is in the fridge.";
+    p.anniversary_message = "Still my favourite day.";
+    p.first_date_message = "Remember the rain?";
+    CHECK(greeting::OccasionsOn(p, Date{2026, 7, 14})[0].message == "Cake is in the fridge.");
+    const auto anniversary = greeting::OccasionsOn(p, Date{2026, 9, 3});
+    CHECK(anniversary[0].message == "Still my favourite day.");
+    CHECK(anniversary[0].title == "Happy 5th anniversary!");
+    CHECK(anniversary[0].mascot == Mascot::kAnniversary);
+    CHECK(greeting::OccasionsOn(p, Date{2026, 5, 20})[0].message == "Remember the rain?");
+}
+
 TEST_CASE("Eric's own days and holidays")
 {
     auto gotcha = greeting::OccasionsOn(Sam(), Date{2026, 3, 17});

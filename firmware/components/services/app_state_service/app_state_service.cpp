@@ -35,6 +35,9 @@ constexpr const char* kAnniversaryKey = "anniversary";
 constexpr const char* kFirstDateKey = "first_date";
 constexpr const char* kHolidaysKey = "holidays";
 constexpr const char* kSpecialDaysKey = "special_days";
+constexpr const char* kBirthdayMessageKey = "birthday_msg";  // NVS keys: 15 characters at most
+constexpr const char* kAnniversaryMessageKey = "anniv_msg";
+constexpr const char* kFirstDateMessageKey = "first_date_msg";
 constexpr const char* kDayCardKey = "day_card";
 constexpr size_t kMaxPersonalBytes = 3000;
 
@@ -326,6 +329,9 @@ PersonalSettings Personal()
     settings.anniversary = ReadString(handle, kAnniversaryKey);
     settings.first_date = ReadString(handle, kFirstDateKey);
     settings.special_days = ReadString(handle, kSpecialDaysKey);
+    settings.birthday_message = ReadString(handle, kBirthdayMessageKey);
+    settings.anniversary_message = ReadString(handle, kAnniversaryMessageKey);
+    settings.first_date_message = ReadString(handle, kFirstDateMessageKey);
     uint8_t holidays = 0;
     if (nvs_get_u8(handle, kHolidaysKey, &holidays) == ESP_OK) {
         settings.holidays = holidays;
@@ -355,6 +361,9 @@ bool SavePersonal(const PersonalSettings& settings)
     save(kAnniversaryKey, settings.anniversary);
     save(kFirstDateKey, settings.first_date);
     save(kSpecialDaysKey, settings.special_days);
+    save(kBirthdayMessageKey, settings.birthday_message);
+    save(kAnniversaryMessageKey, settings.anniversary_message);
+    save(kFirstDateMessageKey, settings.first_date_message);
     if (err == ESP_OK && settings.holidays >= 0) {
         err = nvs_set_u8(handle, kHolidaysKey, static_cast<uint8_t>(settings.holidays));
     }
