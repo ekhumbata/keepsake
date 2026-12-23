@@ -270,6 +270,10 @@
       "symbol": "kSlide2"
     },
     {
+      "path": "assets/images/slide_back.png",
+      "symbol": "kSlideBack"
+    },
+    {
       "path": "assets/images/slide3.png",
       "symbol": "kSlide3"
     },

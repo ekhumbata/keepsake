@@ -72,13 +72,13 @@ epaper_ui::SettingsStoragePageState SettingsStoragePageCoordinator::BuildState(
         state.storage_status.used_percent = storage_stats.used_percent;
     }
 
-    std::string_view otg_label = "Enable OTG";
+    std::string_view otg_label = "Connect to computer";
     if (storage_snapshot.mode == storage_service::Mode::kUsbMounted) {
-        otg_label = "Disable OTG";
+        otg_label = "Disconnect";
     } else if (storage_snapshot.mode == storage_service::Mode::kEnteringUsbMode) {
-        otg_label = "Enabling OTG";
+        otg_label = "Connecting...";
     } else if (storage_snapshot.mode == storage_service::Mode::kExitingUsbMode) {
-        otg_label = "Disabling OTG";
+        otg_label = "Disconnecting...";
     }
     state.enable_otg_button = {
         .label_text = otg_label,
@@ -86,11 +86,11 @@ epaper_ui::SettingsStoragePageState SettingsStoragePageCoordinator::BuildState(
             page_navigation::NavigationItemRole::kSettingsStorageEnableOtgButton),
     };
 
-    std::string_view format_label = "Format SD";
+    std::string_view format_label = "Format SD card";
     if (storage_snapshot.mode == storage_service::Mode::kFormatting ||
         (storage_snapshot.operation == storage_service::Operation::kFormatSd &&
          storage_snapshot.phase == storage_service::OperationPhase::kStarted)) {
-        format_label = "Formatting SD";
+        format_label = "Formatting...";
     }
     state.format_sd_button = {
         .label_text = format_label,

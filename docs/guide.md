@@ -126,9 +126,9 @@ printed guide, since that's what a quick press does) and the **PWR** button.
 
 ### Add books and photos over USB
 1. Plug Keepsake into a computer with a USB-C data cable (a charge-only cable shows no drive).
-2. On Keepsake: **Settings → Storage → Enable OTG**. The SD card appears on the computer as a drive.
+2. On Keepsake: **Settings → Storage → Connect to computer**. The SD card appears on the computer as a drive.
 3. Copy `.epub` or `.txt` books into `books`, and `.jpg` / `.png` photos into `photos`.
-4. **Eject the drive on the computer first**, then on Keepsake choose **Disable OTG mode**.
+4. **Eject the drive on the computer first**, then on Keepsake choose **Disconnect**.
 5. Open Books or Photos: the new files are there. (Checked on the board, 2026-11-17.)
 
 The user manual has the same steps for the person using it:
@@ -182,7 +182,7 @@ Settings → Display & sound → **Lock screen**, press until it says **Clock** 
 | Problem | Try this |
 |---|---|
 | Frozen or not responding | Hold PWR for 6 s, then hold PWR about 1 s to switch it back on |
-| The SD card is missing on Keepsake | Settings → Storage → **Disable OTG mode** (USB drive mode keeps the card for the computer). A card put in while Keepsake is on is picked up when you open Books, Photos or Storage |
+| The SD card is missing on Keepsake | Settings → Storage → **Disconnect** (USB drive mode keeps the card for the computer). A card put in while Keepsake is on is picked up when you open Books, Photos or Storage |
 | Wi-Fi won't connect | Make sure the network is 2.4 GHz. In Settings → Network, pick it again and re-enter the password, or turn on **Access Point** and use the setup page |
 | A book doesn't show up | It must be an `.epub` or `.txt` file inside `books` (subfolders up to 4 deep are fine), and its name mustn't start with a dot |
 | Voice notes aren't transcribed | Expected without a Gemini key; they're saved as audio. With a key they wait for Wi-Fi |

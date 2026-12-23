@@ -27,7 +27,7 @@ enum class WifiPageItemId : uint8_t {
 
 struct WifiPageState {
     int navigation_focus_index = -1;
-    std::string title_text = "WiFi Setup";
+    std::string title_text = "Wi-Fi";
     // Moved here from the old flat Settings page -- this is now the "Network" section of the
     // Settings hub.
     MenuToggleState wifi_toggle = {};

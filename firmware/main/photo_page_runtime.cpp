@@ -37,7 +37,7 @@ epaper_ui::PhotoPageState BuildState(int index, int count, bool show_caption)
     if (count == 0) {
         state.message_title = "No photos yet";
         state.message_body = "Drop some into the photos folder on the SD card (Settings > Storage "
-                             "> Enable OTG).";
+                             "> Connect to computer).";
         state.message_image = project_assets::GetImage(EmbeddedImageId::kMascotMochiHappy);
         return state;
     }

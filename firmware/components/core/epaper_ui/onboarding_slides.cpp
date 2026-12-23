@@ -38,13 +38,12 @@ std::vector<OnboardingSlide> OnboardingSlides(const OnboardingContext& context)
         slides.push_back({"Going back",
                           "The button under the power button is Back: a quick press takes you "
                           "back a step.",
-                          GetImage(EmbeddedImageId::kSlide2)});
+                          GetImage(EmbeddedImageId::kSlideBack)});
     }
+    // The power button, not Back: once it has locked itself, Back only wakes the lock screen.
     slides.push_back({"Rest and power",
-                      std::string("Keepsake rests when you leave it be; press ") +
-                          (context.voice_notes ? "Record" : "Back") +
-                          " to wake it. To turn it "
-                      "off, hold the power button for about a second.",
+                      "Keepsake rests when you leave it be; tap the power button to wake it. To "
+                      "turn it off, or on again, hold that button for about a second.",
                       GetImage(EmbeddedImageId::kSlide4)});
     if (context.wifi_ready) {
         slides.push_back({"All set",

@@ -265,6 +265,12 @@ via `git log`, not backfilled here.
 
 ### Changed
 
+- **Plainer words** (#22): Storage says **Connect to computer** / **Disconnect** instead of OTG, and
+  "SD card" instead of "Ext storage"; the shut-down question says how to start again. The Wi-Fi and
+  Time pages have simpler titles.
+- **Introduction**: "Going back" has its own picture (it showed a microphone and "Hold to record"),
+  and "Rest and power" says to tap the power button to wake it: Back doesn't unlock.
+- Home's short menu has no lines between the rows; one stray line showed, depending on the selection.
 - New built-in lines for the Christmas and Valentine's Day cards (#229).
 - **No `SDPROBE.TXT` left on the card** (#219): the start-up card check deletes its test file.
   `kst rm` can also remove an empty folder.

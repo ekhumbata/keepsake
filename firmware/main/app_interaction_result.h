@@ -20,7 +20,7 @@ struct InputResult {
     FeedbackCue feedback_cue = FeedbackCue::kNone;
     bool request_shutdown = false;
     bool request_format_sd_card = false;
-    // Set by the OTG modal's single "Disable OTG mode" action.
+    // Set by the OTG modal's single "Disconnect" action.
     bool request_exit_usb_mode = false;
     // Set by the Topics delete-confirm modal's "Delete" action.
     bool request_delete_topic = false;

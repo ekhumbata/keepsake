@@ -52,7 +52,7 @@ A few things worth knowing up front:
   goes up a level: from a Settings page (Network, Time, Storage…) to
   Settings, and from any other page to Home. With a menu or a list open
   (the reader's menu, Contents, a book's choices) it closes it without
-  choosing anything; on a question like "Shut down device?" it answers
+  choosing anything; on a question like "Shut down?" it answers
   **Cancel** (or "Not now"). With tagged recordings on, press and *hold* it,
   and it starts recording instead. You don't need to reach for a different
   control to back out of a list versus to record.
@@ -106,7 +106,7 @@ Access Point**. From there you can:
 - **Set your timezone and the current time/date** — for the clock, the lock
   screen, special days and the times on your voice notes.
 
-You can come back to WiFi and time settings later from the device itself
+You can come back to Wi-Fi and time settings later from the device itself
 (see [Settings](#settings) below — they're the Network and Time pages in
 the Settings hub) — the setup portal is only needed the first time, or if
 you want to change your Gemini key.
@@ -244,7 +244,7 @@ Photos go oldest first. A photo's date comes from its file name if it starts wit
 the caption; a camera name like `IMG_1234` gives just the date. Sideways photos are shown
 across the screen, the right way up.
 
-**Adding photos:** turn on USB drive mode (Settings → Storage → **Enable OTG**), connect
+**Adding photos:** turn on USB drive mode (Settings → Storage → **Connect to computer**), connect
 Keepsake to a computer, and copy JPEG or PNG files into the **photos** folder on the
 card. Folders inside it are fine. After you leave USB mode they show up the next time
 you open Photos (step by step: [Copying books and photos from a
@@ -303,7 +303,7 @@ drive.
 
 1. Connect Keepsake to the computer with a USB-C cable that carries data (some cables
    only charge; if nothing shows up in step 3, try another).
-2. On Keepsake: **Settings → Storage → Enable OTG**. Keepsake shows that the card is in
+2. On Keepsake: **Settings → Storage → Connect to computer**. Keepsake shows that the card is in
    use by the computer.
 3. On the computer, a new drive appears (on Windows, in File Explorer under **This PC**;
    on a Mac, on the desktop and in Finder).
@@ -314,11 +314,11 @@ drive.
 5. **Eject the drive on the computer first** (Windows: right-click the drive → **Eject**;
    Mac: drag it to the Trash or press the eject button in Finder). This makes sure
    everything has finished copying.
-6. On Keepsake: **Disable OTG mode**. Keepsake has the card back.
+6. On Keepsake: **Disconnect**. Keepsake has the card back.
 7. Open **Books** or **Photos**: the new files are there.
 
 While the computer has the card, Keepsake can't read books, show photos or save
-recordings, and there's no way out of this mode except **Disable OTG mode**. That's on
+recordings, and there's no way out of this mode except **Disconnect**. That's on
 purpose, so Keepsake never touches the card while the computer is using it. If you
 forget step 6, Keepsake will say the card is missing until you do it.
 
@@ -389,14 +389,14 @@ clock.
 
 1. Free space and usage percent on the SD card (only shown when a card is
    inserted and mounted).
-2. **Enable OTG** — mounts the SD card as a USB drive on a computer you've
+2. **Connect to computer** — mounts the SD card as a USB drive on a computer you've
    connected via USB-C, so you can copy files on or off directly (step by step:
    [Copying books and photos from a computer](#copying-books-and-photos-from-a-computer)). While this is
    active, the card is unavailable to Keepsake itself, and you'll need to
-   explicitly **Disable OTG mode** to get it back (there's no accidental
+   explicitly **Disconnect** to get it back (there's no accidental
    way out of this while the cable's connected — that's intentional, so
    Keepsake doesn't touch the card while your computer has it mounted).
-3. **Format SD** — erases the SD card completely. Keepsake asks you to
+3. **Format SD card** — erases the SD card completely. Keepsake asks you to
    confirm ("Formatting the SD card will erase everything on the card") —
    there's no undo once you confirm.
 

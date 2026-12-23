@@ -298,8 +298,10 @@ void DrawDashboardPage(uint8_t* framebuffer,
         MenuItemStyle item_style = {};
         item_style.width = bounds.width;
         item_style.height = bounds.height;
-        if (index == last_row) {
-            item_style.bottom_border_thickness = 0;  // no separator under the last row
+        if (index == last_row || ItemCount(state) <= kDashboardReadingItemCount) {
+            // No separator under the last row, nor in the short reading menu: next to the
+            // selected row they vanish into it, which left one stray line (#24).
+            item_style.bottom_border_thickness = 0;
         }
         DrawMenuItem(framebuffer, raw_width, raw_height, portrait_width, portrait_height, bounds.x,
                      bounds.y, item, item_style);
